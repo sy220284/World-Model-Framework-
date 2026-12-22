@@ -1,0 +1,42 @@
+name: 模型权重复现与校验
+on:
+  push:
+    paths:
+      - '.github/workflows/reproduce-weights.yml'
+      - 'ywm.py'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: 安装固定版本 CPU PyTorch
+        run: pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: 复现实验
+        run: python ywm.py --epochs 20
+      - name: 保存复现实验产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: reproduced-weights
+          path: |
+            dense.pt
+            sparse.pt
+            results.json
+      - name: 校验原始权重并提交
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object dense.pt)" = "8d85a3b9d98f5d0f13d785f9862bbbdad5da6741"
+          test "$(git hash-object sparse.pt)" = "39568d53992c54fb9d047e29092fd5c25913756d"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dense.pt sparse.pt
+          if ! git diff --cached --quiet; then
+            git commit -m "提交通过原始哈希校验的模型权重"
+            git push origin HEAD:main
+          fi
