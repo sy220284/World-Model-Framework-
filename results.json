@@ -1,0 +1,46 @@
+{
+  "dense": {
+    "test": {
+      "mse": 0.0066253081895411015,
+      "edge_evaluations": 43008,
+      "final_mse": 0.02047797478735447
+    },
+    "ood": {
+      "mse": 0.17340338230133057,
+      "edge_evaluations": 101376,
+      "final_mse": 0.6170635223388672
+    },
+    "train_seconds": 2.3074595399999964
+  },
+  "sparse": {
+    "test": {
+      "mse": 0.005052853841334581,
+      "edge_evaluations": 12222,
+      "final_mse": 0.015341821126639843
+    },
+    "ood": {
+      "mse": 0.006321282126009464,
+      "edge_evaluations": 32006,
+      "final_mse": 0.019132105633616447
+    },
+    "train_seconds": 0.974868535999974
+  },
+  "adaptation": {
+    "before": {
+      "mse": 0.0019455887377262115,
+      "edge_evaluations": 3060,
+      "final_mse": 0.00488650007173419
+    },
+    "candidate": {
+      "mse": 0.0018576864385977387,
+      "edge_evaluations": 3074,
+      "final_mse": 0.004686175845563412
+    },
+    "accepted": true,
+    "retention": {
+      "mse": 0.005271669011563063,
+      "edge_evaluations": 12430,
+      "final_mse": 0.016062522307038307
+    }
+  }
+}
