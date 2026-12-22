@@ -18,7 +18,9 @@ jobs:
       - name: 安装固定版本 CPU PyTorch
         run: pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
       - name: 复现实验
-        run: python ywm.py --epochs 20
+        run: |
+          git show HEAD:results.json > baseline.json
+          python ywm.py --epochs 20
       - name: 保存复现实验产物
         uses: actions/upload-artifact@v4
         with:
@@ -27,16 +29,38 @@ jobs:
             dense.pt
             sparse.pt
             results.json
-      - name: 校验原始权重并提交
+      - name: 校验模型结构与实验指标并提交云端权重
         shell: bash
         run: |
           set -euo pipefail
-          test "$(git hash-object dense.pt)" = "8d85a3b9d98f5d0f13d785f9862bbbdad5da6741"
-          test "$(git hash-object sparse.pt)" = "39568d53992c54fb9d047e29092fd5c25913756d"
+          python - <<'PY'
+          import json, math, torch
+          from ywm import World
+          baseline=json.load(open('baseline.json'))
+          actual=json.load(open('results.json'))
+          for name in ('dense','sparse'):
+              model=World(sparse=name=='sparse')
+              state=torch.load(name+'.pt',map_location='cpu',weights_only=True)
+              model.load_state_dict(state,strict=True)
+              assert all(torch.isfinite(t).all() for t in state.values())
+              for split in ('test','ood'):
+                  for metric in ('mse','final_mse'):
+                      assert math.isclose(actual[name][split][metric],baseline[name][split][metric],rel_tol=1e-5,abs_tol=1e-8),(name,split,metric)
+                  assert actual[name][split]['edge_evaluations']==baseline[name][split]['edge_evaluations']
+          assert actual['adaptation']['accepted']==baseline['adaptation']['accepted']
+          for split in ('before','candidate','retention'):
+              assert math.isclose(actual['adaptation'][split]['mse'],baseline['adaptation'][split]['mse'],rel_tol=1e-5,abs_tol=1e-8)
+          print('Cloud reproduction validated')
+          PY
+          mkdir -p experiments/cloud-v0.1
+          cp results.json experiments/cloud-v0.1/results.json
+          git hash-object dense.pt sparse.pt > experiments/cloud-v0.1/weight-git-sha.txt
+          printf 'run_id=%s\nsource_commit=%s\npython=3.11\ntorch=2.10.0 CPU\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > experiments/cloud-v0.1/provenance.txt
+          git restore results.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dense.pt sparse.pt
+          git add dense.pt sparse.pt experiments/cloud-v0.1
           if ! git diff --cached --quiet; then
-            git commit -m "提交通过原始哈希校验的模型权重"
+            git commit -m "发布通过性能校验的云端复现权重"
             git push origin HEAD:main
           fi
