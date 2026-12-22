@@ -4,6 +4,8 @@ on:
     paths:
       - 'ywm_spatial.py'
       - 'test_spatial.py'
+      - 'ywm_multiscale.py'
+      - 'test_multiscale.py'
       - '.github/workflows/spatial-tests.yml'
   workflow_dispatch:
 permissions:
@@ -18,3 +20,5 @@ jobs:
           python-version: '3.11'
       - run: pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
       - run: python test_spatial.py
+
+      - run: python test_multiscale.py
