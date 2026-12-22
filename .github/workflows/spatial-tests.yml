@@ -4,6 +4,8 @@ on:
     paths:
       - 'ywm_spatial.py'
       - 'test_spatial.py'
+      - 'ywm_memory.py'
+      - 'test_memory.py'
       - 'ywm_laws.py'
       - 'test_laws.py'
       - 'ywm_multiscale.py'
@@ -26,3 +28,5 @@ jobs:
       - run: python test_multiscale.py
 
       - run: python test_laws.py
+
+      - run: python test_memory.py
