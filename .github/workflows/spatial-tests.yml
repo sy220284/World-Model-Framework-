@@ -4,6 +4,8 @@ on:
     paths:
       - 'ywm_spatial.py'
       - 'test_spatial.py'
+      - 'ywm_laws.py'
+      - 'test_laws.py'
       - 'ywm_multiscale.py'
       - 'test_multiscale.py'
       - '.github/workflows/spatial-tests.yml'
@@ -22,3 +24,5 @@ jobs:
       - run: python test_spatial.py
 
       - run: python test_multiscale.py
+
+      - run: python test_laws.py
