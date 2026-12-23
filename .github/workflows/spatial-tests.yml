@@ -4,6 +4,8 @@ on:
     paths:
       - 'ywm_spatial.py'
       - 'test_spatial.py'
+      - 'ywm_birth.py'
+      - 'test_birth.py'
       - 'ywm_env.py'
       - 'ywm_system.py'
       - 'test_system.py'
@@ -35,3 +37,5 @@ jobs:
       - run: python test_memory.py
 
       - run: python test_system.py
+
+      - run: python test_birth.py
