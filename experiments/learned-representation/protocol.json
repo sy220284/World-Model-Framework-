@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "purpose": "Independent exploratory benign next-observation prediction and frozen representation transfer; no physical control, action generation, or use of prior sealed tasks.",
+  "source_commit": "22c0d562742c33308210eb1123904b66588dbec8",
+  "domain_count": 2,
+  "seeds": [2719, 8131, 14939],
+  "episode_length": 14,
+  "window": 3,
+  "ahead": 1,
+  "fields_per_observation": 6,
+  "source_mechanisms": 2,
+  "shift_mechanisms": 2,
+  "source_splits": {"train": 12, "selection": 4, "clean_test": 6, "missing_test": 6},
+  "per_shift_splits": {"support": 8, "selection": 4, "test": 6},
+  "support_episode_budgets": [1, 2, 4, 8],
+  "model": {"latent_dim": 4, "epochs": 100, "learning_rate": 0.025},
+  "arms": ["mean", "last-visible", "raw", "latent", "raw+latent", "encoder-direct"],
+  "readout": {"ridge_lambdas": [0.01, 0.1, 1.0, 10.0], "source_fit_modes": ["source"], "transfer_fit_modes": ["support-only", "source+support"], "same_readout_all_feature_arms": true, "select_on": "mean target-scaled squared error by heldout episode and target", "raw_features": "source-train-only normalized context, missing zero with explicit binary mask"},
+  "score": {"scale": "per-target source train mean and population SD of observed futures only, fallback SD 1 when <1e-9", "macro": "mean squared error per episode and observed target, then sqrt; average episode NRMSE equally, then seed and mechanism equally", "missing_truth": "do not score, do not impute", "failure_penalty_normalized_abs": 10.0, "episode_pass_nrmse": 0.65, "quality_gain_fraction": 0.1, "noninferiority_abs_or_rel": {"absolute": 0.02, "relative": 0.05}, "rank_minimum": 2.0, "covariance_trace_floor": 0.000001},
+  "primary_decision": {"pretrained_source": "mean(clean, missing) at least 10% lower macro NRMSE than the strongest fixed mean/last-visible/raw baseline; no clean/missing stratum worsens by more than max(0.02,5% of comparator)", "transfer": "mean early support k=1,2,4 macro NRMSE at least 10% lower than the strongest fixed mean/last-visible/raw baseline; every mechanism and final k=8 noninferior by max(0.02,5%); no increase in failure count", "sample_efficiency": "minimum complete support episodes reaching macro NRMSE <= 0.65; unattained is >8, compare independently by seed, domain and shift", "representation": "held-out centered participation ratio >= 2.0 and covariance trace > 1e-6, by domain and seed; noncollapse is necessary, not evidence of prediction", "net_quality_resource": "quality and noninferiority gates plus end-to-end true CPU and wall each <= 1.15 times strongest raw/naive comparator across all tasks, including shared pretraining exactly once, selection and transforms. Otherwise report the quality/cost tradeoff, not net gain."},
+  "reproducibility": "Freeze dataset before binding. Separate source train/selection/clean+missing test and each shift support/selection/final test complete episodes. No final labels or test data used to fit normalization, encoder, readout or choose lambda/mode/arm. The same evaluation code scores all methods; record every failed unit, input fingerprint, model digest before/after readout, timer stages, RSS per fresh process and exact support windows and observed-label counts. No adjustment after first blind result. Source and shift distinct episode/entity/observation IDs. Actual source data may be reused by all arms, including raw on source+support."
+}
