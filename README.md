@@ -58,6 +58,20 @@ python -m ywm_research diagnose --feedback feedback.jsonl --abs-tol 0.5
 
 **反馈诊断：** 反馈JSONL逐行包含 `event_id, context, episode, features, prediction, outcome, role, model_id`；仅训练/学习反馈可进入能力缺口判别。它识别残差模式和证据不足，不将统计关联当作因果规律。路由及调度的独立效益验证规则见 [第二轮研究路线](docs/adaptive-research-roadmap.md)。
 
+第三轮加入可学习的时序表示与显式知识关系：在独立库存和知识记录中，用过去的观测及缺失掩码预测未来属性。可冻结编码器、重新加载预测，并对照原始输入和冻结表示的迁移读出。它是研究原型，并非已证实的通用表示或自我进化：
+
+```bash
+python -m ywm_research representation-demo --domain both --seed 17
+python -m ywm_research train-representation --source inventory-ledger \
+  --train train.jsonl --selection validation.jsonl \
+  --features opening received --targets closing --window 3 --ahead 1 \
+  --output "$lab/representation.json"
+python -m ywm_research predict-future --source inventory-ledger \
+  --model "$lab/representation.json" --observations query.jsonl
+```
+
+公开演示使用不相交的 episode 与实体，报告缺失数据、表示有效秩及学习与推理成本，同时列出最后可见值对照。公开开发演示不等价于独立效果验证；即使优于训练均值，也可能不及更强的持久性对照。详见 [第三轮研究路线](docs/learned-world-representation-roadmap.md)。
+
 研发验收条件、实验隔离及资源口径见 [独立研究验收协议](docs/research-acceptance.md)。示范运行只说明最小链路能运行；实验报告另行区分研究能力、测试结果与尚未证实的效益。
 
 ## 快速开始

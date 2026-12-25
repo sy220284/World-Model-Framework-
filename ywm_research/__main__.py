@@ -66,6 +66,12 @@ def main():
     future.add_argument("--observations",required=True,type=Path)
     future.add_argument("--source",required=True)
     future.add_argument("--at",type=int)
+    representation_demo = sub.add_parser("representation-demo", help="Compare predictive representations and last-visible forecasts on public data")
+    representation_demo.add_argument("--domain", choices=("both","inventory","knowledge"), default="both")
+    representation_demo.add_argument("--seed",type=int,default=17)
+    representation_demo.add_argument("--epochs",type=int,default=200)
+    representation_demo.add_argument("--latent-dim",type=int,default=2)
+    representation_demo.add_argument("--include-world",action="store_true")
     exp = sub.add_parser("experiment", help="Run the paired independent research experiment")
     exp.add_argument("--seed", type=int, default=17)
     exp.add_argument("--generations", type=int, default=5)
@@ -122,6 +128,10 @@ def main():
         from .representation_cli import forecast_external
         result = forecast_external(model_path=args.model,observations_path=args.observations,
                                    source=args.source,at=args.at)
+    elif args.command == "representation-demo":
+        from .representation_demo import run_demo
+        result = run_demo(domain=args.domain,seed=args.seed,epochs=args.epochs,
+                          latent_dim=args.latent_dim,include_world=args.include_world)
     else:
         from .experiment import run_default
         result = run_default(seed=args.seed, generations=args.generations, budget=args.budget,
