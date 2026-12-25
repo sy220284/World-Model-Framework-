@@ -64,6 +64,9 @@ jobs:
           python ywm_v4.py deploy v3.json --seed 103000 > restart-six.json
           python ywm_v4.py camera v3.json --seed 104000 --count 3 > camera.json
           python ywm_v3.py deploy v3.json --seed 105000 > action-six.json
+          python ywm_v5.py practice v3.json --seed 120000 --count 4 > practice.json
+          python ywm_v5.py practice v3.json --seed 121000 --count 4 > practice-restart.json
+          python ywm_v3.py deploy v3.json --seed 123000 > practice-action.json
           python ywm_v4.py rollback v3.json > rollback.json
           python - <<'PYTHON'
           import json
@@ -76,6 +79,12 @@ jobs:
           assert all(r["active"]["success"]==1 for r in read("restart-six")["test"])
           assert read("action-six")["modules_enabled"]==read("camera")["accepted"]
           assert read("rollback")["level"]==1
+          for key in ("practice","practice-restart"):
+              r=read(key)
+              assert r["event"]=="practice" and (not r["accepted"] or r["advanced"])
+              if r["advanced"]:
+                  assert len(r["validation"])==2 and set(r["test"])=={"2","3"}
+          assert read("practice-action")["status"]=="executed"
           PYTHON
       - uses: actions/upload-artifact@v4
         with:
@@ -95,4 +104,7 @@ jobs:
             camera.json
             action-six.json
             rollback.json
+            practice.json
+            practice-restart.json
+            practice-action.json
             evolution/report.json
