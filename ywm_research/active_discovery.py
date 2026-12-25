@@ -8,16 +8,19 @@ heuristic acquisition score, not calibrated mutual information.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, KW_ONLY
 from hashlib import sha256
 from types import MappingProxyType
 from collections import defaultdict
+from itertools import islice
 import json
 import math
 import random
 from time import perf_counter, process_time
+from threading import RLock
 
 from .birth import fit
+from .structure import Capability
 from .world import DOMAINS
 
 
@@ -30,9 +33,23 @@ def _digest(value):
 
 
 def _identifier(value):
-    if not isinstance(value,str) or not value or value!=value.strip() or len(value)>256:
+    if not isinstance(value,str) or not value or value!=value.strip() or len(value)>256 or "\0" in value:
         raise ValueError('expected a bounded nonempty identifier')
     return value
+
+
+def _bounded(value,limit,name):
+    if isinstance(value,(str,bytes)):
+        raise ValueError(f'invalid {name} metadata')
+    try:
+        if isinstance(value,(tuple,list)) and len(value)>limit:
+            raise ValueError(f'excessive {name} metadata')
+        rows=tuple(islice(iter(value),limit+1))
+    except TypeError as exc:
+        raise ValueError(f'invalid {name} metadata') from exc
+    if len(rows)>limit:
+        raise ValueError(f'excessive {name} metadata')
+    return rows
 
 
 def _number(value):
@@ -103,6 +120,7 @@ class PredictionContract:
     features: tuple[str,...]
     feature_units: tuple[tuple[str,str | None],...]
     resolution: float
+    persistence_feature: str | None = None
 
     @property
     def id(self):
@@ -112,7 +130,7 @@ class PredictionContract:
         return {'domain':self.domain,'target':self.target,'unit':self.unit,
                 'horizon':self.horizon,'features':list(self.features),
                 'feature_units':[list(x) for x in self.feature_units],
-                'resolution':self.resolution}
+                'resolution':self.resolution,'persistence_feature':self.persistence_feature}
 
 
 def enumerate_contracts(domain,fields,*,limit=6):
@@ -120,7 +138,7 @@ def enumerate_contracts(domain,fields,*,limit=6):
     if domain not in DOMAINS:
         raise ValueError('unsupported offline research domain')
     _int(limit,1,32)
-    fields=tuple(fields)
+    fields=_bounded(fields,32,'observable field')
     if not 1<=len(fields)<=32 or any(not isinstance(f,ObservableField) for f in fields):
         raise ValueError('expected bounded public numeric schema')
     if len({f.name for f in fields})!=len(fields):
@@ -129,17 +147,26 @@ def enumerate_contracts(domain,fields,*,limit=6):
     aliases={f.name:('alias',f.alias_group) if f.alias_group is not None
              else ('field',f.name) for f in fields}
     units={f.name:f.unit for f in fields}
-    # A same-time missing target, including its declared aliases, may never
-    # occur in its predictor. An already observed value at t can legitimately
-    # predict the same quantity at t+1 (the persistence comparator).
+    alias_units={}
+    for f in fields:
+        if f.alias_group is not None and alias_units.setdefault(f.alias_group,f.unit)!=f.unit:
+            raise ValueError('alias group uses different units without an explicit conversion contract')
+    visible_aliases={aliases[f.name] for f in fields if f.visible}
+    # A quantity already public at the same causal time cannot be a new hidden
+    # discovery, even when its alias appears in another task's public offer.
+    # At t+1 its current value is a legitimate persistence comparator.
     for target in fields:
         for horizon in target.horizons:
+            if horizon==0 and aliases[target.name] in visible_aliases:
+                continue
             names=tuple(sorted(f.name for f in fields if f.visible and
                          (horizon==1 or aliases[f.name]!=aliases[target.name])))
             if names:
+                aliases_visible=[name for name in names if aliases[name]==aliases[target.name]]
+                persistence=(target.name if target.name in aliases_visible else min(aliases_visible)) if horizon==1 and aliases_visible else None
                 candidates.append(PredictionContract(domain,target.name,target.unit,
                                                       horizon,names,tuple((name,units[name]) for name in names),
-                                                      target.resolution))
+                                                      target.resolution,persistence))
     # Equivalent aliases of the same observable quantity are not two novel
     # tasks. Prefer a canonical typed name, not a label-fit result.
     unique={}
@@ -158,10 +185,12 @@ class ObservationOffer:
     target: str
     features: tuple[tuple[str,int,float],...]
     cost: int = 1
+    entity: str = 'default'
 
     def __post_init__(self):
         _identifier(self.id)
         _identifier(self.episode)
+        _identifier(self.entity)
         _identifier(self.target)
         _int(self.anchor_time,0,1_000_000)
         _int(self.target_time,self.anchor_time,self.anchor_time+1)
@@ -193,7 +222,58 @@ class ObservationOffer:
     def to_record(self):
         return {'id':self.id,'episode':self.episode,'anchor_time':self.anchor_time,
                 'target_time':self.target_time,'target':self.target,
-                'features':[list(x) for x in self.features],'cost':self.cost}
+                'features':[list(x) for x in self.features],'cost':self.cost,'entity':self.entity}
+
+
+def _input_fingerprint(contract,row,times,anchor):
+    # Across phases, enforce a strict same-input isolation policy for identical
+    # schema/domain/relative causal timing and unit. This is a conservative
+    # experimental rule, not a claim equal values are the same real-world event.
+    units=dict(contract.feature_units)
+    return _digest([contract.domain,[[name,units[name],anchor-times[name],row[name]]
+                                     for name in contract.features]])
+
+
+def _pool_manifest(fields,contracts,offers):
+    by_key={(c.target,c.horizon):c for c in contracts}
+    by_field={f.name:f for f in fields}
+    facts={};aliases={};anchors={};latest_visible={};ids=set();episodes=set();inputs=defaultdict(set)
+    independent=set()
+    for offer in offers:
+        if not isinstance(offer,ObservationOffer) or offer.id in ids:
+            raise ValueError('duplicate or invalid public measurement offer')
+        contract=by_key.get((offer.target,offer.horizon))
+        if contract is None or tuple(offer.row)!=contract.features:
+            raise ValueError('offer contradicts the public observable contract')
+        owner=(offer.episode,offer.entity)
+        # All offers are visible together. Multiple anchors are legal when all
+        # offered features were already known at the earliest anchor, but not
+        # if a later offer exposes a future fact for the earlier opportunity.
+        anchors[owner]=min(anchors.get(owner,offer.anchor_time),offer.anchor_time)
+        latest_visible[owner]=max(latest_visible.get(owner,0),max(time for _,time,_ in offer.features))
+        target_field=by_field[offer.target]
+        observable=('alias',target_field.alias_group) if target_field.alias_group is not None else ('field',offer.target)
+        measure_key=(*owner,observable,offer.target_time)
+        if measure_key in independent:
+            raise ValueError('duplicate actual measurement cell across offers')
+        independent.add(measure_key);ids.add(offer.id);episodes.add(offer.episode)
+        for name,time,value in offer.features:
+            fact=(*owner,time,name)
+            if facts.setdefault(fact,value)!=value:
+                raise ValueError('inconsistent observed field for one episode/entity/time')
+            field=by_field[name]
+            if field.alias_group is not None:
+                key=(*owner,time,field.alias_group,field.unit)
+                if aliases.setdefault(key,value)!=value:
+                    raise ValueError('inconsistent declared alias observations')
+        inputs[contract.id].add(_input_fingerprint(contract,offer.row,{n:t for n,t,_ in offer.features},offer.anchor_time))
+    if any(latest_visible[key]>anchor for key,anchor in anchors.items()):
+        raise ValueError('public offers expose future observations relative to another causal anchor')
+    if set(inputs)!={c.id for c in contracts}:
+        raise ValueError('a declared measurement contract has no candidate observations')
+    return (tuple(sorted(episodes)),tuple(sorted(ids)),
+            tuple((c.id,tuple(sorted(inputs[c.id]))) for c in contracts),
+            _digest([o.to_record() for o in sorted(offers,key=lambda o:o.id)]))
 
 
 @dataclass(frozen=True,slots=True)
@@ -210,47 +290,60 @@ class QueryReceipt:
 
 
 class QueryLedger:
-    """Single-session cost ledger; retries only return the already paid receipt."""
+    """Single-session costs; no duplicate/in-flight measurements or free retries."""
 
     def __init__(self,offers,*,budget,measure):
-        self.budget=_int(budget,1,4096)
+        self._budget=_int(budget,1,4096)
         if not callable(measure):
             raise ValueError('measurement callback required')
         self._offers={}
         episodes=set()
-        for offer in offers:
-            if not isinstance(offer,ObservationOffer) or offer.id in self._offers:
-                raise ValueError('duplicate or invalid offer')
-            key=(offer.episode,offer.target,offer.horizon)
+        for index,offer in enumerate(offers):
+            if index>=4096 or not isinstance(offer,ObservationOffer) or offer.id in self._offers:
+                raise ValueError('duplicate, excessive or invalid offer')
+            key=(offer.episode,offer.entity,offer.target,offer.target_time)
             if key in episodes:
-                raise ValueError('duplicate independent measurement episode')
+                raise ValueError('duplicate measurement cell')
             episodes.add(key)
             self._offers[offer.id]=offer
         self._measure=measure
         self._spent=0
         self._receipts={}
         self._frozen=False
+        self._inflight=None
+        self._lock=RLock()
+
+    @property
+    def budget(self):
+        return self._budget
 
     @property
     def spent(self):
-        return self._spent
+        with self._lock:
+            return self._spent
 
     @property
     def receipts(self):
-        return tuple(self._receipts.values())
+        with self._lock:
+            return tuple(self._receipts.values())
 
     def query(self,offer_id):
-        if offer_id in self._receipts:
-            return self._receipts[offer_id]
-        if self._frozen:
-            raise ValueError('learning session frozen')
-        offer=self._offers.get(offer_id)
-        if offer is None:
-            raise ValueError('unknown measurement offer')
-        if self._spent+offer.cost>self.budget:
-            raise ValueError('query cost exceeds budget')
-        # Charge even missing/failed results; they cannot supply a free search.
-        self._spent+=offer.cost
+        with self._lock:
+            if offer_id in self._receipts:
+                return self._receipts[offer_id]
+            if self._frozen:
+                raise ValueError('learning session frozen')
+            if self._inflight is not None:
+                raise ValueError('measurement already in progress; concurrent or recursive queries prohibited')
+            offer=self._offers.get(offer_id)
+            if offer is None:
+                raise ValueError('unknown measurement offer')
+            if self._spent+offer.cost>self.budget:
+                raise ValueError('query cost exceeds budget')
+            # Spend once before invoking a callback; do not hold the lock while
+            # calling an opaque provider. An in-flight query cannot be replayed.
+            self._spent+=offer.cost
+            self._inflight=offer_id
         status,value='failed',None
         try:
             observed=self._measure(offer_id)
@@ -260,16 +353,22 @@ class QueryLedger:
                 value=_number(observed)
                 status='observed'
         except Exception:
-            # The learner cannot retry a failing provider for free. An opaque
-            # local callback failure is a charged failed observation.
             status,value='failed',None
-        result=QueryReceipt(offer.id,offer.episode,offer.cost,status,value)
-        self._receipts[offer.id]=result
+        finally:
+            # Even interruption (e.g. KeyboardInterrupt, which still propagates)
+            # leaves one paid failed receipt. It cannot request the label again.
+            result=QueryReceipt(offer.id,offer.episode,offer.cost,status,value)
+            with self._lock:
+                self._receipts[offer.id]=result
+                self._inflight=None
         return result
 
     def freeze(self):
-        self._frozen=True
-        return self.receipts
+        with self._lock:
+            if self._inflight is not None:
+                raise ValueError('cannot freeze a pending measurement')
+            self._frozen=True
+            return tuple(self._receipts.values())
 
 
 @dataclass
@@ -284,6 +383,7 @@ class _Task:
     trained_count: int = 0
     improvements: list = field(default_factory=list)
     baseline_gains: list = field(default_factory=list)
+    gain_episodes: set = field(default_factory=set)
 
     def values(self):
         return tuple(receipt.value for _,receipt in self.known)
@@ -402,6 +502,7 @@ def _acquire(state,offer,ledger,resources,decisions,*,round_index,mode,
         if current is not None and baseline is not None:
             gain=max(-10.,min(10.,(abs(y-baseline)-abs(y-current))/scale))
             state.baseline_gains.append(gain)
+            state.gain_episodes.add(offer.episode)
         state.known.append((offer,receipt))
     decisions.append({'offer_id':offer.id,'contract_id':state.contract.id,
                       'round':round_index,'mode':mode,
@@ -424,6 +525,8 @@ class FrozenTask:
     prequential_gain: float | None
     prequential_count: int
     learning_progress: float | None
+    known_episodes: int = 0
+    prequential_episodes: int = 0
 
     def to_record(self):
         return {'contract':self.contract.to_record(),'contract_id':self.contract.id,
@@ -431,7 +534,8 @@ class FrozenTask:
                 'attempts':self.attempts,'known':self.known,'train_mean':self.train_mean,
                 'train_scale':self.train_scale,'prequential_gain':self.prequential_gain,
                 'prequential_count':self.prequential_count,
-                'learning_progress':self.learning_progress}
+                'learning_progress':self.learning_progress,'known_episodes':self.known_episodes,
+                'prequential_episodes':self.prequential_episodes}
 
 
 @dataclass(frozen=True,slots=True)
@@ -450,24 +554,40 @@ class FrozenDiscovery:
     pool_inputs: tuple[tuple[str,tuple[str,...]],...]
     pool_digest: str
     resources: object
+    observable_fields: tuple[ObservableField,...] = ()
+    nomination_limit: int = 2
 
-    @property
-    def digest(self):
-        return _digest({'domain':self.domain,'seed':self.seed,'arm':self.arm,
-                        'budget':self.budget,'spent':self.spent,
-                        'pool_digest':self.pool_digest,
-                        'receipts':[r.to_record() for r in self.receipts],
-                        'tasks':[t.to_record() for t in self.tasks],
-                        'nominations':list(self.nominations)})
-
-    def to_record(self):
+    def _bound_record(self):
+        # Reproducibility excludes only measured nondeterministic timings, not
+        # deterministic counters, ceilings, CPU-violation status or decisions.
+        timing={'fit_cpu_seconds','selection_cpu_seconds','cpu_seconds','wall_seconds'}
         return {'domain':self.domain,'seed':self.seed,'arm':self.arm,'budget':self.budget,
-                'spent':self.spent,'frozen_digest':self.digest,
-                'pool_digest':self.pool_digest,'pool_size':len(self.pool_offer_ids),
+                'spent':self.spent,'pool_digest':self.pool_digest,
+                'pool_episodes':self.pool_episodes,'pool_offer_ids':self.pool_offer_ids,
+                'pool_inputs':self.pool_inputs,
+                'observable_fields':[f.to_record() for f in self.observable_fields],
                 'receipts':[r.to_record() for r in self.receipts],
                 'decisions':[dict(d,receipt=dict(d['receipt'])) for d in self.decisions],
                 'tasks':[t.to_record() for t in self.tasks],
-                'nominations':list(self.nominations),'resources':dict(self.resources)}
+                'nomination_limit':self.nomination_limit,'nominations':list(self.nominations),
+                'resources':{k:v for k,v in self.resources.items() if k not in timing}}
+
+    @property
+    def digest(self):
+        return _digest(self._bound_record())
+
+    def to_record(self):
+        return {**self._bound_record(),'frozen_digest':self.digest,'pool_size':len(self.pool_offer_ids),
+                'resources':dict(self.resources)}
+
+
+def _nominate(tasks,limit,violations):
+    if violations:
+        return ()
+    ranked=sorted((t for t in tasks if t.capability is not None and t.known>=6 and t.known_episodes>=6
+                   and t.prequential_count>=2 and t.prequential_episodes>=2 and t.prequential_gain is not None
+                   and t.prequential_gain>0),key=lambda t:(-t.prequential_gain,t.contract.id))
+    return tuple(t.contract.id for t in ranked[:limit])
 
 
 def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',budget=64,
@@ -488,28 +608,22 @@ def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',bud
     wall0,cpu0=perf_counter(),process_time()
     def cpu_exhausted():
         return process_time()-cpu0>=cpu_limit_seconds
+    fields=_bounded(fields,32,'observable field')
     contracts=enumerate_contracts(domain,fields)
+    fields=tuple(sorted(fields,key=lambda f:f.name))
     if not contracts:
         raise ValueError('no measurable numeric contract')
-    offers=tuple(offers)
+    offers=_bounded(offers,4096,'offer')
     if not offers or len(offers)>4096:
         raise ValueError('empty or excessive observation pool')
+    pool_episodes,pool_ids,pool_inputs,pool_digest=_pool_manifest(fields,contracts,offers)
     states=[_Task(c,[]) for c in contracts]
     state_by_key={(s.contract.target,s.contract.horizon):s for s in states}
     for offer in offers:
-        if not isinstance(offer,ObservationOffer):
-            raise ValueError('expected unlabelled observation offer')
-        state=state_by_key.get((offer.target,offer.horizon))
-        if state is None or tuple(offer.row)!=state.contract.features:
-            raise ValueError('offer contradicts the public observable contract')
-        state.offers.append(offer)
+        state_by_key[(offer.target,offer.horizon)].offers.append(offer)
     # Sort public evidence deterministically, independent of label contents.
     for state in states:
         state.offers.sort(key=lambda o:o.id)
-    if not all(s.offers for s in states):
-        raise ValueError('a declared measurement contract has no candidate observations')
-    pool_inputs=tuple((s.contract.id,tuple(sorted({_digest(o.row) for o in s.offers})))
-                      for s in states)
     ledger=QueryLedger(offers,budget=budget,measure=measure)
     task_active=arm.startswith('active-')
     sample_active=arm.endswith('-active')
@@ -564,13 +678,8 @@ def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',bud
     receipts=ledger.freeze()
     tasks=tuple(FrozenTask(s.contract,s.primary,s.acquired,len(s.known),
                            _mean(s.values()),s.scale(),_mean(s.baseline_gains),
-                           len(s.baseline_gains),_mean(s.improvements)) for s in states)
-    # A provisional learned predictor is not yet a discovered capability.
-    # Only nominators with actual prequential evidence can reach admission.
-    ranked=sorted((t for t in tasks if t.capability is not None and t.known>=6
-                   and t.prequential_count>=2 and t.prequential_gain is not None
-                   and t.prequential_gain>0),key=lambda t:(-t.prequential_gain,t.contract.id))
-    nominations=tuple(t.contract.id for t in ranked[:max_nominations])
+                           len(s.baseline_gains),_mean(s.improvements),len({o.episode for o,_ in s.known}),
+                           len(s.gain_episodes)) for s in states)
     prediction_ceiling=3*len(offers)*budget+2*budget
     measured_cpu=process_time()-cpu0
     resources.update(candidate_ceiling=candidate_ceiling,query_cost_ceiling=budget,
@@ -589,15 +698,12 @@ def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',bud
                          ('fits',resources['training_fits']+resources['committee_fits']>
                           (rounds+1)*len(states)*3)) if failed),
                      cpu_seconds=measured_cpu,wall_seconds=perf_counter()-wall0)
-    if resources['budget_violations']:
-        nominations=()
+    nominations=_nominate(tasks,max_nominations,resources['budget_violations'])
     immutable_decisions=tuple(MappingProxyType(dict(d,receipt=MappingProxyType(d['receipt'])))
                               for d in decisions)
     return FrozenDiscovery(domain,seed,arm,budget,ledger.spent,receipts,immutable_decisions,
-                           tasks,nominations,tuple(sorted({o.episode for o in offers})),
-                           tuple(sorted(o.id for o in offers)),pool_inputs,
-                           _digest([o.to_record() for o in sorted(offers,key=lambda o:o.id)]),
-                           MappingProxyType(resources))
+                           tasks,nominations,pool_episodes,pool_ids,pool_inputs,pool_digest,
+                           MappingProxyType(resources),fields,max_nominations)
 
 
 @dataclass(frozen=True,slots=True)
@@ -606,10 +712,20 @@ class EvaluationCase:
     episode: str
     features: tuple[tuple[str,float],...]
     target_value: float | None
+    _: KW_ONLY
+    anchor_time: int = 0
+    target_time: int | None = None
+    feature_times: tuple[tuple[str,int],...] | None = None
+    entity: str = 'default'
+    feature_units: tuple[tuple[str,str|None],...] | None = None
 
     def __post_init__(self):
         _identifier(self.id)
         _identifier(self.episode)
+        _identifier(self.entity)
+        _int(self.anchor_time,0,1_000_000)
+        if self.target_time is not None:
+            _int(self.target_time,self.anchor_time,self.anchor_time+1)
         if not isinstance(self.features,tuple) or not self.features:
             raise ValueError('evaluation requires explicit predictor values')
         row={}
@@ -619,6 +735,28 @@ class EvaluationCase:
                 raise ValueError('duplicate evaluation feature')
             row[name]=_number(value)
         object.__setattr__(self,'features',tuple(sorted(row.items())))
+        supplied=self.feature_times if self.feature_times is not None else tuple((name,self.anchor_time) for name in row)
+        if not isinstance(supplied,tuple) or len(supplied)!=len(row) or any(not isinstance(item,tuple) or len(item)!=2 for item in supplied):
+            raise ValueError('invalid evaluation feature timestamps')
+        times={}
+        for name,time in supplied:
+            _identifier(name);_int(time,0,self.anchor_time)
+            if name in times:raise ValueError('duplicate evaluation feature timestamp')
+            times[name]=time
+        if set(times)!=set(row):raise ValueError('evaluation timestamps do not cover predictor values')
+        object.__setattr__(self,'feature_times',tuple(sorted(times.items())))
+        if self.feature_units is not None:
+            if not isinstance(self.feature_units,tuple) or len(self.feature_units)!=len(row):
+                raise ValueError('invalid evaluation feature units')
+            units={}
+            for item in self.feature_units:
+                if not isinstance(item,tuple) or len(item)!=2:raise ValueError('invalid unit record')
+                name,unit=item;_identifier(name)
+                if unit is not None:_identifier(unit)
+                if name in units:raise ValueError('duplicate unit record')
+                units[name]=unit
+            if set(units)!=set(row):raise ValueError('evaluation units do not cover predictor values')
+            object.__setattr__(self,'feature_units',tuple(sorted(units.items())))
         if self.target_value is not None:
             object.__setattr__(self,'target_value',_number(self.target_value))
 
@@ -628,14 +766,20 @@ class EvaluationCase:
 
 
 def _checked_cases(provider,task,count,blocked_ids,blocked_episodes,blocked_rows):
-    cases=tuple(provider(task.contract))
-    if len(cases)!=count:
-        raise ValueError('evaluation label budget does not match the declared split')
+    supplied=provider(task.contract)
+    # Validate the bounded concrete batch before iterating it; consuming an
+    # arbitrary generator to count it can already acquire excessive labels.
+    if type(supplied) not in (list,tuple) or len(supplied)!=count:
+        raise ValueError('evaluation provider must return a concrete batch of the declared label count')
+    cases=tuple(supplied)
     ids,episodes,rows=set(),set(),set()
     for case in cases:
         if not isinstance(case,EvaluationCase) or tuple(case.row)!=task.contract.features:
             raise ValueError('evaluation case violates the frozen prediction contract')
-        signature=_digest(case.row)
+        if (case.target_time is not None and case.target_time-case.anchor_time!=task.contract.horizon
+                or case.feature_units is not None and case.feature_units!=task.contract.feature_units):
+            raise ValueError('evaluation timing or units violate the frozen prediction contract')
+        signature=_input_fingerprint(task.contract,case.row,dict(case.feature_times),case.anchor_time)
         if (case.id in blocked_ids or case.id in ids or case.episode in blocked_episodes
                 or case.episode in episodes or signature in blocked_rows or signature in rows):
             raise ValueError('evaluation exposure overlaps learning or another split')
@@ -649,19 +793,20 @@ def _score(task,cases,*,use_model):
     mean_errors=[]
     persistence_errors=[]
     raw_predictor_errors=[]
-    use_persistence=task.contract.horizon==1 and task.contract.target in task.contract.features
+    persistence=task.contract.persistence_feature
+    use_persistence=task.contract.horizon==1 and persistence in task.contract.features
     predictions=0
     for case in observed:
         row,y=case.row,case.target_value
-        model_value=_prediction(task.capability,row)
+        model_value=_prediction(task.capability,row) if use_model else None
         if model_value is not None:
             model_errors.append((y-model_value)**2)
         if task.train_mean is not None:
             mean_errors.append((y-task.train_mean)**2)
         if use_persistence:
-            persistence_errors.append((y-row[task.contract.target])**2)
+            persistence_errors.append((y-row[persistence])**2)
         selected=model_value if use_model else (
-            row[task.contract.target] if use_persistence else task.train_mean)
+            row[persistence] if use_persistence else task.train_mean)
         if selected is not None:
             raw_predictor_errors.append((y-selected)**2)
             predictions+=1
@@ -674,24 +819,90 @@ def _score(task,cases,*,use_model):
     sufficient=n>=max(2,math.ceil(.75*len(cases)))
     beats=bool(sufficient and model_loss is not None and best is not None and best>0
                and model_loss<=.8*best)
-    selected_loss=_mean(raw_predictor_errors) if n and predictions==n else None
+    observed_loss=_mean(raw_predictor_errors) if n and predictions==n else None
+    selected_loss=observed_loss if sufficient else None
     return {'cases':len(cases),'observed':n,'missing':len(cases)-n,
             'model_predictions':len(model_errors),'selected_predictions':predictions,
             'model_mse':model_loss,'mean_mse':mean_loss,'persistence_mse':persistence_loss,
             'best_comparator_mse':best,'selected_mse':selected_loss,
+            'observed_selected_mse':observed_loss,
+            'coverage_status':'insufficient_observations' if not sufficient else
+                              'prediction_failed' if selected_loss is None else 'sufficient',
             'selected_normalized_mse':None if selected_loss is None else selected_loss/task.train_scale**2,
             'sufficient_observations':sufficient,'beats_baselines':beats,
             'selected_predictor':'model' if use_model else 'persistence' if use_persistence else
                                  'training_mean' if task.train_mean is not None else 'abstain'}
 
 
-def evaluate_discovery(frozen,validation_provider,final_provider,*,validation_count=8,final_count=24):
+def _validate_frozen(frozen):
+    """Validate internal metadata as well as its bound digest before requesting labels."""
+    _int(frozen.budget,1,4096);_int(frozen.spent,0,frozen.budget)
+    _int(frozen.nomination_limit,1,2)
+    if frozen.arm not in ARMS:
+        raise ValueError('invalid frozen acquisition arm')
+    contracts=enumerate_contracts(frozen.domain,frozen.observable_fields)
+    if not contracts or tuple(t.contract for t in frozen.tasks)!=contracts:
+        raise ValueError('frozen candidate manifest differs from public schema')
+    if (not frozen.pool_episodes or not frozen.pool_offer_ids or
+            len(set(frozen.pool_episodes))!=len(frozen.pool_episodes) or
+            len(set(frozen.pool_offer_ids))!=len(frozen.pool_offer_ids)
+            or len(frozen.pool_inputs)!=len(contracts) or
+            {cid for cid,_ in frozen.pool_inputs}!={c.id for c in contracts} or
+            any(not rows for _,rows in frozen.pool_inputs)):
+        raise ValueError('invalid frozen pool isolation manifest')
+    pool_ids=set(frozen.pool_offer_ids);pool_episodes=set(frozen.pool_episodes)
+    seen=set();cost=0;counts=defaultdict(int);known=defaultdict(int);known_eps=defaultdict(set)
+    if len(frozen.decisions)!=len(frozen.receipts):
+        raise ValueError('frozen receipts and decisions differ')
+    for receipt,decision in zip(frozen.receipts,frozen.decisions,strict=True):
+        if (not isinstance(receipt,QueryReceipt) or receipt.offer_id not in pool_ids or
+                receipt.offer_id in seen or receipt.episode not in pool_episodes or
+                receipt.status not in ('observed','unknown','failed') or
+                (receipt.status=='observed')!=(receipt.value is not None) or
+                decision.get('offer_id')!=receipt.offer_id or dict(decision.get('receipt',{}))!=receipt.to_record()):
+            raise ValueError('invalid frozen acquisition receipt')
+        _int(receipt.cost,1,256)
+        if receipt.value is not None:_number(receipt.value)
+        cid=decision.get('contract_id')
+        if cid not in {c.id for c in contracts}:raise ValueError('unknown receipt contract')
+        counts[cid]+=1
+        if receipt.status=='observed':known[cid]+=1;known_eps[cid].add(receipt.episode)
+        cost+=receipt.cost;seen.add(receipt.offer_id)
+    if cost!=frozen.spent:
+        raise ValueError('frozen spend differs from acquisition receipts')
+    for task in frozen.tasks:
+        cid=task.contract.id
+        if task.attempts!=counts[cid] or task.known!=known[cid] or task.known_episodes!=len(known_eps[cid]):
+            raise ValueError('frozen task evidence differs from acquisition receipts')
+        if _number(task.train_scale)<=0 or task.prequential_episodes>task.prequential_count or task.prequential_count>task.known:
+            raise ValueError('invalid frozen task support')
+        if task.capability is not None and (not isinstance(task.capability,Capability) or
+                                            set(task.capability.params)!=set(task.contract.features)):
+            raise ValueError('frozen capability differs from prediction contract')
+    resources=frozen.resources
+    comparisons=(('query',frozen.spent>resources['query_cost_ceiling']),
+                 ('candidate',resources['candidate_evaluations']>resources['candidate_ceiling']),
+                 ('candidate_rows',resources['candidate_row_evaluations']>resources['candidate_row_evaluation_ceiling']),
+                 ('predictions',resources['prediction_evaluations']>resources['prediction_evaluation_ceiling']),
+                 ('cpu',resources['cpu_seconds']>=resources['cpu_time_ceiling_seconds']),
+                 ('fits',resources['training_fits']+resources['committee_fits']>resources['training_fit_ceiling']))
+    violations=tuple(k for k,failed in comparisons if failed)
+    if (resources['query_cost_ceiling']!=frozen.budget or violations!=tuple(resources['budget_violations']) or
+            frozen.nominations!=_nominate(frozen.tasks,frozen.nomination_limit,violations)):
+        raise ValueError('frozen budget or nomination manifest is inconsistent')
+    return contracts
+
+
+def evaluate_discovery(frozen,validation_provider,final_provider,*,validation_count=8,final_count=24,
+                       expected_digest=None,expected_offers=None,expected_fields=None):
     """One admission pass and all-contract final scoring, after learning freezes.
 
     The providers are evaluator-owned; this pure evaluator does not call any
     learning method or update the frozen state. Identity checks are not process
     isolation against a malicious provider; use a separately held-out benchmark
-    for scientific claims.
+    for scientific claims. An independently retained digest and public manifest
+    can bind the evaluator to the intended frozen run, not just its self-reported
+    fields. This does not control opaque external provider work outside the API.
     """
     if not isinstance(frozen,FrozenDiscovery):
         raise ValueError('only frozen learning sessions can be evaluated')
@@ -701,19 +912,41 @@ def evaluate_discovery(frozen,validation_provider,final_provider,*,validation_co
         raise ValueError('independent evaluation providers required')
     wall0,cpu0=perf_counter(),process_time()
     before=frozen.digest
+    if expected_digest is not None and expected_digest!=before:
+        raise ValueError('frozen digest differs from independent expected digest')
+    contracts=_validate_frozen(frozen)
+    if expected_fields is not None:
+        if (type(expected_fields) not in (tuple,list) or not 1<=len(expected_fields)<=32
+                or any(not isinstance(f,ObservableField) for f in expected_fields)):
+            raise ValueError('invalid expected public field manifest')
+        if tuple(sorted(expected_fields,key=lambda f:f.name))!=frozen.observable_fields:
+            raise ValueError('public observable schema differs from independently retained schema')
+    if expected_offers is not None:
+        if type(expected_offers) not in (tuple,list) or not 1<=len(expected_offers)<=4096:
+            raise ValueError('invalid expected public offer manifest')
+        actual=_pool_manifest(frozen.observable_fields,contracts,expected_offers)
+        if actual!=(frozen.pool_episodes,frozen.pool_offer_ids,frozen.pool_inputs,frozen.pool_digest):
+            raise ValueError('frozen pool differs from independently retained public offer manifest')
+        by_id={offer.id:offer for offer in expected_offers}
+        contract_ids={(c.target,c.horizon):c.id for c in contracts}
+        for receipt,decision in zip(frozen.receipts,frozen.decisions,strict=True):
+            offer=by_id.get(receipt.offer_id)
+            if (offer is None or receipt.cost!=offer.cost or receipt.episode!=offer.episode or
+                    decision['contract_id']!=contract_ids[(offer.target,offer.horizon)]):
+                raise ValueError('receipt cost, identity or target/horizon contradicts expected original offer')
     pool_ids,pool_episodes=set(frozen.pool_offer_ids),set(frozen.pool_episodes)
-    pool_inputs={contract:set(rows) for contract,rows in frozen.pool_inputs}
+    pool_inputs={row for _,rows in frozen.pool_inputs for row in rows}
     validation={}
     validation_ids,validation_episodes=set(),set()
-    validation_inputs=defaultdict(set)
+    validation_inputs=set()
     for task in frozen.tasks:
         if task.contract.id not in frozen.nominations:
             continue
         cases,ids,episodes,rows=_checked_cases(validation_provider,task,validation_count,
-            pool_ids|validation_ids,pool_episodes,pool_inputs[task.contract.id])
+            pool_ids|validation_ids,pool_episodes,pool_inputs)
         validation_ids.update(ids)
         validation_episodes.update(episodes)
-        validation_inputs[task.contract.id].update(rows)
+        validation_inputs.update(rows)
         validation[task.contract.id]=_score(task,cases,use_model=True)
     # Freeze admissions before even requesting any final data.
     admitted=frozenset(c for c,result in validation.items() if result['beats_baselines'])
@@ -723,7 +956,7 @@ def evaluate_discovery(frozen,validation_provider,final_provider,*,validation_co
         cid=task.contract.id
         cases,ids,_,_=_checked_cases(final_provider,task,final_count,
             pool_ids|validation_ids|final_ids,pool_episodes|validation_episodes,
-            pool_inputs[cid]|validation_inputs[cid])
+            pool_inputs|validation_inputs)
         final_ids.update(ids)
         chosen=cid in admitted
         final=_score(task,cases,use_model=chosen)
@@ -745,5 +978,8 @@ def evaluate_discovery(frozen,validation_provider,final_provider,*,validation_co
             'normalized_mse_on_nonabstained_contracts':_mean(losses),
             'nonabstained_contracts':len(losses),
             'abstained_contracts':len(results)-len(losses),
+            'insufficient_coverage_contracts':sum(r['final']['coverage_status']=='insufficient_observations' for r in results),
+            'prediction_failure_contracts':sum(r['final']['coverage_status']=='prediction_failed' for r in results),
+            'input_isolation':'strict_same_schema_units_relative_time_equal_values_across_phases',
             'cpu_seconds':process_time()-cpu0,'wall_seconds':perf_counter()-wall0,
             'tasks':results}

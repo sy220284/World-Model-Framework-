@@ -16,7 +16,7 @@ class ActiveDiscoveryTests(unittest.TestCase):
             ObservableField('current', 'count', visible=True, horizons=(1,), alias_group='value'),
             ObservableField('proxy', 'count', visible=True, alias_group='value'),
             ObservableField('other', 'count', visible=True),
-            ObservableField('measure', 'count', horizons=(0,), alias_group='value'),
+            ObservableField('measure', 'count', horizons=(0,)),
         )
 
     def pool(self, n=16):
@@ -42,7 +42,7 @@ class ActiveDiscoveryTests(unittest.TestCase):
                          {('current',1),('measure',0)})
         h0 = next(c for c in contracts if c.horizon==0)
         h1 = next(c for c in contracts if c.horizon==1)
-        self.assertEqual(h0.features, ('other',))
+        self.assertEqual(h0.features, ('current','other','proxy'))
         self.assertIn('current', h1.features)
         added = self.fields() + (ObservableField('new_scalar','kg',horizons=(0,)),)
         self.assertIn('new_scalar', {c.target for c in enumerate_contracts('numeric',added)})
@@ -75,7 +75,7 @@ class ActiveDiscoveryTests(unittest.TestCase):
             ObservationOffer('bad','episode',0,0,'measure',
                              (('other',1,4.0),))
         forged = ObservationOffer(original.id,original.episode,0,0,'measure',
-                                  (('other',0,4.),('proxy',0,4.)))
+                                  (('current',0,4.),('other',0,4.),('proxy',0,4.),('measure',0,4.)))
         with self.assertRaises(ValueError):
             run_discovery('numeric',fields,tuple(forged if o.id==original.id else o for o in offers),
                           truth.__getitem__,budget=8,fit_budget=8)

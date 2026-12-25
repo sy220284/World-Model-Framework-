@@ -147,7 +147,8 @@ def _evaluation_provider(domain,seed,role,count):
             result.append(EvaluationCase(
                 _hash(['evaluation',role,episode,contract.id]),episode,
                 tuple((field,visible[field]) for field in contract.features),
-                labels[(contract.target,contract.horizon)]))
+                labels[(contract.target,contract.horizon)],anchor_time=0,target_time=contract.horizon,
+                feature_times=tuple((name,0) for name in contract.features),feature_units=contract.feature_units))
         return tuple(result)
     return provider
 
@@ -176,6 +177,8 @@ def _summarize(runs):
                 if total_queries else 0.,
             'nonabstained_contracts':len(valid_losses),
             'abstained_contracts':sum(r['abstained_contracts'] for r in e),
+            'insufficient_coverage_contracts':sum(r['insufficient_coverage_contracts'] for r in e),
+            'prediction_failure_contracts':sum(r['prediction_failure_contracts'] for r in e),
             'normalized_mse_on_nonabstained_contracts':
                 math.fsum(valid_losses)/len(valid_losses) if valid_losses else None,
             'candidate_evaluations':sum(r['resources']['candidate_evaluations'] for r in d),
@@ -223,7 +226,8 @@ def run_active_demo(*,seeds=(17,18),domains=DOMAINS,budget=64,fit_budget=64,pool
                 validation=_evaluation_provider(domain,seed,'validation',validation_count)
                 final=_evaluation_provider(domain,seed,'final',final_count)
                 assessment=evaluate_discovery(learned,validation,final,
-                    validation_count=validation_count,final_count=final_count)
+                    validation_count=validation_count,final_count=final_count,expected_digest=learned.digest,
+                    expected_offers=pool.offers,expected_fields=pool.fields)
                 record={'seed':seed,'domain':domain,'discovery':learned.to_record(),
                         'evaluation':assessment}
                 record['run_cpu_seconds']=process_time()-rc
