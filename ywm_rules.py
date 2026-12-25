@@ -1,0 +1,119 @@
+"""Search a bounded family of object-wise equations, with held-out model selection."""
+
+from dataclasses import dataclass, asdict
+import math
+import torch
+from ywm_laws import LawModel
+from ywm_learning import Episode, errors
+
+
+def sample(env, seed, steps=8, policy=None):
+    env.seed = seed
+    x = env.reset()
+    g = torch.Generator().manual_seed(seed + 1000000)
+    states = [x]
+    actions = []
+    for _ in range(steps):
+        u = torch.empty(12 if policy else 1, len(x), 2).uniform_(
+            -0.08, 0.08, generator=g
+        )
+        a = policy(x, u) if policy else u[0]
+        x = env.step(a)
+        states.append(x)
+        actions.append(a)
+    return Episode(f"env:{seed}", torch.stack(states), torch.stack(actions))
+
+
+@dataclass(frozen=True)
+class Rule:
+    radius: float
+    scale: float
+    local: bool
+    weights: tuple
+
+    def __post_init__(self):
+        if (
+            self.radius not in (2, 4, 8, 16)
+            or self.scale not in (0, 3, 6, 9, 12)
+            or type(self.local) != bool
+            or len(self.weights) != 4 + int(bool(self.scale))
+            or not all(math.isfinite(v) for v in self.weights)
+        ):
+            raise ValueError("invalid equation")
+
+    def model(self):
+        return Equation(self)
+
+    def export(self):
+        return asdict(self)
+
+
+def features(x, a, radius, scale, local):
+    p, v = x.split(2, -1)
+    r = p[:, None] - p[:, :, None]
+    terms = [
+        v,
+        a,
+        (r * torch.exp(-radius * r.square().sum(-1, keepdim=True))).sum(2),
+        -p,
+    ]
+    if scale:
+        z = torch.tanh(scale * v.flip(-1))
+        terms.append(z * (p[..., :1] > 0) if local else z)
+    return torch.stack(terms, -1)
+
+
+class Equation(LawModel):
+    def __init__(self, rule):
+        super().__init__()
+        self.rule = rule
+        self.coefficients = torch.tensor(rule.weights, dtype=torch.float64)
+
+    def features(self, x, a):
+        r = self.rule
+        return features(x.double(), a.double(), r.radius, r.scale, r.local)
+
+
+def fit(rows, radius, scale=0, local=False):
+    x = torch.cat([e.states[:-1] for e in rows]).double()
+    a = torch.cat([e.actions for e in rows]).double()
+    y = torch.cat([e.states[1:, :, 2:] for e in rows]).double().flatten()
+    f = features(x, a, radius, scale, local).reshape(len(y), -1)
+    if torch.linalg.matrix_rank(f) < f.size(1):
+        raise ValueError("unidentifiable features")
+    w = torch.linalg.lstsq(f, y).solution
+    w[w.abs() < 1e-6] = 0
+    return Rule(radius, scale, local, tuple(w.tolist()))
+
+
+def loss(rule, rows):
+    values = list(errors(rule.model(), rows))
+    return (
+        sum(values) / len(values)
+        if values and all(map(math.isfinite, values))
+        else math.inf
+    )
+
+
+def distinct(*groups):
+    keys = [e.key for group in groups for e in group]
+    if not all(groups) or len(set(keys)) != len(keys):
+        raise ValueError("empty or overlapping partitions")
+
+
+def search(train, selection):
+    distinct(train, selection)
+    candidates = []
+    for radius in (2, 4, 8, 16):
+        for scale in (0, 3, 6, 9, 12):
+            for local in (False, True) if scale else (False,):
+                try:
+                    rule = fit(train, radius, scale, local)
+                except ValueError:
+                    continue
+                value = loss(rule, selection)
+                if math.isfinite(value):
+                    candidates.append((value + 1e-8 * (bool(scale) + local), rule))
+    if not candidates:
+        raise ValueError("no identifiable candidates")
+    return min(candidates, key=lambda t: t[0])[1], len(candidates)
