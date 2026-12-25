@@ -106,6 +106,11 @@ def main():
     growth.add_argument("--budget",type=int,default=128)
     growth.add_argument("--growth-budget",type=int,default=128)
     growth.add_argument("--max-generations",type=int,default=3)
+    active = sub.add_parser("active-demo", help="Opt-in public research: compare bounded active selection with random learning")
+    active.add_argument("--seeds",nargs="+",type=int,default=[17,18])
+    active.add_argument("--budget",type=int,default=64)
+    active.add_argument("--fit-budget",type=int,default=64)
+    active.add_argument("--output",type=Path)
     exp = sub.add_parser("experiment", help="Opt-in research: reproduce the paired independent experiment",
                          description="Explicit reproducibility entry point; not a default production or prediction path.")
     exp.add_argument("--seed", type=int, default=17)
@@ -206,6 +211,15 @@ def main():
         from .growth_demo import run_growth_demo
         result=run_growth_demo(seed=args.seed,budget=args.budget,growth_budget=args.growth_budget,
                                max_generations=args.max_generations)
+    elif args.command == "active-demo":
+        from .active_demo import run_active_demo
+        if args.output and args.output.exists():
+            raise FileExistsError("choose a new research report path")
+        result=run_active_demo(seeds=tuple(args.seeds),budget=args.budget,fit_budget=args.fit_budget)
+        if args.output:
+            with args.output.open("x",encoding="utf-8") as f:
+                json.dump(result,f,ensure_ascii=False,sort_keys=True,indent=2,allow_nan=False)
+                f.write("\n")
     else:
         from .experiment import run_default
         result = run_default(seed=args.seed, generations=args.generations, budget=args.budget,
