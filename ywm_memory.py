@@ -10,6 +10,7 @@ class Replay:
         self.capacity=capacity
         self.rng=random.Random(seed)
         self.items=[]
+        self.episodes={}
         self.seen=0
     def add(self,x,a):
         for s,u in zip(x,a):
