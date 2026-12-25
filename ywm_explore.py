@@ -25,7 +25,7 @@ class Probe:
         return actions[utility.argmax()]
 
 
-def explore(env, start, active=True):
+def explore(env, start, active=True, *, temporal=False):
     pilot = sample(env, start)
     hypotheses = [fit([pilot], radius) for radius in (2, 8, 16)]
     probe = Probe(hypotheses)
@@ -34,7 +34,7 @@ def explore(env, start, active=True):
     ]
     selection = [sample(env, start + 3)]
     distinct(train, selection)
-    rule, count = search(train, selection)
+    rule, count = search(train, selection, temporal=temporal)
     return (
         rule,
         train + selection,

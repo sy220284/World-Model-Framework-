@@ -1,13 +1,16 @@
 """Synthetic orthographic camera with one intensity image and optional depth."""
 
+import math
+from ywm_state import Belief
 import torch
 import torch.nn.functional as F
 
 
 class Scene:
     def __init__(self, seed, d, regime="wind"):
-        if d not in (2, 3) or regime not in ("normal", "wind", "local"):
+        if d not in (2, 3) or regime not in ("normal", "wind", "local", "dynamic"):
             raise ValueError("unsupported scene")
+        self.t = 0
         self.d = d
         self.regime = regime
         self.g = torch.Generator().manual_seed(seed)
@@ -21,7 +24,10 @@ class Scene:
         dv = 0.025 * (r * torch.exp(-8 * r.square().sum(-1, keepdim=True))).sum(1)
         if self.regime != "normal":
             wind = 0.018 * torch.tanh(9 * v.flip(-1))
-            dv += wind if self.regime == "wind" else wind * (p[:, :1] > 0)
+            if self.regime == "dynamic":
+                wind *= math.cos(0.6 * self.t)
+            dv += wind * (p[:, :1] > 0) if self.regime == "local" else wind
+        self.t += 1
         v = 0.98 * v + dv + a
         self.x = torch.cat([p + v, v], -1)
 
@@ -43,7 +49,9 @@ class Scene:
 class Tracker:
     """Initialize left-to-right, associate by predicted positions, coast when hidden."""
 
-    def __init__(self):
+    def __init__(self, expected=2):
+        self.expected = expected
+        self.belief = None
         self.state = None
         self.missed = 0
 
@@ -52,7 +60,7 @@ class Tracker:
             image > 0.35
         )
         peaks = mask.nonzero()
-        peaks = peaks[image[mask].argsort(descending=True)[:2]]
+        peaks = peaks[image[mask].argsort(descending=True)[: self.expected]]
         detections = []
         for i, j in peaks.tolist():
             if min(i, j, 128 - i, 128 - j) < 1:
@@ -68,27 +76,65 @@ class Tracker:
                 p = torch.cat([p, depth[i, j, None]])
             detections.append(p)
         if self.state is None:
-            if len(detections) != 2:
-                raise ValueError("need two visible objects to initialize")
+            if not detections or (
+                self.expected is not None and len(detections) != self.expected
+            ):
+                raise ValueError("need visible objects to initialize")
             p = torch.stack(sorted(detections, key=lambda x: x[0]))
             self.state = torch.cat([p, torch.zeros_like(p)], 1)
+            valid = torch.ones(len(p), dtype=torch.bool)
         else:
             p, v = self.state.chunk(2, -1)
             prediction = p + v if prior is None else prior.chunk(2, -1)[0]
             q = prediction.clone()
-            self.missed += 2 - len(detections)
-            if len(detections) == 2:
+            valid = torch.zeros(len(p), dtype=torch.bool)
+            if detections:
                 z = torch.stack(detections)
-                if (z.flip(0) - prediction).norm() < (z - prediction).norm():
-                    z = z.flip(0)
-                # Nearby peaks corrupt the subpixel fit. Rely on dynamics there.
-                if prior is None or (z[0, :2] - z[1, :2]).norm() > 0.135:
-                    q = z if prior is None else prediction + 0.8 * (z - prediction)
-            elif detections and (
-                prior is None or (prediction[0, :2] - prediction[1, :2]).norm() > 0.135
-            ):
-                q[(prediction - detections[0]).norm(dim=1).argmin()] = detections[0]
+                costs = torch.cdist(prediction, z)
+                # Resolve two-body crossings jointly. For larger scenes use
+                # one-to-one nearest pairs with a distance gate.
+                if len(z) == len(p) == 2:
+                    order = (
+                        [1, 0]
+                        if costs[0, 1] + costs[1, 0] < costs[0, 0] + costs[1, 1]
+                        else [0, 1]
+                    )
+                    pairs = list(enumerate(order))
+                else:
+                    pairs = [
+                        divmod(i, len(z)) for i in costs.flatten().argsort().tolist()
+                    ]
+                taken = set()
+                overlap = (
+                    torch.cdist(z[:, :2], z[:, :2]).fill_diagonal_(float("inf")).amin(1)
+                )
+                separation = (
+                    torch.cdist(prediction[:, :2], prediction[:, :2])
+                    .fill_diagonal_(float("inf"))
+                    .amin(1)
+                )
+                for i, j in pairs:
+                    if (
+                        valid[i]
+                        or j in taken
+                        or costs[i, j] > 0.6 + 0.1 * min(5, int(self.belief.age[i]))
+                    ):
+                        continue
+                    if prior is not None and (
+                        overlap[j] <= 0.135
+                        or (len(z) < len(p) and separation[i] <= 0.135)
+                    ):
+                        continue
+                    q[i] = (
+                        z[j]
+                        if prior is None
+                        else prediction[i] + 0.8 * (z[j] - prediction[i])
+                    )
+                    valid[i] = True
+                    taken.add(j)
+            self.missed += int((~valid).sum())
             self.state = torch.cat([q, q - p], 1)
+        self.belief = Belief.update(self.belief, self.state, valid)
         return self.state
 
 
@@ -99,4 +145,6 @@ def command(text):
         "follow the right object": "follow",
         "mirror the right object": "mirror",
     }
+    if text.strip().lower() not in tasks:
+        raise ValueError("unsupported instruction")
     return tasks[text.strip().lower()]

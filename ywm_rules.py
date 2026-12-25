@@ -30,11 +30,14 @@ class Rule:
     scale: float
     local: bool
     weights: tuple
+    frequency: float = 0.0
 
     def __post_init__(self):
         object.__setattr__(self, "weights", tuple(self.weights))
         if (
-            self.radius not in (2, 4, 8, 16)
+            not 0 <= self.frequency <= 2
+            or (self.frequency and not self.scale)
+            or self.radius not in (2, 4, 8, 16)
             or self.scale not in (0, 3, 6, 9, 12)
             or type(self.local) != bool
             or len(self.weights) != 4 + int(bool(self.scale))
@@ -49,7 +52,7 @@ class Rule:
         return asdict(self)
 
 
-def features(x, a, radius, scale, local):
+def features(x, a, radius, scale, local, frequency=0.0, tick=0):
     p, v = x.chunk(2, -1)
     r = p[:, None] - p[:, :, None]
     terms = [
@@ -60,6 +63,9 @@ def features(x, a, radius, scale, local):
     ]
     if scale:
         z = torch.tanh(scale * v.flip(-1))
+        if frequency:
+            t = torch.as_tensor(tick, device=x.device, dtype=x.dtype).reshape(-1, 1, 1)
+            z = z * torch.cos(t * frequency)
         terms.append(z * (p[..., :1] > 0) if local else z)
     return torch.stack(terms, -1)
 
@@ -68,27 +74,38 @@ class Equation(LawModel):
     def __init__(self, rule):
         super().__init__()
         self.rule = rule
+        self.frequency = rule.frequency
         self.coefficients = torch.tensor(rule.weights, dtype=torch.float64)
 
-    def forward(self, x, a):
-        velocity = (self.features(x, a) @ self.coefficients).to(x.dtype)
+    def rollout(self, x, actions, *, tick=0):
+        out = []
+        for i, a in enumerate(actions.unbind(1)):
+            x, _ = self(x, a, tick=tick + i)
+            out.append(x)
+        return torch.stack(out, 1), 0
+
+    def forward(self, x, a, *, tick=0):
+        velocity = (self.features(x, a, tick) @ self.coefficients).to(x.dtype)
         return torch.cat([x[..., : a.size(-1)] + velocity, velocity], -1), 0
 
-    def features(self, x, a):
+    def features(self, x, a, tick=0):
         r = self.rule
-        return features(x.double(), a.double(), r.radius, r.scale, r.local)
+        return features(
+            x.double(), a.double(), r.radius, r.scale, r.local, r.frequency, tick
+        )
 
 
-def fit(rows, radius, scale=0, local=False):
+def fit(rows, radius, scale=0, local=False, frequency=0.0):
     x = torch.cat([e.states[:-1] for e in rows]).double()
     a = torch.cat([e.actions for e in rows]).double()
     y = torch.cat([e.states[1:, :, 2:] for e in rows]).double().flatten()
-    f = features(x, a, radius, scale, local).reshape(len(y), -1)
+    time = torch.cat([torch.arange(len(e.actions)) for e in rows]) if frequency else 0
+    f = features(x, a, radius, scale, local, frequency, time).reshape(len(y), -1)
     if torch.linalg.matrix_rank(f) < f.size(1):
         raise ValueError("unidentifiable features")
     w = torch.linalg.lstsq(f, y).solution
     w[w.abs() < 1e-6] = 0
-    return Rule(radius, scale, local, tuple(w.tolist()))
+    return Rule(radius, scale, local, tuple(w.tolist()), frequency)
 
 
 def loss(rule, rows):
@@ -106,7 +123,7 @@ def distinct(*groups):
         raise ValueError("empty or overlapping partitions")
 
 
-def search(train, selection):
+def search(train, selection, *, temporal=False):
     distinct(train, selection)
     candidates = []
     for radius in (2, 4, 8, 16):
@@ -119,6 +136,18 @@ def search(train, selection):
                 value = loss(rule, selection)
                 if math.isfinite(value):
                     candidates.append((value + 1e-8 * (bool(scale) + local), rule))
+    # Expand only if stationary hypotheses leave a measurable prediction gap.
+    if temporal and min((v for v, _ in candidates), default=math.inf) > 1e-6:
+        for i in range(1, 16):
+            for scale in (3, 6, 9, 12):
+                for radius in (2, 4, 8, 16):
+                    try:
+                        rule = fit(train, radius, scale, False, i / 10)
+                    except ValueError:
+                        continue
+                    value = loss(rule, selection)
+                    if math.isfinite(value):
+                        candidates.append((value + 2e-8, rule))
     if not candidates:
         raise ValueError("no identifiable candidates")
     return min(candidates, key=lambda t: t[0])[1], len(candidates)

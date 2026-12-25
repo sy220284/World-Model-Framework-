@@ -13,6 +13,7 @@ from ywm_skills import generate, restore
 from ywm_store import Library
 from ywm_suite import Arena
 from ywm_system import System
+from ywm_state import result as task_result
 from ywm_vision import Scene, Tracker, command
 
 
@@ -23,7 +24,7 @@ def control(rule, regime, seeds):
     ]
 
 
-def learn_context(lib, name, start, count):
+def learn_context(lib, name, start, count, *, temporal=False):
     env = Arena(name, start)
     probe = [sample(env, start)]
     # Context names label the experiment for scoring; retrieval uses prediction error.
@@ -38,8 +39,8 @@ def learn_context(lib, name, start, count):
             equation=known.export(),
             test_mse=loss(known, test),
         )
-    rule, seen, stats = explore(env, start + 1)
-    random, _, _ = explore(env, start + 1, active=False)
+    rule, seen, stats = explore(env, start + 1, temporal=temporal)
+    random, _, _ = explore(env, start + 1, active=False, temporal=temporal)
     baseline = fit([seen[0]], 2)
     audit = [sample(env, start + 10 + i) for i in range(3)]
     retention = {
@@ -119,10 +120,10 @@ def vision_trial(
         x = scene.x if oracle else tracker.observe(*frame, prior=prior)
         state_errors.append(float((x[:, :d] - scene.x[:, :d]).square().mean()))
         h = min(planner.horizon, steps - i)
-        forecast = model.rollout(x[None], torch.zeros(1, h, 2, d))[0][0]
+        forecast = model.rollout(x[None], torch.zeros(1, h, 2, d), tick=i)[0][0]
         target = program(forecast)
         action = planner.choose(
-            lambda pair: model.rollout(*pair)[0], rng, x, target, "track"
+            lambda pair: model.rollout(*pair, tick=i)[0], rng, x, target, "track"
         )
         if trace is not None:
             trace.append(
@@ -134,7 +135,7 @@ def vision_trial(
                     else float((prior[:, :d] - x[:, :d]).square().mean()),
                 )
             )
-        prior = model(x[None], action[None])[0][0]
+        prior = model(x[None], action[None], tick=i)[0][0]
         scene.step(action)
         # Score against the task definition, never against the generated program.
         expected = scene.x[1, :d] * (1 if task == "follow" else -1)
@@ -144,6 +145,7 @@ def vision_trial(
         mean=sum(distances) / steps,
         position_mse=sum(state_errors) / steps,
         misses=tracker.missed,
+        **task_result(distances, float(scene.x[0, d:].norm()), 0, "track"),
     )
 
 

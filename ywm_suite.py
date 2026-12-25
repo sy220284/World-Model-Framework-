@@ -65,12 +65,14 @@ def evaluate(model, regime, seeds, planner, mode="move"):
         )
         r.pop("acquisition_step")
         r.pop("after_acquisition")
-        # Score on simulated states, never train on estimates made outside the sensor.
+        # Only score trajectories with valid observations.
         ep = next(iter(sys.replay.episodes.values()), None)
         if ep is None:
             rows.append(r)
             continue
-        pred = model.rollout(ep.states[:1], ep.actions[None])[0][0]
+        from ywm_forecast import roll
+
+        pred = roll(model, ep.states[:1], ep.actions[None], 1)[0][0]
         r["mse"] = float((pred - ep.states[1:]).square().mean())
         rows.append(r)
     valid = [r["mse"] for r in rows if "mse" in r]

@@ -3,6 +3,7 @@
 from collections import deque
 from dataclasses import replace
 from ywm_planning import Planner
+from ywm_forecast import roll
 from copy import deepcopy
 import math
 import torch
@@ -15,6 +16,7 @@ from ywm_state import result
 
 class System:
     def __init__(self, model, env=None, seed=7, *, planner=Planner(), alternatives=()):
+        self.tick = 0
         self.planner = planner
         self.alternatives = tuple(alternatives)
         self.model = model
@@ -44,7 +46,7 @@ class System:
                 "势.rollout",
                 "rollout_input",
                 "future",
-                lambda pair: self.model.rollout(*pair)[0],
+                lambda pair: roll(self.model, *pair, self.tick)[0],
             )
         )
         self.graph.register(
@@ -112,15 +114,18 @@ class System:
             self.used_audits.update(ids)
 
             def evaluate(model):
-                return [
+                outcomes = [
                     System(
                         model,
                         deepcopy(self.env),
                         seed,
                         planner=self.planner,
                         alternatives=self.alternatives,
-                    ).run(command, steps=10, seed=seed)["final_distance"]
+                    ).run(command, steps=10, seed=seed)
                     for seed in control_cases
+                ]
+                return [
+                    r["final_distance"] + 1000 * r.get("contacts", 0) for r in outcomes
                 ]
 
             old, new = evaluate(self.model), evaluate(candidate)
@@ -164,6 +169,8 @@ class System:
             targets,
             mode,
             self.alternatives,
+            tick=self.tick,
+            obstacle=getattr(self.env, "obstacle_radius", None),
         )
 
     def run(
@@ -204,6 +211,7 @@ class System:
         actions = []
         initial = float((self.env.state[0, :2] - goal).norm())
         for t in range(steps):
+            self.tick = t
             h = (
                 min(self.planner.horizon, steps - t)
                 if self.planner.deadline
@@ -221,7 +229,9 @@ class System:
                     else torch.zeros(len(x), 2)
                 )
             with torch.no_grad():
-                self.perception.prior = self.model(x[None], a[None])[0][0]
+                self.perception.prior = roll(self.model, x[None], a[None, None], t)[0][
+                    0, 0
+                ]
             self.env.step(a)
             distances.append(float((self.env.state[0, :2] - targets[t]).norm()))
             x = self.graph.execute("象.observe", self.env.render())

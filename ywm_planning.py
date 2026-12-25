@@ -1,6 +1,7 @@
 """Finite-horizon CPU control. Only the first action of each plan is executed."""
 
 from dataclasses import dataclass
+from ywm_forecast import roll
 import math
 import torch
 
@@ -23,7 +24,18 @@ class Planner:
         ):
             raise ValueError("invalid planner")
 
-    def choose(self, rollout, rng, x, targets, mode="move", alternatives=()):
+    def choose(
+        self,
+        rollout,
+        rng,
+        x,
+        targets,
+        mode="move",
+        alternatives=(),
+        *,
+        tick=0,
+        obstacle=None,
+    ):
         d = x.shape[-1] // 2
         if (
             x.ndim != 2
@@ -46,6 +58,20 @@ class Planner:
                 cost += 0.5 * dist.mean(1) + 2 * y[:, -1, 0, d:].square().sum(-1)
             elif mode == "track":
                 cost += dist.mean(1)
+            if obstacle is not None:
+                # Minimum distance to each swept segment, including the first tick.
+                points = y[:, :, 0, :2]
+                start = torch.cat([x[0, :2].expand(len(y), 1, 2), points[:, :-1]], 1)
+                path = points - start
+                t = (
+                    -(start * path).sum(-1) / path.square().sum(-1).clamp_min(1e-12)
+                ).clamp(0, 1)
+                clearance = (start + t[..., None] * path).norm(dim=-1).amin(
+                    1
+                ) - obstacle
+                cost += 1000 * (clearance < 0.005) + 12 * (0.06 - clearance).clamp_min(
+                    0
+                )
             return cost
 
         mean = torch.zeros(h, d)
@@ -65,7 +91,7 @@ class Planner:
             cost = score(rollout((batch, a)), a)
             if self.risk:
                 scores = [cost] + [
-                    score(m.rollout(batch, a)[0], a) for m in alternatives
+                    score(roll(m, batch, a, tick)[0], a) for m in alternatives
                 ]
                 scores = torch.stack(scores)
                 cost = scores.mean(0) + self.risk * scores.std(0, unbiased=False)
