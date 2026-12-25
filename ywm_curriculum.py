@@ -20,10 +20,14 @@ def buckets(obs):
 
 def propose(batch, roots):
     costs = batch.costs(*execute(roots, batch.obs))
+    return failure_slice(batch.obs, costs)
+
+
+def failure_slice(obs, costs):
     if costs.mean() < 1e-10:
         return None
     candidates = []
-    for name, cut, high in buckets(batch.obs):
+    for name, cut, high in buckets(obs):
         for side, mask in ((True, high), (False, ~high)):
             if mask.sum() < 4 or (~mask).sum() < 4:
                 continue

@@ -8,10 +8,12 @@ from ywm_graph import Budget
 from ywm_program import Expr, INPUTS, OPS, V, T, walk
 
 
-def discover(obs, score, bank, policy, limit=160, *, shuffle=None, dual=False):
+def discover(
+    obs, score, bank, policy, limit=160, *, shuffle=None, dual=False, breadth=False
+):
     budget = Budget(limit)
     rng = random.Random(shuffle)
-    inputs = [Expr(name) for name in INPUTS]
+    inputs = [Expr(name) for name in INPUTS if name in obs]
     base = [x for x in inputs if x.kind == V]
     times = [x for x in inputs if x.kind == T]
     library = list(dict.fromkeys(x for roots in bank.values() for x in roots))
@@ -51,6 +53,23 @@ def discover(obs, score, bank, policy, limit=160, *, shuffle=None, dual=False):
         test((x,))
     if not ranked:
         raise ValueError("no executable candidate")
+    if breadth:
+        # Try shallow compositions before pruning by intermediate loss.
+        # A useful difference may score poorly until converted to a rate.
+        order = sorted(OPS, key=lambda op: -policy.get(op, 0))
+        for op in order:
+            args = [library + base if kind == V else times for kind in OPS[op][0]]
+            for parents in product(*args):
+                x = Expr(op, parents)
+                test((x,))
+                if best()[0] <= 1e-12:
+                    return report(best(), budget, history, duplicate)
+                for outer in order:
+                    if OPS[outer][0] == (V, T):
+                        for t in times:
+                            test((Expr(outer, (x, t)),))
+                            if best()[0] <= 1e-12:
+                                return report(best(), budget, history, duplicate)
     round_id = 0
     while budget.remaining >= 2 and best()[0] > 1e-12:
         before = budget.spent
@@ -121,7 +140,11 @@ def discover(obs, score, bank, policy, limit=160, *, shuffle=None, dual=False):
         if before == budget.spent:
             break
         round_id += 1
-    loss, roots = best()
+    return report(best(), budget, history, duplicate)
+
+
+def report(result, budget, history, duplicate):
+    loss, roots = result
     return roots, dict(
         loss=loss,
         cost=budget.spent,
