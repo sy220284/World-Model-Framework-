@@ -49,6 +49,23 @@ def main():
     diagnose = sub.add_parser("diagnose", help="Classify paired learning-feedback residuals")
     diagnose.add_argument("--feedback", required=True, type=Path)
     diagnose.add_argument("--abs-tol", required=True, type=float)
+    representation = sub.add_parser("train-representation", help="Learn a predictive representation from disjoint temporal observations")
+    for argument in ("train","selection","output"):
+        representation.add_argument("--"+argument, required=True, type=Path)
+    representation.add_argument("--source",required=True)
+    representation.add_argument("--features",required=True,nargs="+")
+    representation.add_argument("--targets",required=True,nargs="+")
+    representation.add_argument("--window",type=int,default=3)
+    representation.add_argument("--ahead",type=int,default=1)
+    representation.add_argument("--epochs",type=int,default=250)
+    representation.add_argument("--latent-dim",type=int,default=2)
+    representation.add_argument("--seed",type=int,default=0)
+    representation.add_argument("--learning-rate",type=float,default=.04)
+    future = sub.add_parser("predict-future", help="Forecast from a frozen representation using past observations only")
+    future.add_argument("--model",required=True,type=Path)
+    future.add_argument("--observations",required=True,type=Path)
+    future.add_argument("--source",required=True)
+    future.add_argument("--at",type=int)
     exp = sub.add_parser("experiment", help="Run the paired independent research experiment")
     exp.add_argument("--seed", type=int, default=17)
     exp.add_argument("--generations", type=int, default=5)
@@ -95,6 +112,16 @@ def main():
     elif args.command == "diagnose":
         from .runtime import diagnose_feedback
         result = diagnose_feedback(args.feedback, abs_tol=args.abs_tol)
+    elif args.command == "train-representation":
+        from .representation_cli import train_external
+        result = train_external(train_path=args.train,selection_path=args.selection,source=args.source,
+                                features=args.features,targets=args.targets,window=args.window,ahead=args.ahead,
+                                epochs=args.epochs,latent_dim=args.latent_dim,seed=args.seed,
+                                learning_rate=args.learning_rate,output=args.output)
+    elif args.command == "predict-future":
+        from .representation_cli import forecast_external
+        result = forecast_external(model_path=args.model,observations_path=args.observations,
+                                   source=args.source,at=args.at)
     else:
         from .experiment import run_default
         result = run_default(seed=args.seed, generations=args.generations, budget=args.budget,
