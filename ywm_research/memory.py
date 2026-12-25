@@ -1,7 +1,9 @@
 """Transactional evidence and immutable capability versions for benign data research.
 
 This ledger has no evaluator, model execution or legacy checkpoint adapter. It records
-sample identities and hashes, not observations or labels. Trustworthy source and episode
+sample identities and hashes. Explicit stage learning feedback retains only its
+numeric training projection, observed target and execution provenance in bounded
+ledger events; it never retains the raw world. Trustworthy source and episode
 identities and genuinely independent data must be supplied by the experiment owner.
 
 Every mutation requires a unique receipt. An identical retry returns the original
@@ -235,8 +237,8 @@ class Memory:
         rows = self._db.execute("SELECT * FROM events WHERE seq>? ORDER BY seq", (after,))
         return [{**dict(row), "result": json.loads(row["result"])} for row in rows]
 
-    def record_samples(self, samples, split, receipt):
-        """Register exposed event IDs and hashes. Raw data/labels are never retained."""
+    @staticmethod
+    def _sample_request(samples, split):
         if split not in SPLITS or not isinstance(samples, (list, tuple)) or not 1 <= len(samples) <= 4096:
             raise ValueError("invalid sample batch or split")
         request = []
@@ -247,29 +249,210 @@ class Memory:
             request.append({**ref, "payload_hash": canonical_hash(item["payload"])})
         if len({(r["source"], r["sample_id"]) for r in request}) != len(request):
             raise ValueError("duplicate sample in batch")
+        return request
+
+    def _insert_samples(self, request, split):
+        total = self._db.execute("SELECT count(*) FROM samples").fetchone()[0]
+        if total + len(request) > self._limits["max_samples"]:
+            raise CapacityError("sample retention capacity exceeded")
+        for ref in request:
+            source, episode, sample_id = (ref[k] for k in ("source", "episode", "sample_id"))
+            if self._db.execute("SELECT 1 FROM samples WHERE source=? AND sample_id=?",
+                                (source, sample_id)).fetchone():
+                raise ValueError("sample already exposed; use original receipt to resume")
+            group = self._db.execute("SELECT split FROM sample_groups WHERE source=? AND episode=?",
+                                     (source, episode)).fetchone()
+            if group is not None and group[0] != split:
+                raise ValueError("episode cannot span immutable splits")
+            if group is None:
+                self._db.execute("INSERT INTO sample_groups VALUES (?,?,?)", (source, episode, split))
+                self._charge({"source": source, "episode": episode, "split": split})
+            self._db.execute("INSERT INTO samples VALUES (?,?,?,?,?)",
+                             (source, episode, sample_id, split, ref["payload_hash"]))
+            self._charge({**ref, "split": split})
+
+    def _verify_training_samples(self, refs):
+        for ref in refs:
+            row = self._db.execute("""SELECT episode,split,payload_hash FROM samples
+                WHERE source=? AND sample_id=?""", (ref["source"], ref["sample_id"])).fetchone()
+            if row is None or tuple(row) != (ref["episode"], "train", ref["payload_hash"]):
+                raise ValueError("training composition requires identical previously exposed train data")
+
+    def record_samples(self, samples, split, receipt):
+        """Register exposed event IDs and hashes. Raw data/labels are never retained."""
+        request = self._sample_request(samples, split)
 
         def write():
-            total = self._db.execute("SELECT count(*) FROM samples").fetchone()[0]
-            if total + len(request) > self._limits["max_samples"]:
-                raise CapacityError("sample retention capacity exceeded")
-            for ref in request:
-                source, episode, sample_id = (ref[k] for k in ("source", "episode", "sample_id"))
-                if self._db.execute("SELECT 1 FROM samples WHERE source=? AND sample_id=?",
-                                    (source, sample_id)).fetchone():
-                    raise ValueError("sample already exposed; use original receipt to resume")
-                group = self._db.execute("SELECT split FROM sample_groups WHERE source=? AND episode=?",
-                                         (source, episode)).fetchone()
-                if group is not None and group[0] != split:
-                    raise ValueError("episode cannot span immutable splits")
-                if group is None:
-                    self._db.execute("INSERT INTO sample_groups VALUES (?,?,?)", (source, episode, split))
-                    self._charge({"source": source, "episode": episode, "split": split})
-                self._db.execute("INSERT INTO samples VALUES (?,?,?,?,?)",
-                                 (source, episode, sample_id, split, ref["payload_hash"]))
-                self._charge({**ref, "split": split})
+            self._insert_samples(request, split)
             return {"status": "recorded", "count": len(request), "split": split, "samples": request}
 
         return self._mutate("record_samples", receipt, {"split": split, "samples": request}, write)
+
+    def stage_feedback_records(self, stream):
+        """Read verified numeric learning records in ledger registration order.
+
+        They are training projections, not world observations or chronological
+        sensor records. No history predating these explicit events is fabricated.
+        """
+        prefix = "stage-feedback:" + canonical_hash(stream) + ":"
+        records = []
+        for row in self._db.execute("""SELECT receipt,request_hash,result FROM events
+                WHERE kind='stage_feedback' AND receipt LIKE ? ORDER BY seq""", (prefix + "%",)):
+            event = json.loads(row["result"])
+            if (not isinstance(event, dict) or set(event) != {"stream", "records"}
+                    or event["stream"] != stream or not isinstance(event["records"], list)
+                    or row["request_hash"] != canonical_hash({"kind": "stage_feedback", "request": event})
+                    or row["receipt"] != prefix + canonical_hash(event["records"])):
+                raise ValueError("corrupt stage feedback event")
+            self._verify_training_samples(self._sample_request(
+                [r["sample"] for r in event["records"]], "train"))
+            records.extend(event["records"])
+        if len(records) > 4096:
+            raise CapacityError("stage feedback stream capacity exceeded")
+        return records
+
+    def _feedback_requirements(self, stream):
+        if (not isinstance(stream, dict) or set(stream) != {"source", "prefix"}
+                or not isinstance(stream["prefix"], list) or not 1 <= len(stream["prefix"]) <= 6):
+            raise ValueError("invalid stage feedback stream")
+        _text(stream["source"], "feedback source")
+        required = []
+        for entry in stream["prefix"]:
+            if not isinstance(entry, dict) or set(entry) != {"context", "signature", "release_id", "content_id"}:
+                raise ValueError("invalid stage feedback version")
+            release = self.get(_text(entry["release_id"], "release"))
+            if (release["status"] != "active" or release["context"] != entry["context"]
+                    or release["signature"] != entry["signature"]):
+                raise ValueError("stage feedback training manifest belongs to a stale target or prefix")
+            _text(entry["content_id"], "content identity")
+            required.append(release["id"])
+        if len(set(required)) != len(required):
+            raise ValueError("duplicate stage feedback release")
+        target = stream["prefix"][-1]
+        return {"stream_id": canonical_hash(stream), "context": target["context"],
+                "signature": target["signature"], "required_active": required}
+
+    def record_stage_feedback(self, stream, records, *, expected_revision):
+        """Atomically retain new learning feedback and register its train rows.
+
+        The caller must have replayed the exact validated stage prefix in the
+        supplied ledger revision. The transaction refuses intervening changes.
+        An identical retry replays the original intake outcome, including after
+        reopening. Distinct batches cannot count exposed events again.
+        """
+        stream = _clean(stream)
+        records = _clean(records)
+        if (type(expected_revision) is not int or expected_revision < 0
+                or not isinstance(records, list) or not 1 <= len(records) <= 4096):
+            raise ValueError("invalid stage feedback batch")
+        fields = {"sample", "query_id", "query_digest", "execution_hash",
+                  "receipt_id", "prefix_receipt_id", "outcome_hash", "outcome_time", "prediction"}
+        for r in records:
+            if not isinstance(r, dict) or set(r) != fields:
+                raise ValueError("invalid stage feedback record")
+            for name in ("query_id", "query_digest", "execution_hash", "receipt_id", "prefix_receipt_id", "outcome_hash"):
+                _text(r[name], name)
+            if type(r["outcome_time"]) is not int or r["outcome_time"] < 0:
+                raise ValueError("invalid observed outcome time")
+            if type(r["prediction"]) not in (float, int):
+                raise ValueError("invalid feedback prediction")
+        refs = self._sample_request([r["sample"] for r in records], "train")
+        request = {"stream": stream, "records": records}
+        receipt = "stage-feedback:" + canonical_hash(stream) + ":" + canonical_hash(records)
+
+        def write():
+            if self.status()["revision"] != expected_revision:
+                raise ValueError("ledger changed after feedback prefix replay; explicitly retry")
+            self._feedback_requirements(stream)
+            if any(ref["source"] != stream["source"] for ref in refs):
+                raise ValueError("stage feedback source mismatch")
+            previous = self.stage_feedback_records(stream)
+            if len(previous) + len(records) > 4096:
+                raise CapacityError("stage feedback stream capacity exceeded")
+            # A projection must be unique at the same logical sample instant.
+            instants = set()
+            for event in (*previous, *records):
+                p = event["sample"]["payload"]
+                ident = (p["episode"], p["entity"], p["time"])
+                if ident in instants:
+                    raise ValueError("duplicate training projection instant")
+                instants.add(ident)
+            self._insert_samples(refs, "train")
+            return request
+
+        return self._mutate("stage_feedback", receipt, request, write)
+
+    def compose_training_samples(self, samples, receipt, *, feedback_stream=None):
+        """Prepare an exact train-only manifest without registering rows twice.
+
+        A composed receipt has the same request identity as subsequent
+        record_samples(..., 'train', receipt). Keep the manifest digest and
+        count rather than copying a growing list of already-charged references.
+        Feedback-created projections additionally bind their original release
+        context and prefix; they cannot be composed as unbound training data.
+        """
+        refs = self._sample_request(samples, "train")
+
+        def write():
+            self._verify_training_samples(refs)
+            result = {"status": "recorded", "count": len(refs), "split": "train",
+                      "composed": True}
+            if feedback_stream is not None:
+                result["feedback"] = self._feedback_manifest(feedback_stream, refs)
+            elif any(r["sample_id"].startswith("stage-feedback:") for r in refs):
+                raise ValueError("stage feedback projections require a bound training manifest")
+            return result
+
+        # Match existing runtime.learn intake receipt exactly. The compact
+        # result records the feedback binding, while request_hash binds refs.
+        result = self._mutate("record_samples", receipt, {"split": "train", "samples": refs}, write)
+        if feedback_stream is not None and result.get("feedback", {}).get("stream_id") != canonical_hash(feedback_stream):
+            raise ValueError("existing receipt has no matching stage feedback binding")
+        return result
+
+    def _feedback_manifest(self, stream, refs):
+        requirements = self._feedback_requirements(stream)
+        recorded = self.stage_feedback_records(stream)
+        allowed = {(r["source"], r["sample_id"], r["episode"], r["payload_hash"])
+                   for r in self._sample_request([e["sample"] for e in recorded], "train")}
+        selected = {(r["source"], r["sample_id"], r["episode"], r["payload_hash"]) for r in refs}
+        if not selected <= allowed:
+            raise ValueError("training manifest is not from this stage feedback stream")
+        return requirements
+
+    def verify_training_feedback(self, samples, intake):
+        """Recheck a feedback manifest against its actual versioned event history.
+
+        A receipt is not trusted to name a different active capability. Legacy
+        hash-only stage exports with no such events retain their old semantics;
+        new feedback must carry exactly its original binding.
+        """
+        binding = intake.get("feedback")
+        if binding is None:
+            projected = {(s["source"], s["sample_id"]) for s in samples
+                         if s["sample_id"].startswith("stage-feedback:")}
+            if projected:
+                for row in self._db.execute("SELECT result FROM events WHERE kind='stage_feedback'"):
+                    event = json.loads(row[0])
+                    if any((r["sample"]["source"], r["sample"]["sample_id"]) in projected
+                           for r in event["records"]):
+                        raise ValueError("missing binding for retained stage feedback projection")
+            return None
+        stream_id = binding.get("stream_id") if isinstance(binding, dict) else None
+        if (not isinstance(stream_id, str) or len(stream_id) != 64
+                or any(c not in "0123456789abcdef" for c in stream_id)):
+            raise ValueError("invalid feedback manifest binding")
+        row = self._db.execute("""SELECT result FROM events WHERE kind='stage_feedback'
+            AND receipt LIKE ? ORDER BY seq LIMIT 1""", ("stage-feedback:" + stream_id + ":%",)).fetchone()
+        if row is None:
+            raise ValueError("feedback manifest has no versioned learning history")
+        stream = json.loads(row[0])["stream"]
+        if canonical_hash(stream) != stream_id:
+            raise ValueError("feedback manifest stream identity mismatch")
+        expected = self._feedback_manifest(stream, self._sample_request(samples, "train"))
+        if binding != expected:
+            raise ValueError("feedback manifest binding differs from verified history")
+        return expected
 
     def _record(self, row):
         return {"id": row["id"], "context": row["context"],

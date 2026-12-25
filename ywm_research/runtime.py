@@ -306,8 +306,10 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
         samples = [{"source": source, "episode": record.episode, "sample_id": record.id,
                     "payload": record.to_record()} for record in world.observations]
         receipt = canonical_hash({"source": source, "split": split, "world": world.digest()})
-        memory.record_samples(samples, split, "external:" + receipt)
-        return [{k: s[k] for k in ("source", "episode", "sample_id")} for s in samples]
+        result=memory.record_samples(samples, split, "external:" + receipt)
+        if split=="train":
+            memory.verify_training_feedback(samples,result)
+        return [{k: s[k] for k in ("source", "episode", "sample_id")} for s in samples], result
     with Memory(store) as memory:
         prior = memory.receipt("external-result:" + request)
         if prior is not None:
@@ -316,8 +318,16 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
                     "release_id": current["id"], "status": current["status"],
                     "revalidated": prior.get("revalidated", False), "replayed": True,
                     **stage_report}
-        register(memory, "train", train)
-        evidence = register(memory, "validation", validation)
+        _, intake = register(memory, "train", train)
+        feedback=intake.get("feedback")
+        feedback_active=()
+        if feedback is not None:
+            if feedback["context"]!=context or feedback["signature"]!=signature:
+                raise ValueError("stage feedback training manifest belongs to another stage contract")
+            feedback_active=tuple(feedback["required_active"])
+            if any(memory.get(rid)["status"]!="active" for rid in feedback_active):
+                raise ValueError("stage feedback training manifest belongs to a stale target or prefix")
+        evidence, _ = register(memory, "validation", validation)
         # No use of validation labels during candidate selection.
         dependencies=()
         require_active=()
@@ -374,6 +384,9 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
             except (ArithmeticError,ValueError):
                 val_loss=None
             passed=val_loss is not None and val_loss<=1e-8 and candidate.train_loss<=1e-8
+        if feedback is not None:
+            extra_evidence["feedback_stream_id"]=feedback["stream_id"]
+            require_active=tuple(sorted(set(require_active)|set(feedback_active)))
         current = memory.publish(context, signature, _content(model), dependencies=dependencies,
                                  evidence={"passed": bool(passed), "validation": evidence,
                                            "mse": val_loss, "train_mse": candidate.train_loss,
