@@ -1,0 +1,1502 @@
+{
+  "seeds": [
+    960000,
+    960001,
+    960002,
+    960003,
+    960004,
+    960005,
+    960006,
+    960007,
+    960008,
+    960009
+  ],
+  "budget": 320,
+  "arms": {
+    "A": {
+      "passed": 189,
+      "total": 270,
+      "by_seed": [
+        20,
+        18,
+        19,
+        19,
+        20,
+        18,
+        19,
+        18,
+        19,
+        19
+      ],
+      "generations": [
+        64,
+        63,
+        62
+      ],
+      "cost_by_generation": [
+        146.44444444444446,
+        147.25555555555556,
+        147.92222222222222
+      ],
+      "mean_cost": 147.2074074074074,
+      "abstractions": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "macro_wins": 0,
+      "reuse_wins": 0,
+      "by_task": {
+        "load": 30,
+        "feedback": 9,
+        "net": 30,
+        "adjust": 30,
+        "spend": 30,
+        "compound": 0,
+        "supply": 30,
+        "cross": 30,
+        "signed": 0
+      },
+      "example": [
+        {
+          "task": "supply",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 65,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),neg(velocity))"
+        },
+        {
+          "task": "load",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 63,
+          "source": "residual",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "adjust",
+          "generation": 0,
+          "passed": true,
+          "error": 2.3624740651150095e-31,
+          "spent": 65,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),scale(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 64,
+          "source": "residual",
+          "candidate": "sub(position,divide(velocity,horizon))"
+        },
+        {
+          "task": "net",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 64,
+          "source": "residual",
+          "candidate": "add(neg(velocity),product(position,velocity))"
+        },
+        {
+          "task": "feedback",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 276,
+          "source": "compose",
+          "candidate": "softsign(sub(position,velocity))"
+        },
+        {
+          "task": "signed",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 316,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "compound",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 319,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "cross",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 63,
+          "source": "residual",
+          "candidate": "add(position,product(position,velocity))"
+        },
+        {
+          "task": "feedback",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 280,
+          "source": "compose",
+          "candidate": "softsign(sub(position,velocity))"
+        },
+        {
+          "task": "signed",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "cross",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 63,
+          "source": "residual",
+          "candidate": "add(position,product(position,velocity))"
+        },
+        {
+          "task": "compound",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 319,
+          "source": "compose",
+          "candidate": "mean(add(position,velocity),position)"
+        },
+        {
+          "task": "net",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 64,
+          "source": "residual",
+          "candidate": "add(neg(velocity),product(position,velocity))"
+        },
+        {
+          "task": "load",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 63,
+          "source": "residual",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "supply",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 65,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),neg(velocity))"
+        },
+        {
+          "task": "adjust",
+          "generation": 1,
+          "passed": true,
+          "error": 3.28178462523585e-31,
+          "spent": 65,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),scale(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 64,
+          "source": "residual",
+          "candidate": "sub(position,divide(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 64,
+          "source": "residual",
+          "candidate": "sub(ego,divide(offset,age))"
+        },
+        {
+          "task": "signed",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 317,
+          "source": "compose",
+          "candidate": "product(ego,offset)"
+        },
+        {
+          "task": "compound",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 319,
+          "source": "compose",
+          "candidate": "add(ego,offset)"
+        },
+        {
+          "task": "supply",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 65,
+          "source": "residual",
+          "candidate": "add(scale(ego,age),neg(offset))"
+        },
+        {
+          "task": "adjust",
+          "generation": 2,
+          "passed": true,
+          "error": 1.5777218104420237e-31,
+          "spent": 65,
+          "source": "residual",
+          "candidate": "add(scale(ego,age),scale(offset,age))"
+        },
+        {
+          "task": "feedback",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 319,
+          "source": "compose",
+          "candidate": "softsign(softsign(ego))"
+        },
+        {
+          "task": "net",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 64,
+          "source": "residual",
+          "candidate": "add(neg(offset),product(ego,offset))"
+        },
+        {
+          "task": "cross",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 63,
+          "source": "residual",
+          "candidate": "add(ego,product(ego,offset))"
+        },
+        {
+          "task": "load",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 63,
+          "source": "residual",
+          "candidate": "add(ego,softsign(offset))"
+        }
+      ]
+    },
+    "B": {
+      "passed": 186,
+      "total": 270,
+      "by_seed": [
+        18,
+        18,
+        18,
+        18,
+        20,
+        20,
+        18,
+        18,
+        18,
+        20
+      ],
+      "generations": [
+        63,
+        63,
+        60
+      ],
+      "cost_by_generation": [
+        150.6,
+        117.36666666666666,
+        152.65555555555557
+      ],
+      "mean_cost": 140.2074074074074,
+      "abstractions": [
+        8,
+        8,
+        10,
+        8,
+        10,
+        8,
+        10,
+        10,
+        10,
+        10
+      ],
+      "macro_wins": 0,
+      "reuse_wins": 50,
+      "by_task": {
+        "load": 30,
+        "feedback": 6,
+        "net": 30,
+        "adjust": 30,
+        "spend": 30,
+        "compound": 0,
+        "supply": 30,
+        "cross": 30,
+        "signed": 0
+      },
+      "example": [
+        {
+          "task": "supply",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 65,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),neg(velocity))"
+        },
+        {
+          "task": "load",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 69,
+          "source": "residual",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "adjust",
+          "generation": 0,
+          "passed": true,
+          "error": 2.3624740651150095e-31,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),scale(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "sub(position,divide(velocity,horizon))"
+        },
+        {
+          "task": "net",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "add(neg(velocity),product(position,velocity))"
+        },
+        {
+          "task": "feedback",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "signed",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "compound",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 315,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "cross",
+          "generation": 0,
+          "passed": true,
+          "error": 9.509279100411977e-33,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(add(neg(velocity),product(position,velocity)),add(position,velocity))"
+        },
+        {
+          "task": "feedback",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 317,
+          "source": "compose",
+          "candidate": "softsign(softsign(position))"
+        },
+        {
+          "task": "signed",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 319,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "cross",
+          "generation": 1,
+          "passed": true,
+          "error": 1.1902397519590023e-32,
+          "spent": 9,
+          "source": "reuse:e16bec49fa8c0aa87b24798f021b791e76b486e858365171bab8e590caecac02",
+          "candidate": "add(add(neg(velocity),product(position,velocity)),add(position,velocity))"
+        },
+        {
+          "task": "compound",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 319,
+          "source": "reuse:80f071b0b7441b00ad2b5e2902a41a42e615f75784b36be7a57f3754a84118de",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "net",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 14,
+          "source": "reuse:28fe981ec3be4d4c52a940f10ff759a7c631f2b064f2547241ea1ea5b1278dcb",
+          "candidate": "add(neg(velocity),product(position,velocity))"
+        },
+        {
+          "task": "load",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 29,
+          "source": "reuse:80f071b0b7441b00ad2b5e2902a41a42e615f75784b36be7a57f3754a84118de",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "supply",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),neg(velocity))"
+        },
+        {
+          "task": "adjust",
+          "generation": 1,
+          "passed": true,
+          "error": 3.28178462523585e-31,
+          "spent": 25,
+          "source": "reuse:6332d7ecb8a6da4a2f5c2c94e40093cac894399bdd6b47a90494d605f56a089e",
+          "candidate": "add(scale(position,horizon),scale(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 19,
+          "source": "reuse:020e2563ab15f7235c292571acc0dfe0831f7d8cb3321af510b72a7a6723e318",
+          "candidate": "sub(position,divide(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 64,
+          "source": "residual",
+          "candidate": "sub(ego,divide(offset,age))"
+        },
+        {
+          "task": "signed",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "product(ego,offset)"
+        },
+        {
+          "task": "compound",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 320,
+          "source": "compose",
+          "candidate": "add(ego,offset)"
+        },
+        {
+          "task": "supply",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 70,
+          "source": "residual",
+          "candidate": "add(scale(ego,age),neg(offset))"
+        },
+        {
+          "task": "adjust",
+          "generation": 2,
+          "passed": true,
+          "error": 1.5777218104420237e-31,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(scale(ego,age),scale(offset,age))"
+        },
+        {
+          "task": "feedback",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "softsign(softsign(ego))"
+        },
+        {
+          "task": "net",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 71,
+          "source": "residual",
+          "candidate": "add(neg(offset),product(ego,offset))"
+        },
+        {
+          "task": "cross",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "add(ego,product(ego,offset))"
+        },
+        {
+          "task": "load",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 70,
+          "source": "residual",
+          "candidate": "add(ego,softsign(offset))"
+        }
+      ]
+    },
+    "C": {
+      "passed": 187,
+      "total": 270,
+      "by_seed": [
+        18,
+        19,
+        18,
+        18,
+        20,
+        20,
+        18,
+        18,
+        18,
+        20
+      ],
+      "generations": [
+        63,
+        63,
+        61
+      ],
+      "cost_by_generation": [
+        150.55555555555554,
+        119.21111111111111,
+        160.17777777777778
+      ],
+      "mean_cost": 143.3148148148148,
+      "abstractions": [
+        10,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        10,
+        10,
+        10
+      ],
+      "macro_wins": 7,
+      "reuse_wins": 53,
+      "by_task": {
+        "load": 30,
+        "feedback": 7,
+        "net": 30,
+        "adjust": 30,
+        "spend": 30,
+        "compound": 0,
+        "supply": 30,
+        "cross": 30,
+        "signed": 0
+      },
+      "example": [
+        {
+          "task": "supply",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 65,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),neg(velocity))"
+        },
+        {
+          "task": "load",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 69,
+          "source": "residual",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "adjust",
+          "generation": 0,
+          "passed": true,
+          "error": 2.3624740651150095e-31,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),scale(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "sub(position,divide(velocity,horizon))"
+        },
+        {
+          "task": "net",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "add(neg(velocity),product(position,velocity))"
+        },
+        {
+          "task": "feedback",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "signed",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "compound",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 315,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "cross",
+          "generation": 0,
+          "passed": true,
+          "error": 9.509279100411977e-33,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(add(neg(velocity),product(position,velocity)),add(position,velocity))"
+        },
+        {
+          "task": "feedback",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "softsign(softsign(position))"
+        },
+        {
+          "task": "signed",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "macro:a0a81626f49203e5a92229c9815356c23d3c176d4c33969975d976675ed36e90",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "cross",
+          "generation": 1,
+          "passed": true,
+          "error": 1.1902397519590023e-32,
+          "spent": 9,
+          "source": "reuse:e16bec49fa8c0aa87b24798f021b791e76b486e858365171bab8e590caecac02",
+          "candidate": "add(add(neg(velocity),product(position,velocity)),add(position,velocity))"
+        },
+        {
+          "task": "compound",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 316,
+          "source": "reuse:80f071b0b7441b00ad2b5e2902a41a42e615f75784b36be7a57f3754a84118de",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "net",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 14,
+          "source": "reuse:28fe981ec3be4d4c52a940f10ff759a7c631f2b064f2547241ea1ea5b1278dcb",
+          "candidate": "add(neg(velocity),product(position,velocity))"
+        },
+        {
+          "task": "load",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 29,
+          "source": "reuse:80f071b0b7441b00ad2b5e2902a41a42e615f75784b36be7a57f3754a84118de",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "supply",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),neg(velocity))"
+        },
+        {
+          "task": "adjust",
+          "generation": 1,
+          "passed": true,
+          "error": 3.28178462523585e-31,
+          "spent": 25,
+          "source": "reuse:6332d7ecb8a6da4a2f5c2c94e40093cac894399bdd6b47a90494d605f56a089e",
+          "candidate": "add(scale(position,horizon),scale(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 19,
+          "source": "reuse:020e2563ab15f7235c292571acc0dfe0831f7d8cb3321af510b72a7a6723e318",
+          "candidate": "sub(position,divide(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 71,
+          "source": "residual",
+          "candidate": "sub(ego,divide(offset,age))"
+        },
+        {
+          "task": "signed",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 316,
+          "source": "macro:a0a81626f49203e5a92229c9815356c23d3c176d4c33969975d976675ed36e90",
+          "candidate": "product(ego,offset)"
+        },
+        {
+          "task": "compound",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 316,
+          "source": "compose",
+          "candidate": "add(ego,offset)"
+        },
+        {
+          "task": "supply",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "add(scale(ego,age),neg(offset))"
+        },
+        {
+          "task": "adjust",
+          "generation": 2,
+          "passed": true,
+          "error": 1.5777218104420237e-31,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(scale(ego,age),scale(offset,age))"
+        },
+        {
+          "task": "feedback",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 317,
+          "source": "compose",
+          "candidate": "softsign(softsign(ego))"
+        },
+        {
+          "task": "net",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 70,
+          "source": "residual",
+          "candidate": "sub(product(ego,offset),offset)"
+        },
+        {
+          "task": "cross",
+          "generation": 2,
+          "passed": true,
+          "error": 9.972104140172535e-33,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(sub(product(ego,offset),offset),add(ego,offset))"
+        },
+        {
+          "task": "load",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 219,
+          "source": "residual",
+          "candidate": "add(ego,softsign(offset))"
+        }
+      ]
+    },
+    "D": {
+      "passed": 187,
+      "total": 270,
+      "by_seed": [
+        18,
+        19,
+        18,
+        18,
+        20,
+        20,
+        18,
+        18,
+        18,
+        20
+      ],
+      "generations": [
+        63,
+        63,
+        61
+      ],
+      "cost_by_generation": [
+        150.57777777777778,
+        117.58888888888889,
+        160.1
+      ],
+      "mean_cost": 142.75555555555556,
+      "abstractions": [
+        10,
+        7,
+        8,
+        8,
+        8,
+        8,
+        8,
+        10,
+        10,
+        10
+      ],
+      "macro_wins": 7,
+      "reuse_wins": 51,
+      "by_task": {
+        "load": 30,
+        "feedback": 7,
+        "net": 30,
+        "adjust": 30,
+        "spend": 30,
+        "compound": 0,
+        "supply": 30,
+        "cross": 30,
+        "signed": 0
+      },
+      "example": [
+        {
+          "task": "supply",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 65,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),neg(velocity))"
+        },
+        {
+          "task": "load",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 69,
+          "source": "residual",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "adjust",
+          "generation": 0,
+          "passed": true,
+          "error": 2.3624740651150095e-31,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),scale(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "sub(position,divide(velocity,horizon))"
+        },
+        {
+          "task": "net",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "add(neg(velocity),product(position,velocity))"
+        },
+        {
+          "task": "feedback",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "signed",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "compound",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 315,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "cross",
+          "generation": 0,
+          "passed": true,
+          "error": 9.509279100411977e-33,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(add(neg(velocity),product(position,velocity)),add(position,velocity))"
+        },
+        {
+          "task": "feedback",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "softsign(softsign(position))"
+        },
+        {
+          "task": "signed",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "macro:a0a81626f49203e5a92229c9815356c23d3c176d4c33969975d976675ed36e90",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "cross",
+          "generation": 1,
+          "passed": true,
+          "error": 1.1902397519590023e-32,
+          "spent": 9,
+          "source": "reuse:e16bec49fa8c0aa87b24798f021b791e76b486e858365171bab8e590caecac02",
+          "candidate": "add(add(neg(velocity),product(position,velocity)),add(position,velocity))"
+        },
+        {
+          "task": "compound",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 316,
+          "source": "reuse:80f071b0b7441b00ad2b5e2902a41a42e615f75784b36be7a57f3754a84118de",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "net",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 14,
+          "source": "reuse:28fe981ec3be4d4c52a940f10ff759a7c631f2b064f2547241ea1ea5b1278dcb",
+          "candidate": "add(neg(velocity),product(position,velocity))"
+        },
+        {
+          "task": "load",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 29,
+          "source": "reuse:80f071b0b7441b00ad2b5e2902a41a42e615f75784b36be7a57f3754a84118de",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "supply",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),neg(velocity))"
+        },
+        {
+          "task": "adjust",
+          "generation": 1,
+          "passed": true,
+          "error": 3.28178462523585e-31,
+          "spent": 25,
+          "source": "reuse:6332d7ecb8a6da4a2f5c2c94e40093cac894399bdd6b47a90494d605f56a089e",
+          "candidate": "add(scale(position,horizon),scale(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 19,
+          "source": "reuse:020e2563ab15f7235c292571acc0dfe0831f7d8cb3321af510b72a7a6723e318",
+          "candidate": "sub(position,divide(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 71,
+          "source": "residual",
+          "candidate": "sub(ego,divide(offset,age))"
+        },
+        {
+          "task": "signed",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 316,
+          "source": "macro:a0a81626f49203e5a92229c9815356c23d3c176d4c33969975d976675ed36e90",
+          "candidate": "product(ego,offset)"
+        },
+        {
+          "task": "compound",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 316,
+          "source": "compose",
+          "candidate": "add(ego,offset)"
+        },
+        {
+          "task": "supply",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "add(scale(ego,age),neg(offset))"
+        },
+        {
+          "task": "adjust",
+          "generation": 2,
+          "passed": true,
+          "error": 1.5777218104420237e-31,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(scale(ego,age),scale(offset,age))"
+        },
+        {
+          "task": "feedback",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 317,
+          "source": "compose",
+          "candidate": "softsign(softsign(ego))"
+        },
+        {
+          "task": "net",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 70,
+          "source": "residual",
+          "candidate": "sub(product(ego,offset),offset)"
+        },
+        {
+          "task": "cross",
+          "generation": 2,
+          "passed": true,
+          "error": 9.972104140172535e-33,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(sub(product(ego,offset),offset),add(ego,offset))"
+        },
+        {
+          "task": "load",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 219,
+          "source": "residual",
+          "candidate": "add(ego,softsign(offset))"
+        }
+      ]
+    },
+    "E": {
+      "passed": 190,
+      "total": 270,
+      "by_seed": [
+        18,
+        18,
+        19,
+        19,
+        19,
+        20,
+        20,
+        18,
+        18,
+        21
+      ],
+      "generations": [
+        63,
+        66,
+        61
+      ],
+      "cost_by_generation": [
+        154.06666666666666,
+        100.05555555555556,
+        165.62222222222223
+      ],
+      "mean_cost": 139.9148148148148,
+      "abstractions": [
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        10,
+        10,
+        10
+      ],
+      "macro_wins": 3,
+      "reuse_wins": 61,
+      "by_task": {
+        "load": 30,
+        "feedback": 10,
+        "net": 30,
+        "adjust": 30,
+        "spend": 30,
+        "compound": 0,
+        "supply": 30,
+        "cross": 30,
+        "signed": 0
+      },
+      "example": [
+        {
+          "task": "supply",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 65,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),neg(velocity))"
+        },
+        {
+          "task": "load",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 71,
+          "source": "residual",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "adjust",
+          "generation": 0,
+          "passed": true,
+          "error": 2.3624740651150095e-31,
+          "spent": 74,
+          "source": "residual",
+          "candidate": "add(scale(position,horizon),scale(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "sub(position,divide(velocity,horizon))"
+        },
+        {
+          "task": "net",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 98,
+          "source": "residual",
+          "candidate": "sub(neg(velocity),product(neg(velocity),position))"
+        },
+        {
+          "task": "feedback",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 320,
+          "source": "compose",
+          "candidate": "mean(softsign(neg(velocity)),position)"
+        },
+        {
+          "task": "signed",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "compound",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 319,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "cross",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 71,
+          "source": "residual",
+          "candidate": "add(position,product(position,velocity))"
+        },
+        {
+          "task": "feedback",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 317,
+          "source": "compose",
+          "candidate": "mean(softsign(neg(velocity)),position)"
+        },
+        {
+          "task": "signed",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 315,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "cross",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 10,
+          "source": "reuse:72773212f799d0b0fc1072d064a921cc1c6671331408b6023cb36bbca1a95534",
+          "candidate": "add(position,product(position,velocity))"
+        },
+        {
+          "task": "compound",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 318,
+          "source": "compose",
+          "candidate": "mean(add(position,velocity),position)"
+        },
+        {
+          "task": "net",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 7,
+          "source": "reuse:044405adfcb87feb22d258c462fcb76fcb1f87f977ad98dc3964c9184cec1435",
+          "candidate": "sub(neg(velocity),product(neg(velocity),position))"
+        },
+        {
+          "task": "load",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 6,
+          "source": "reuse:80f071b0b7441b00ad2b5e2902a41a42e615f75784b36be7a57f3754a84118de",
+          "candidate": "add(position,softsign(velocity))"
+        },
+        {
+          "task": "supply",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 8,
+          "source": "reuse:c55b99ea7ad43ea280d6c07b76d31191323285bad592338d1555b5932806d41b",
+          "candidate": "add(scale(position,horizon),neg(velocity))"
+        },
+        {
+          "task": "adjust",
+          "generation": 1,
+          "passed": true,
+          "error": 3.28178462523585e-31,
+          "spent": 8,
+          "source": "reuse:6332d7ecb8a6da4a2f5c2c94e40093cac894399bdd6b47a90494d605f56a089e",
+          "candidate": "add(scale(position,horizon),scale(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 7,
+          "source": "reuse:020e2563ab15f7235c292571acc0dfe0831f7d8cb3321af510b72a7a6723e318",
+          "candidate": "sub(position,divide(velocity,horizon))"
+        },
+        {
+          "task": "spend",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 64,
+          "source": "residual",
+          "candidate": "sub(ego,divide(offset,age))"
+        },
+        {
+          "task": "signed",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 317,
+          "source": "compose",
+          "candidate": "product(ego,offset)"
+        },
+        {
+          "task": "compound",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 319,
+          "source": "compose",
+          "candidate": "add(ego,offset)"
+        },
+        {
+          "task": "supply",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 73,
+          "source": "residual",
+          "candidate": "add(scale(ego,age),neg(offset))"
+        },
+        {
+          "task": "adjust",
+          "generation": 2,
+          "passed": true,
+          "error": 1.5777218104420237e-31,
+          "spent": 72,
+          "source": "residual",
+          "candidate": "add(scale(ego,age),scale(offset,age))"
+        },
+        {
+          "task": "feedback",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 319,
+          "source": "compose",
+          "candidate": "softsign(softsign(ego))"
+        },
+        {
+          "task": "net",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 99,
+          "source": "residual",
+          "candidate": "sub(neg(offset),product(neg(offset),ego))"
+        },
+        {
+          "task": "cross",
+          "generation": 2,
+          "passed": true,
+          "error": 9.972104140172535e-33,
+          "spent": 74,
+          "source": "residual",
+          "candidate": "add(sub(neg(offset),product(neg(offset),ego)),add(ego,offset))"
+        },
+        {
+          "task": "load",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 169,
+          "source": "residual",
+          "candidate": "add(ego,softsign(offset))"
+        }
+      ]
+    }
+  }
+}
