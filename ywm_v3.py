@@ -6,6 +6,7 @@ import json
 import torch
 from ywm_bridge import paired, gate, trial
 from ywm_cycle import cycle
+from ywm_transfer import enabled
 from ywm_evolution import FAMILIES
 from ywm_forecast import ensemble
 from ywm_rules import sample, Rule
@@ -192,9 +193,22 @@ def deploy(path, start, d=3):
         else None
     )
     alternatives = [Rule(**r) for r in route["alternatives"]]
+    modules = enabled(lib, route, program)
     r = trial(
-        rule, alternatives, name, start + 10, d, program, trace=True, weight=weight
+        rule,
+        alternatives,
+        name,
+        start + 10,
+        d,
+        program,
+        trace=True,
+        weight=weight,
+        modules=modules,
     )
+    if modules and not r["success"]:
+        lib.data["growth"]["six"].pop("camera", None)
+        r["modules_disabled"] = True
+    r["modules_enabled"] = bool(modules)
     return finish(
         dict(
             **r,

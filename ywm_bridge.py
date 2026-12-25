@@ -34,6 +34,7 @@ def trial(
     trace=False,
     scene=None,
     weight=1.0,
+    modules=None,
 ):
     if d not in (2, 3) or steps < 1 or not 0 <= weight <= 1:
         raise ValueError("invalid trial")
@@ -50,6 +51,8 @@ def trial(
     last = None
     failures = torch.zeros(2, dtype=torch.long)
     phases = []
+    sample = None
+    proposals = 0
     for t in range(steps):
         frame = scene.frame(hide=t == 3)
         x = tracker.observe(*frame, prior=prior)
@@ -85,6 +88,17 @@ def trial(
                 return dict(
                     status="abstain", reason="invalid program", steps=t, success=False
                 )
+        proposal = None
+        if modules and b.valid[1]:
+            # Use the raw matched peak and optional metric depth. Never read
+            # simulator coordinates or synthesize measurements during occlusion.
+            pixel = torch.cat([tracker.pixels[1], x[1, 2:d]])
+            if sample is not None and h >= 2:
+                from ywm_modules import camera_velocity
+
+                proposal = camera_velocity(modules, pixel, sample, x, t, h)
+                proposals += 1
+            sample = (pixel, t, x[1, d:].clone())
         phases.append(phase)
         a = planner.choose(
             lambda pair: main.rollout(*pair, tick=t)[0],
@@ -94,6 +108,7 @@ def trial(
             "track",
             models[1:],
             pursuit=True,
+            proposal=proposal,
             tick=t,
         )
         prior = main(x[None], a[None], tick=t)[0][0]
@@ -116,11 +131,13 @@ def trial(
                     phase=phase,
                     target=target[-1].tolist(),
                     action=a[0].tolist(),
+                    proposal=None if proposal is None else proposal.tolist(),
                 )
             )
     return dict(
         status="executed",
         misses=tracker.missed,
+        proposals=proposals,
         frames=frames,
         energy=float(torch.stack(actions).square().sum()),
         pursuit_ticks=phases.count("move"),

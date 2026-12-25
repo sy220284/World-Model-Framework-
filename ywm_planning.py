@@ -36,6 +36,7 @@ class Planner:
         tick=0,
         obstacle=None,
         pursuit=False,
+        proposal=None,
     ):
         d = x.shape[-1] // 2
         if (
@@ -109,6 +110,16 @@ class Planner:
             u[1] = (targets[-1] - x[0, :d] - x[0, d:] * h).clamp(-0.1, 0.1) / h
             if pursuit:
                 u[2] = chase
+            if proposal is not None:
+                # Replace one random sequence, keeping the total budget fixed.
+                if (
+                    n < 4
+                    or proposal.shape != (d,)
+                    or not torch.isfinite(proposal).all()
+                ):
+                    raise ValueError("invalid pursuit proposal")
+                u[3].zero_()
+                u[3, 0] = proposal - x[0, d:]
             u.clamp_(-0.1, 0.1)
             batch = x[None].expand(n, -1, -1)
             cost = score(rollout((batch, a)), a)

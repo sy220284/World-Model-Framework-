@@ -62,6 +62,7 @@ class Tracker:
         peaks = mask.nonzero()
         peaks = peaks[image[mask].argsort(descending=True)[: self.expected]]
         detections = []
+        pixels = []
         for i, j in peaks.tolist():
             if min(i, j, 128 - i, 128 - j) < 1:
                 continue
@@ -74,13 +75,16 @@ class Tracker:
             p = (torch.tensor([j, i]) - 64) * (6 / 128) + delta
             if depth is not None:
                 p = torch.cat([p, depth[i, j, None]])
+            pixels.append(torch.tensor([j, i]) + delta * (128 / 6))
             detections.append(p)
         if self.state is None:
             if not detections or (
                 self.expected is not None and len(detections) != self.expected
             ):
                 raise ValueError("need visible objects to initialize")
-            p = torch.stack(sorted(detections, key=lambda x: x[0]))
+            order = sorted(range(len(detections)), key=lambda j: detections[j][0])
+            self.pixels = torch.stack([pixels[j] for j in order])
+            p = torch.stack([detections[j] for j in order])
             self.state = torch.cat([p, torch.zeros_like(p)], 1)
             valid = torch.ones(len(p), dtype=torch.bool)
         else:
@@ -131,6 +135,7 @@ class Tracker:
                         else prediction[i] + 0.8 * (z[j] - prediction[i])
                     )
                     valid[i] = True
+                    self.pixels[i] = pixels[j]
                     taken.add(j)
             self.missed += int((~valid).sum())
             self.state = torch.cat([q, q - p], 1)
