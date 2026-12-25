@@ -1,5 +1,6 @@
 """Behavioral contract for the standalone benign-data research ledger."""
 
+import multiprocessing
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,19 @@ def sample(event, value=1.0, *, source="inventory-ledger", episode=None):
 
 def ref(record):
     return {k: record[k] for k in ("source", "episode", "sample_id")}
+
+
+def _writer(path, records, split, receipt, barrier, results):
+    """A fresh process with its own SQLite connection—not a shared mock."""
+    try:
+        with Memory(path) as mem:
+            barrier.wait(timeout=15)
+            try:
+                results.put(("ok", mem.record_samples(records, split, receipt)))
+            except ValueError as exc:
+                results.put(("rejected", str(exc)))
+    except Exception as exc:
+        results.put(("unexpected", repr(exc)))
 
 
 class MemoryTests(unittest.TestCase):
@@ -149,6 +163,125 @@ class MemoryTests(unittest.TestCase):
         with Memory(Path(self.tmp.name) / "limited.sqlite") as reopened:
             self.assertEqual(reopened.status()["max_capabilities"], 1)
             self.assertEqual(reopened.status()["capabilities"], 1)
+
+    def _race(self, left, right):
+        ctx = multiprocessing.get_context("spawn")
+        barrier, results = ctx.Barrier(2), ctx.Queue()
+        workers = [ctx.Process(target=_writer, args=(self.path, *args, barrier, results))
+                   for args in (left, right)]
+        try:
+            for worker in workers:
+                worker.start()
+            values = [results.get(timeout=25) for _ in workers]
+            for worker in workers:
+                worker.join(15)
+                self.assertEqual(worker.exitcode, 0)
+            self.assertNotIn("unexpected", [r[0] for r in values])
+            return values
+        finally:
+            for worker in workers:
+                if worker.is_alive():
+                    worker.terminate()
+                worker.join()
+                worker.close()
+            results.close()
+            results.join_thread()
+
+    def test_independent_processes_retry_same_receipt_exactly_once(self):
+        a = ([sample("a", 0.0)], "train", "shared-receipt")
+        b = ([sample("a", -0.0)], "train", "shared-receipt")
+        first, second = self._race(a, b)
+        self.assertEqual(first[0], "ok")
+        self.assertEqual(first, second)
+        self.assertEqual(self.mem.status()["samples"], 1)
+        self.assertEqual(len(self.mem.events()), 1)
+
+    def test_independent_processes_conflicting_receipt_is_atomic(self):
+        first, second = self._race(([sample("a")], "train", "same"),
+                                   ([sample("b")], "train", "same"))
+        self.assertCountEqual([first[0], second[0]], ["ok", "rejected"])
+        self.assertIn("different request", next(x[1] for x in (first, second) if x[0] == "rejected"))
+        self.assertEqual(self.mem.status()["samples"], 1)
+        self.assertEqual(len(self.mem.events()), 1)
+
+    def test_independent_processes_cannot_split_same_episode(self):
+        first, second = self._race(([sample("a", episode="group")], "train", "r-a"),
+                                   ([sample("b", episode="group")], "blind", "r-b"))
+        self.assertCountEqual([first[0], second[0]], ["ok", "rejected"])
+        self.assertIn("immutable splits", next(x[1] for x in (first, second) if x[0] == "rejected"))
+        self.assertEqual(self.mem.status()["samples"], 1)
+        self.assertEqual(len(self.mem.events()), 1)
+
+    def test_validation_claim_survives_rollback_and_reopen(self):
+        self.make("initial", {"formula": "sum"})
+        evidence = self.evidence("new")
+        self.mem.publish("inventory", SIG, {"formula": "mean"}, evidence=evidence, receipt="publication")
+        self.mem.rollback("inventory", SIG, "rollback")
+        self.mem.close()
+        self.mem = Memory(self.path)
+        self.addCleanup(self.mem.close)
+        before = self.mem.status()
+        with self.assertRaisesRegex(ValueError, "already consumed"):
+            self.mem.publish("inventory", SIG, {"formula": "new-rule"}, evidence=evidence, receipt="new")
+        self.assertEqual(self.mem.status(), before)
+        self.assertIsNone(self.mem.receipt("new"))
+
+    def test_sample_id_cannot_be_reassigned_to_another_episode(self):
+        self.mem.record_samples([sample("a", episode="train-week")], "train", "first")
+        with self.assertRaisesRegex(ValueError, "already exposed"):
+            self.mem.record_samples([sample("a", episode="next-week")], "blind", "second")
+        self.assertEqual(self.mem.status()["samples"], 1)
+
+    def test_whitespace_identifiers_rejected_not_treated_as_distinct(self):
+        with self.assertRaises(ValueError):
+            self.mem.record_samples([sample("a ")], "train", "bad")
+        with self.assertRaises(ValueError):
+            self.mem.record_samples([sample("a", episode=" group")], "train", "bad")
+        self.assertEqual(self.mem.status()["samples"], 0)
+
+    def test_byte_limit_blocks_entire_publication_without_claim(self):
+        row = sample("v")
+        with Memory(":memory:") as budget_probe:
+            budget_probe.record_samples([row], "validation", "data")
+            limit = budget_probe.status()["charged_bytes"]
+        with Memory(":memory:", max_bytes=limit) as small:
+            small.record_samples([row], "validation", "data")
+            before = small.status()
+            with self.assertRaises(CapacityError):
+                small.publish("inventory", SIG, {"formula":"sum"},
+                              evidence={"passed":True,"validation":[ref(row)]}, receipt="pub")
+            self.assertEqual(before, small.status())
+            self.assertIsNone(small.receipt("pub"))
+
+    def test_governance_survives_admission_byte_limit(self):
+        def seed(mem):
+            ids = []
+            for tag in ("a", "b"):
+                row = sample(tag)
+                mem.record_samples([row], "validation", "data-" + tag)
+                val = {"passed": True, "validation": [ref(row)]}
+                ids.append(mem.publish("inventory", SIG, {"formula": tag}, evidence=val,
+                                       receipt="publish-" + tag)["id"])
+            return ids
+        with Memory(":memory:") as probe:
+            seed(probe)
+            limit = probe.status()["charged_bytes"]
+        # Same exact payloads fill the entire logical admission budget.
+        with Memory(":memory:", max_bytes=limit) as full:
+            a, b = seed(full)
+            self.assertEqual(full.status()["charged_bytes"], limit)
+            full.retire(b, "retire")
+            self.assertEqual(full.rollback("inventory", SIG, "rollback")["id"], a)
+            self.assertEqual(full.quarantine(a, "quarantine")["status"], "quarantined")
+            self.assertTrue(full.status()["over_capacity"])
+            self.assertEqual(full.active(), [])
+            self.assertGreater(full.status()["charged_bytes"], limit)
+            with self.assertRaises(CapacityError):
+                full.record_samples([sample("fresh")], "train", "fresh-data")
+            with self.assertRaises(CapacityError):
+                full.stage("inventory", SIG, {"formula": "fresh"}, receipt="fresh")
+            with self.assertRaises(CapacityError):
+                full.activate(b, "reactivate")
 
     def test_reject_legacy_non_sqlite_file(self):
         old = Path(self.tmp.name) / "unrelated.json"

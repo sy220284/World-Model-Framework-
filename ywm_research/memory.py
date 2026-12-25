@@ -67,7 +67,8 @@ def canonical_hash(value):
 
 
 def _text(value, name):
-    if not isinstance(value, str) or not value.strip() or len(value) > 256 or "\0" in value:
+    if (not isinstance(value, str) or not value.strip() or value != value.strip()
+            or len(value) > 256 or "\0" in value):
         raise ValueError(f"invalid {name}")
     return value
 
@@ -122,11 +123,14 @@ DDL = (
 class Memory:
     """SQLite-backed, single-transaction mutations of a standalone research ledger.
 
-    Capacity is a persisted limit on retained sample/capability count and cumulative
-    serialized bytes charged for stored data and receipts, not an exact SQLite page
-    size. Limits fail closed; no samples or referenced versions are silently evicted.
-    Omitted limits on reopen retain their original values. A new independent database
-    is required for a different budget. Fresh validation is distinct from external blind
+    Capacity is a persisted admission limit on retained sample/capability count and
+    cumulative serialized bytes charged for data and receipts, not an exact SQLite
+    page size. Limits fail closed for expansion; no samples or referenced versions
+    are silently evicted. Retire, quarantine and rollback can exceed the byte limit
+    to preserve recoverability, with explicit over_capacity reporting; they cannot
+    admit new samples or versions. Omitted limits on reopen retain their original
+    values. A new independent database is required for a different budget. Fresh
+    validation is distinct from external blind
     evaluation, which the learning path cannot attach as evidence.
     """
 
@@ -195,9 +199,9 @@ class Memory:
             raise ValueError("invalid research database settings")
         return row[0]
 
-    def _charge(self, value):
+    def _charge(self, value, *, recovery=False):
         amount = self._setting("charged_bytes") + _size(value)
-        if amount > self._limits["max_bytes"]:
+        if amount > self._limits["max_bytes"] and not recovery:
             raise CapacityError("serialized retention budget exceeded")
         self._db.execute("UPDATE settings SET value=? WHERE name='charged_bytes'", (amount,))
 
@@ -213,7 +217,10 @@ class Memory:
                     raise ValueError("receipt already used for a different request")
                 return json.loads(previous["result"])
             result = _clean(mutation())
-            self._charge({"receipt": receipt, "kind": kind, "hash": digest, "result": result})
+            # An exhausted intake budget must never prevent invalidation or rollback.
+            # Only these finite safety/lifecycle operations may overshoot it.
+            self._charge({"receipt": receipt, "kind": kind, "hash": digest, "result": result},
+                         recovery=kind in ("retire", "quarantine", "rollback"))
             self._db.execute("INSERT INTO events(receipt,kind,request_hash,result) VALUES (?,?,?,?)",
                              (receipt, kind, digest, _json(result)))
             return result
@@ -450,12 +457,22 @@ class Memory:
 
     def status(self):
         """Count retained records, exposure by split, claims and immutable byte budget."""
-        counts = {state: 0 for state in STATES}
-        counts.update(dict(self._db.execute("SELECT status,count(*) FROM capabilities GROUP BY status")))
-        splits = {split: 0 for split in SPLITS}
-        splits.update(dict(self._db.execute("SELECT split,count(*) FROM samples GROUP BY split")))
-        return {"schema": SCHEMA, "capabilities": sum(counts.values()), "states": counts,
-                "samples": sum(splits.values()), "splits": splits,
-                "validation_claims": self._db.execute("SELECT count(*) FROM validation_claims").fetchone()[0],
-                "revision": self._db.execute("SELECT coalesce(max(seq),0) FROM events").fetchone()[0],
-                "charged_bytes": self._setting("charged_bytes"), **self._limits}
+        # Multi-query status is one snapshot even when other writers are active.
+        own_snapshot = not self._db.in_transaction
+        if own_snapshot:
+            self._db.execute("BEGIN")
+        try:
+            counts = {state: 0 for state in STATES}
+            counts.update(dict(self._db.execute("SELECT status,count(*) FROM capabilities GROUP BY status")))
+            splits = {split: 0 for split in SPLITS}
+            splits.update(dict(self._db.execute("SELECT split,count(*) FROM samples GROUP BY split")))
+            charged = self._setting("charged_bytes")
+            return {"schema": SCHEMA, "capabilities": sum(counts.values()), "states": counts,
+                    "samples": sum(splits.values()), "splits": splits,
+                    "validation_claims": self._db.execute("SELECT count(*) FROM validation_claims").fetchone()[0],
+                    "revision": self._db.execute("SELECT coalesce(max(seq),0) FROM events").fetchone()[0],
+                    "charged_bytes": charged, "over_capacity": charged > self._limits["max_bytes"],
+                    **self._limits}
+        finally:
+            if own_snapshot:
+                self._db.execute("COMMIT")
