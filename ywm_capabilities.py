@@ -104,25 +104,56 @@ def order(memory, signature, arm):
     return sorted(names, key=lambda op: -value(op))
 
 
+def features(obs, y):
+    # Dimension-free statistics from the training segment only.
+    norm = max(float(np.linalg.norm(y)), 1e-12)
+    out = [math.log(norm / math.sqrt(y.size) + 1e-12)]
+    for name, x in sorted(obs.items()):
+        if x.shape == y.shape and Expr(name).kind == V:
+            out.append(float((x * y).sum() / (norm * max(np.linalg.norm(x), 1e-12))))
+    return out
+
+
 def synthesize(memory, obs, y, budget, arm="E", extras=()):
     """Each raw execution is charged by expanded DAG size, including reused skills."""
     ports = [Expr(k) for k in sorted(obs)]
     signature = ",".join(p.op for p in ports)
     rules = order(memory, signature, arm)
     roots = graph(memory) if arm != "A" else {}
+    summary = features(obs, y)
+    if arm == "E":
+        # Retrieve productions by similarity of earlier successful training
+        # episodes. Neither the task name nor a held-out score enters this index.
+        def distance(e):
+            return sum((a - b) ** 2 for a, b in zip(summary, e["summary"], strict=True))
+
+        near = sorted(
+            [e for e in memory["episodes"] if e["ports"] == signature and e["fit"]],
+            key=distance,
+        )
+        preferred = list(dict.fromkeys(e["key"] for e in near if e["key"] in roots))
+        roots = {
+            **{k: r for k, r in roots.items() if k not in preferred},
+            **{k: roots[k] for k in reversed(preferred)},
+        }
     templates = abstractions(roots) if arm in "CDE" else {}
     vectors = [p for p in ports if p.kind == V]
     times = [p for p in ports if p.kind == T]
     seen = set()
-    outputs = set()
+    outputs = {}
+    predictions = {}
     board = []
     attempts = Counter()
     gains = Counter()
     spent = collisions = pruned = 0
     base = max(1e-15, float(np.mean(y * y)))
 
+    solved = False
+
     def consider(x, source):
-        nonlocal spent, collisions, pruned
+        nonlocal spent, collisions, pruned, solved
+        if solved and len(board) >= 2:
+            return
         cost = len(walk((x,)))
         if cost > 24 or cost + spent > budget:
             return
@@ -143,9 +174,11 @@ def synthesize(memory, obs, y, budget, arm="E", extras=()):
         if token in outputs:
             collisions += 1
             return
-        outputs.add(token)
+        outputs[token] = x
+        predictions[x] = pred
         score = float(err.mean())
         board.append((score, cost, x, source))
+        solved = solved or score < 1e-12
         if x.op in EXTENDED:
             attempts[x.op] += 1
             gains[x.op] += max(0, 1 - score / base)
@@ -153,11 +186,45 @@ def synthesize(memory, obs, y, budget, arm="E", extras=()):
     for x in vectors:
         consider(x, "input")
     # Leave budget for new compositions even when memory grows.
-    for k, x in reversed(list(roots.items())):
+    retrieval = roots if arm != "E" else {k: roots[k] for k in reversed(preferred[:2])}
+    for k, x in reversed(list(retrieval.items())):
         if spent >= budget * 0.25:
             break
         if set(leaves(x)) <= set(ports):
             consider(x, "reuse:" + k)
+    if arm == "E":
+        # Mutate the closest *learned* multi-operation programs, preserving types.
+        # A credit update changes which alternatives are attempted next time.
+        for parent in preferred[:1]:
+            root = roots[parent]
+            if len(walk((root,))) < 4:
+                continue
+            for node in reversed(walk((root,))):
+                if not node.args:
+                    continue
+                for op in rules:
+                    if spent >= budget * 0.18:
+                        break
+                    if op != node.op and EXTENDED[op][0] == EXTENDED[node.op][0]:
+                        consider(
+                            rewrite(root, {node: Expr(op, node.args)}), "edit:" + parent
+                        )
+                if node.op == "sub":
+                    consider(
+                        rewrite(root, {node: Expr("sub", node.args[::-1])}),
+                        "edit:" + parent,
+                    )
+    if arm == "E" and not preferred and not templates:
+        # A new interface: lift previous solutions by type before mutating them.
+        for parent, root in reversed(list(roots.items())):
+            if spent >= budget * 0.26:
+                break
+            if len(walk((root,))) < 4:
+                continue
+            for lifted in bind(root, ports):
+                if spent >= budget * 0.26:
+                    break
+                consider(lifted, "lift:" + parent)
     if arm in "CDE":
         for template in [*templates, *extras]:
             if spent >= budget * 0.43:
@@ -172,7 +239,7 @@ def synthesize(memory, obs, y, budget, arm="E", extras=()):
 
     frontier = vectors
     for depth in range(3):
-        if spent >= budget - 1:
+        if spent >= budget - 1 or (solved and len(board) >= 2):
             break
 
         # Interleave operators and retain multiple hypotheses for active queries.
@@ -185,9 +252,11 @@ def synthesize(memory, obs, y, budget, arm="E", extras=()):
                 if op == "sub" and depth:
                     yield Expr(op, xs[::-1])
 
-        streams = {op: expand(op) for op in rules}
+        # Reserve the first breadth pass for the complete fixed alphabet.
+        alphabet = list(EXTENDED) if arm == "E" and depth == 0 else rules
+        streams = {op: expand(op) for op in alphabet}
         limit = (0.62, 0.85, 1)[depth] * budget
-        while streams and spent < limit:
+        while streams and spent < limit and not (solved and len(board) >= 2):
             for op in list(streams):
                 x = next(streams[op], None)
                 if x is None:
@@ -196,6 +265,16 @@ def synthesize(memory, obs, y, budget, arm="E", extras=()):
                     consider(x, "compose")
                 if spent >= limit:
                     break
+        # Match additive residuals against paid intermediate outputs. A small
+        # rate term may rank poorly alone even when it closes the whole gap.
+        if best()[0][0] > 1e-12:
+            for term, pred in list(predictions.items()):
+                for op, goal in (("add", y - pred), ("sub", pred - y)):
+                    probe = np.round(goal, 9)
+                    probe[probe == 0] = 0
+                    match = outputs.get(probe.tobytes())
+                    if match is not None:
+                        consider(Expr(op, (term, match)), "residual")
         frontier = [r[2] for r in best() if r[2].args][:6]
         if not frontier:
             break
@@ -207,6 +286,8 @@ def synthesize(memory, obs, y, budget, arm="E", extras=()):
         duplicates=collisions,
         pruned=pruned,
         source=source,
+        key=encode((root,))[0],
+        summary=summary,
         operator=root.op,
         ports=signature,
         fit=score < 1e-10,
@@ -224,6 +305,9 @@ def learn(memory, info):
         uses, gain = stats.get(op, [0, 0.0])
         stats[op] = [0.9 * uses + n, 0.9 * gain + info["gains"][op]]
     memory["episodes"].append(
-        {k: info[k] for k in ("ports", "operator", "fit", "source", "train")}
+        {
+            k: info[k]
+            for k in ("ports", "operator", "fit", "source", "train", "summary", "key")
+        }
     )
     del memory["episodes"][:-64]
