@@ -72,6 +72,25 @@ python -m ywm_research predict-future --source inventory-ledger \
 
 公开演示使用不相交的 episode 与实体，报告缺失数据、表示有效秩及学习与推理成本，同时列出最后可见值对照。公开开发演示不等价于独立效果验证；即使优于训练均值，也可能不及更强的持久性对照。详见 [第三轮研究路线](docs/learned-world-representation-roadmap.md)。
 
+第四轮采用固定符号与已验证能力作为默认；原公开神经后端比较改为显式 `demo --compare-backends`。能力抽象采用真实验收程序的公共子结构，只有完整表示成本下降且历史验证数值保持才发布模块，不能将结构压缩直接当作执行加速。真实复用可以由外部数据学习显式开启：`learn --reuse` 仅检索同上下文、同类型单位、同语义阶段的活动能力；跨上下文需要 `--reuse-bindings` 的 JSON 语义映射，候选总预算不变、训练选赢家、独立验证只准入或拒绝。
+
+新阶段数值任务可通过 `learn --stage 象|数|理|变|势|用` 明确标识其职责（实际命令选一个阶段，例如 `--stage 理`）。阶段计划是 JSON 数组，每项为 `{"stage":"理","context":"inventory.total","numeric_contract":{"domain":"inventory","features":[["quantity","items"],["unit_price","currency/item"]],"target":"amount","target_unit":"currency"}}`。实际执行只使用完整契约匹配且已验收的当前发布版本；派生结果不覆盖观测，阶段按顺序接续。
+
+```bash
+python -m ywm_research stage-run --store "$lab/lab.sqlite" --plan stages.json \
+  --observations query.jsonl --output "$lab/stage-receipt.json"
+python -m ywm_research stage-feedback --store "$lab/lab.sqlite" --plan stages.json \
+  --observations query.jsonl --receipt "$lab/stage-receipt.json" \
+  --outcomes actual.jsonl --source inventory-ledger --context inventory.total \
+  --stage 理 --role learning --train-output "$lab/feedback-train.jsonl"
+python -m ywm_research learn --store "$lab/lab.sqlite" --source inventory-ledger \
+  --context inventory.total --stage 理 --train "$lab/feedback-train.jsonl" \
+  --validation new-validation.jsonl --features quantity unit_price --target amount
+python -m ywm_research growth-demo --seed 17 --budget 128
+```
+
+反馈仅在真实执行身份和后续观测对齐时生成训练记录，重新学习需要另一组独立验证；不会直接批准新能力，也不执行外部动作。阶段执行支持明确的离线数值契约，不等于已经具备开放式感知、通用因果推理或者自主目标生成。见[第四轮技术路线](docs/evidence-driven-growth-roadmap.md)。
+
 研发验收条件、实验隔离及资源口径见 [独立研究验收协议](docs/research-acceptance.md)。示范运行只说明最小链路能运行；实验报告另行区分研究能力、测试结果与尚未证实的效益。
 
 ## 快速开始

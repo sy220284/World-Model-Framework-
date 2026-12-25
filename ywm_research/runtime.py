@@ -284,7 +284,7 @@ def _load_world(path):
 
 
 def learn(*, store, train_path, validation_path, features, target, source, context, budget=100,
-          schedule='fixed', stage=None):
+          schedule='fixed', stage=None, reuse=False, reuse_bindings=()):
     """Learn from explicitly sourced, episode-disjoint table observations.
 
     The candidate is generated only from training labels; validation comes
@@ -294,6 +294,13 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
     from .memory import canonical_hash
     if schedule not in ("fixed", "adaptive"):
         raise ValueError("unknown search schedule")
+    if type(reuse) is not bool or (reuse_bindings and not reuse) or (reuse and schedule != "fixed"):
+        raise ValueError("explicit reuse uses fixed search and authorized semantic bindings")
+    bindings=()
+    if reuse:
+        from .growth_memory import SemanticBinding
+        bindings=tuple(x if isinstance(x,SemanticBinding) else SemanticBinding.from_record(x)
+                       for x in reuse_bindings)
     train, validation = _load_world(train_path), _load_world(validation_path)
     contract = NumericContract.from_world(train, features, target)
     signature = {"numeric_contract": contract.to_record()}
@@ -312,7 +319,8 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
         raise ValueError("training and validation input content overlap; supply disjoint independent records")
     request = canonical_hash({"source": source, "context": context, "signature": signature,
                               "train": train.digest(), "validation": validation.digest(), "budget": budget,
-                              **({"schedule": schedule} if schedule != "fixed" else {})})
+                              **({"schedule": schedule} if schedule != "fixed" else {}),
+                              **({"reuse":True,"reuse_bindings":[b.to_record() for b in bindings]} if reuse else {})})
     def register(memory, split, world):
         samples = [{"source": source, "episode": record.episode, "sample_id": record.id,
                     "payload": record.to_record()} for record in world.observations]
@@ -329,25 +337,68 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
                     **stage_report}
         register(memory, "train", train)
         evidence = register(memory, "validation", validation)
-        # No use of validation labels during selection.
-        candidate = fit(rows, targets, budget=budget, schedule=schedule)
-        if candidate.capability is None:
-            raise ValueError("no executable training candidate")
-        model = candidate.capability
-        try:
-            val_loss = _mse(model, val_rows, val_targets)
-        except (ArithmeticError, ValueError):
-            val_loss = None
-        passed = val_loss is not None and val_loss <= 1e-8 and candidate.train_loss <= 1e-8
-        current = memory.publish(context, signature, _content(model),
+        # No use of validation labels during candidate selection.
+        dependencies=()
+        reuse_report={}
+        extra_evidence={}
+        if reuse:
+            from time import process_time,perf_counter
+            from .growth_memory import retrieve_library
+            from .growth_search import search_reuse_only
+            c0,w0=process_time(),perf_counter()
+            library=retrieve_library(memory,contract,context=context,mappings=bindings,stage=stage)
+            retrieval_cpu,retrieval_wall=process_time()-c0,perf_counter()-w0
+            search=search_reuse_only(rows,targets,validation_rows=val_rows,
+                                    validation_targets=val_targets,budget=budget,
+                                    library=library,contract=contract)
+            candidate=search.reuse
+            if candidate.capability is None:
+                raise ValueError("no executable training candidate")
+            model=candidate.capability
+            val_loss=candidate.validation_loss
+            library.recheck(memory,model.expr)
+            dependencies=library.dependency_release_ids(model.expr)
+            extra_evidence["reuse_bindings"]=library.binding_records(model.expr)
+            # Avoid manufacturing a new generation by wrapping an identical
+            # same-contract published function in a direct identity call.
+            forwarded=False
+            if model.expr.kind=="call" and len(dependencies)==1:
+                existing=memory.get(dependencies[0])
+                root=library.library[model.expr.name]
+                if (existing["context"]==context and existing["signature"]==signature
+                    and tuple(arg.name if arg.kind=="var" else None for arg in model.expr.args)==root.params
+                    and model.params==root.params):
+                    model=root
+                    dependencies=tuple(existing["dependencies"])
+                    extra_evidence["reuse_bindings"]=existing["evidence"].get("reuse_bindings",[])
+                    forwarded=True
+            passed=candidate.status=="admitted"
+            reuse_report={"reuse_requested":True,"forwarding_revalidation":forwarded,
+                          "used_release_ids":list(search.used_release_ids),"library":library.report(),
+                          "search_cpu_seconds":search.cpu_seconds,"search_wall_seconds":search.wall_seconds,
+                          "retrieval_cpu_seconds":retrieval_cpu,"retrieval_wall_seconds":retrieval_wall,
+                          "candidate_trials":candidate.trials,"reference_trials":candidate.reference_trials}
+            extra_evidence["reuse_search"]={k:v for k,v in reuse_report.items() if k!="library"}
+        else:
+            candidate=fit(rows,targets,budget=budget,schedule=schedule)
+            if candidate.capability is None:
+                raise ValueError("no executable training candidate")
+            model=candidate.capability
+            try:
+                val_loss=_mse(model,val_rows,val_targets)
+            except (ArithmeticError,ValueError):
+                val_loss=None
+            passed=val_loss is not None and val_loss<=1e-8 and candidate.train_loss<=1e-8
+        current = memory.publish(context, signature, _content(model), dependencies=dependencies,
                                  evidence={"passed": bool(passed), "validation": evidence,
-                                           "mse": val_loss, "train_mse": candidate.train_loss},
+                                           "mse": val_loss, "train_mse": candidate.train_loss,
+                                           **extra_evidence},
                                  receipt="external-result:" + request)
         return {"published": current["status"] == "active" and current.get("validation_passed", True),
                 "release_id": current["id"], "status": current["status"], "validation_mse": val_loss,
                 "train_mse": candidate.train_loss, "trials": candidate.trials,
                 "revalidated": current.get("revalidated", False), "replayed": False, "schedule": schedule,
-                **stage_report}
+                **stage_report,**reuse_report}
 
 
 def predict(*, store, release_id, observations_path):

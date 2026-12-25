@@ -30,6 +30,8 @@ def main():
         learn.add_argument("--"+arg, required=True)
     learn.add_argument("--features", required=True, nargs="+")
     learn.add_argument("--budget", type=int, default=100)
+    learn.add_argument("--reuse",action="store_true",help="Try explicitly compatible validated capabilities within the fixed search budget")
+    learn.add_argument("--reuse-bindings",type=Path,help="JSON array of declared source/target semantic bindings; requires --reuse")
     from .world import SixStage
     learn.add_argument("--stage", choices=tuple(stage.value for stage in SixStage),
                        help="Explicit semantic stage for the independently validated numeric release")
@@ -99,6 +101,11 @@ def main():
     representation_demo.add_argument("--epochs",type=int,default=200)
     representation_demo.add_argument("--latent-dim",type=int,default=2)
     representation_demo.add_argument("--include-world",action="store_true")
+    growth = sub.add_parser("growth-demo", help="Public bounded capability abstraction and reuse experiment")
+    growth.add_argument("--seed",type=int,default=17)
+    growth.add_argument("--budget",type=int,default=128)
+    growth.add_argument("--growth-budget",type=int,default=128)
+    growth.add_argument("--max-generations",type=int,default=3)
     exp = sub.add_parser("experiment", help="Opt-in research: reproduce the paired independent experiment",
                          description="Explicit reproducibility entry point; not a default production or prediction path.")
     exp.add_argument("--seed", type=int, default=17)
@@ -116,9 +123,13 @@ def main():
         result = status(args.store)
     elif args.command == "learn":
         from .runtime import learn
+        bindings=json.loads(args.reuse_bindings.read_text(encoding="utf-8")) if args.reuse_bindings else []
+        if not isinstance(bindings,list) or (args.reuse_bindings and not args.reuse):
+            raise ValueError("reuse bindings require --reuse and a JSON array")
         result = learn(store=args.store, train_path=args.train, validation_path=args.validation,
                        features=args.features, target=args.target, source=args.source,
-                       context=args.context, budget=args.budget, schedule=args.schedule, stage=args.stage)
+                       context=args.context, budget=args.budget, schedule=args.schedule, stage=args.stage,
+                       reuse=args.reuse,reuse_bindings=bindings)
     elif args.command == "predict":
         from .runtime import predict
         result = predict(store=args.store, release_id=args.release,
@@ -191,6 +202,10 @@ def main():
         from .representation_demo import run_demo
         result = run_demo(domain=args.domain,seed=args.seed,epochs=args.epochs,
                           latent_dim=args.latent_dim,include_world=args.include_world)
+    elif args.command == "growth-demo":
+        from .growth_demo import run_growth_demo
+        result=run_growth_demo(seed=args.seed,budget=args.budget,growth_budget=args.growth_budget,
+                               max_generations=args.max_generations)
     else:
         from .experiment import run_default
         result = run_default(seed=args.seed, generations=args.generations, budget=args.budget,
