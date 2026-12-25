@@ -35,8 +35,8 @@ def main():
     from .world import SixStage
     learn.add_argument("--stage", choices=tuple(stage.value for stage in SixStage),
                        help="Explicit semantic stage for the independently validated numeric release")
-    learn.add_argument("--schedule", choices=("fixed", "adaptive"), default="fixed",
-                       help="Fixed symbolic search by default; adaptive is opt-in research")
+    learn.add_argument("--schedule", choices=("fixed", "adaptive", "bounded"), default="fixed",
+                       help="Fixed symbolic search by default; adaptive and bounded are opt-in research")
     predict = sub.add_parser("predict", help="Predict without training from an active release")
     predict.add_argument("--store", required=True, type=Path)
     predict.add_argument("--release", required=True)
