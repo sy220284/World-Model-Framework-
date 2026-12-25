@@ -49,5 +49,49 @@ class ExternalTests(unittest.TestCase):
                       source="fixture-A", context="inventory:other", budget=100)
 
 
+    def test_revalidation_of_same_active_version_and_raw_exposure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            store = root/"research.sqlite"
+            # Use target=stock so changing the input projection still learns
+            # the same mechanism and the observation identity stays unchanged.
+            def make(name, pairs):
+                path=root/(name+".jsonl")
+                dataset(path,name,pairs)
+                rows=[json.loads(x) for x in path.read_text().splitlines()]
+                for row in rows:
+                    row["attributes"]["total"]["value"]=row["attributes"]["stock"]["value"]
+                path.write_text("\n".join(map(json.dumps,rows)))
+                return path
+            train=make("train",[(3,3),(7,1),(2,8)])
+            val=make("val",[(9,2),(6,8),(5,3)])
+            def run(train,val,fields=("stock","received"),context="stock1"):
+                return learn(store=store,train_path=train,validation_path=val,
+                             features=fields,target="total",source="fixture-reuse",context=context,budget=30)
+            first=run(train,val)
+            train2=make("train2",[(4,3),(1,1),(8,8)])
+            val2=make("val2",[(10,2),(4,8),(11,3)])
+            second=run(train2,val2)
+            self.assertTrue(second["published"])
+            self.assertEqual(first["release_id"],second["release_id"])
+            self.assertTrue(second["revalidated"])
+            # Same observed training facts are reusable with a different feature
+            # projection, using yet another independent validation episode.
+            val3=make("val3",[(12,3),(15,9),(14,2)])
+            self.assertTrue(run(train,val3,("stock",),"stock2")["published"])
+
+    def test_copy_relabelled_as_validation_is_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            train,val=root/"t.jsonl",root/"v.jsonl"
+            pairs=[(3,3),(7,1),(2,8)]
+            dataset(train,"train",pairs)
+            dataset(val,"different-ids",pairs)
+            with self.assertRaisesRegex(ValueError,"overlap"):
+                learn(store=root/"bad.sqlite",train_path=train,validation_path=val,
+                      features=("stock","received"),target="total",source="fixture-copy",
+                      context="copy",budget=10)
+
+
 if __name__ == "__main__":
     unittest.main()

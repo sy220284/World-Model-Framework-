@@ -333,10 +333,8 @@ class Memory:
         content = self._content(context, signature, program, dependencies)
         return self._mutate("stage", receipt, content, lambda: self._stage(content))
 
-    def _validate(self, capability_id, evidence):
+    def _claim_validation(self, capability_id, evidence):
         record = self.get(capability_id)
-        if record["status"] != "candidate":
-            raise ValueError("only an unvalidated candidate accepts evidence")
         if not isinstance(evidence, dict) or type(evidence.get("passed")) is not bool:
             raise ValueError("evidence requires an explicit passed boolean")
         refs = evidence.get("validation")
@@ -357,6 +355,10 @@ class Memory:
         self._check_dependencies(record["dependencies"])
         self._db.executemany("INSERT INTO validation_claims VALUES (?,?,?)",
                              [(source, sample_id, capability_id) for source, sample_id in sorted(seen)])
+    def _validate(self, capability_id, evidence):
+        if self.get(capability_id)["status"] != "candidate":
+            raise ValueError("only an unvalidated candidate accepts evidence")
+        self._claim_validation(capability_id, evidence)
         status = "validated" if evidence["passed"] else "quarantined"
         self._db.execute("UPDATE capabilities SET evidence=?,status=? WHERE id=?",
                          (_json(evidence), status, capability_id))
@@ -396,6 +398,23 @@ class Memory:
         content = self._content(context, signature, program, dependencies)
 
         def write():
+            key = canonical_hash(content)
+            existing = self._db.execute("SELECT status FROM capabilities WHERE id=?", (key,)).fetchone()
+            if existing is not None:
+                if existing["status"] != "active":
+                    raise ValueError("immutable version already exists and is not active")
+                fresh = _clean(evidence)
+                # Preserve the original release evidence. Each subsequent
+                # validation is an immutable event with fresh claims.
+                self._claim_validation(key, fresh)
+                if not fresh["passed"]:
+                    # Do not leave a route active after it fails new evidence.
+                    # The previously validated immutable dependency remains
+                    # available only in its prior proved context.
+                    self._db.execute("UPDATE capabilities SET status='retired' WHERE id=?", (key,))
+                self._charge({"id": key, "revalidation": fresh})
+                return {**self.get(key), "revalidated": True,
+                        "validation_passed": fresh["passed"], "latest_validation": fresh}
             record = self._stage(content)
             record = self._validate(record["id"], _clean(evidence))
             if record["status"] == "validated":
