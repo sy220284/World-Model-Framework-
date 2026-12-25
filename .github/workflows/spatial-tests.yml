@@ -56,6 +56,27 @@ jobs:
           assert run["status"] == "executed" and len(run["frames"]) == 12
           assert run["weight"] == second["route"]["active_weight"]
           PYTHON
+      - name: Check two generations of all six modules and camera transfer
+        run: |
+          python ywm_v4.py grow v3.json --seed 100000 > first.json
+          python ywm_v4.py grow v3.json --seed 101000 > second.json
+          python ywm_v4.py grow v3.json --seed 102000 > reuse-six.json
+          python ywm_v4.py deploy v3.json --seed 103000 > restart-six.json
+          python ywm_v4.py camera v3.json --seed 104000 --count 3 > camera.json
+          python ywm_v3.py deploy v3.json --seed 105000 > action-six.json
+          python ywm_v4.py rollback v3.json > rollback.json
+          python - <<'PYTHON'
+          import json
+          def read(k):
+              with open(k+".json") as f:
+                  return json.load(f)
+          a,b=read("first"),read("second")
+          assert a["event"]==b["event"]=="promote" and read("reuse-six")["event"]=="reuse"
+          assert all(a["modules"][k]["key"] in b["modules"][k]["parents"] for k in "象数理变势用")
+          assert all(r["active"]["success"]==1 for r in read("restart-six")["test"])
+          assert read("action-six")["modules_enabled"]==read("camera")["accepted"]
+          assert read("rollback")["level"]==1
+          PYTHON
       - uses: actions/upload-artifact@v4
         with:
           name: smoke-results
@@ -67,4 +88,11 @@ jobs:
             iteration.json
             action.json
             reuse.json
+            first.json
+            second.json
+            reuse-six.json
+            restart-six.json
+            camera.json
+            action-six.json
+            rollback.json
             evolution/report.json
