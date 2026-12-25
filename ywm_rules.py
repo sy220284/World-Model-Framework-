@@ -99,7 +99,11 @@ def fit(rows, radius, scale=0, local=False, frequency=0.0):
     x = torch.cat([e.states[:-1] for e in rows]).double()
     a = torch.cat([e.actions for e in rows]).double()
     y = torch.cat([e.states[1:, :, 2:] for e in rows]).double().flatten()
-    time = torch.cat([torch.arange(len(e.actions)) for e in rows]) if frequency else 0
+    time = (
+        torch.cat([torch.arange(len(e.actions)) + e.tick for e in rows])
+        if frequency
+        else 0
+    )
     f = features(x, a, radius, scale, local, frequency, time).reshape(len(y), -1)
     if torch.linalg.matrix_rank(f) < f.size(1):
         raise ValueError("unidentifiable features")

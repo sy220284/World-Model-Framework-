@@ -23,7 +23,7 @@ class Replay:
     @property
     def episodes(self):
         return {
-            k: Episode(k, x[start:], a[start:])
+            k: Episode(k, x[start:], a[start:], tick=start)
             for (k, _), (x, a, start, valid) in self.records.items()
             if valid and len(a) > start
         }

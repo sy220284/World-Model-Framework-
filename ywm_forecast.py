@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 import torch
+from ywm_clock import roll
 from ywm_rules import fit, loss
 
 
@@ -31,14 +32,6 @@ def branches(models, x, actions, tick=0, variance=None, tolerance=0.08):
     valid = spread.sum(-1).sqrt().amax(dim=1) <= tolerance
     h = max(1, int(valid.int().cumprod(0).sum()))
     return Forecast(predictions, center, spread, worst, h)
-
-
-def roll(model, x, actions, tick):
-    return (
-        model.rollout(x, actions, tick=tick)
-        if hasattr(model, "frequency")
-        else model.rollout(x, actions)
-    )
 
 
 def ensemble(primary, train, select):

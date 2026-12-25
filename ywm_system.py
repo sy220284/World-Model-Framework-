@@ -3,7 +3,7 @@
 from collections import deque
 from dataclasses import replace
 from ywm_planning import Planner
-from ywm_forecast import roll
+from ywm_clock import advance, roll
 from copy import deepcopy
 import math
 import torch
@@ -38,7 +38,7 @@ class System:
                 "变.transition",
                 "transition_input",
                 "state",
-                lambda pair: self.model(*pair)[0],
+                lambda pair: advance(self.model, *pair, self.tick)[0],
             )
         )
         self.graph.register(
@@ -233,6 +233,7 @@ class System:
                     0, 0
                 ]
             self.env.step(a)
+            self.tick = t + 1
             distances.append(float((self.env.state[0, :2] - targets[t]).norm()))
             x = self.graph.execute("象.observe", self.env.render())
             invalid_frames += int(not self.perception.belief.valid.all())

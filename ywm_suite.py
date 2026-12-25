@@ -63,24 +63,37 @@ def evaluate(model, regime, seeds, planner, mode="move"):
             mode=mode,
             velocity=(0.02, -0.01) if mode == "track" else (0.0, 0.0),
         )
-        r.pop("acquisition_step")
-        r.pop("after_acquisition")
+        r["acquired"] = float(bool(r["acquisition_step"]))
         # Only score trajectories with valid observations.
         ep = next(iter(sys.replay.episodes.values()), None)
         if ep is None:
             rows.append(r)
             continue
-        from ywm_forecast import roll
+        from ywm_clock import roll
 
-        pred = roll(model, ep.states[:1], ep.actions[None], 1)[0][0]
+        pred = roll(model, ep.states[:1], ep.actions[None], ep.tick)[0][0]
         r["mse"] = float((pred - ep.states[1:]).square().mean())
         rows.append(r)
     valid = [r["mse"] for r in rows if "mse" in r]
-    return {k: summary([r[k] for r in rows])["mean"] for k in rows[0] if k != "mse"} | {
-        "mse": sum(valid) / len(valid) if valid else None,
-        "scored": len(valid),
-        "worst": max(r["final_distance"] for r in rows),
+    acquired = [r for r in rows if r["acquired"]]
+    conditional = ("acquisition_step", "after_acquisition")
+    stats = {
+        k: summary([r[k] for r in acquired])["mean"] if acquired else None
+        for k in conditional
     }
+    return (
+        stats
+        | {
+            k: summary([r[k] for r in rows])["mean"]
+            for k in rows[0]
+            if k != "mse" and k not in conditional
+        }
+        | {
+            "mse": sum(valid) / len(valid) if valid else None,
+            "scored": len(valid),
+            "worst": max(r["final_distance"] for r in rows),
+        }
+    )
 
 
 def suite(count):

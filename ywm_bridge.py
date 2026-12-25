@@ -1,0 +1,166 @@
+"""Connect validated programs to camera observations and action selection."""
+
+import torch
+from ywm_forecast import branches
+from ywm_planning import Planner
+from ywm_program import execute
+from ywm_state import result
+from ywm_vision import Scene, Tracker
+
+
+def reference(program, x, last, age, h):
+    # V2 outputs a desired displacement. V1 needs target coordinates per tick.
+    d = x.shape[-1] // 2
+    obs = dict(
+        position=last[:d].expand(h, d),
+        velocity=last[d:].expand(h, d),
+        ego=x[0, :d].expand(h, d),
+        offset=x.new_zeros(h, d),
+        age=x.new_full((h, 1), float(age)),
+        horizon=torch.arange(1, h + 1, dtype=x.dtype).reshape(h, 1),
+    )
+    return obs["ego"] + execute(program, obs)[0]
+
+
+@torch.no_grad()
+def trial(
+    rule,
+    alternatives,
+    regime,
+    seed,
+    d,
+    program=None,
+    steps=12,
+    trace=False,
+    scene=None,
+    weight=1.0,
+):
+    if d not in (2, 3) or steps < 1 or not 0 <= weight <= 1:
+        raise ValueError("invalid trial")
+    scene = scene or Scene(seed, d, regime)
+    tracker = Tracker()
+    models = [r.model() for r in (rule, *alternatives)]
+    main = models[0]
+    rng = torch.Generator().manual_seed(seed)
+    planner = Planner("cem", risk=0.25 if alternatives else 0.0)
+    distances = []
+    actions = []
+    frames = []
+    prior = None
+    last = None
+    failures = torch.zeros(2, dtype=torch.long)
+    phases = []
+    for t in range(steps):
+        frame = scene.frame(hide=t == 3)
+        x = tracker.observe(*frame, prior=prior)
+        b = tracker.belief
+        # Ignore inferred pixels for the drift check. First velocity is unobserved.
+        residual = 0.0
+        if t > 1 and b.valid.any():
+            errors = (prior[b.valid, :d] - x[b.valid, :d]).norm(dim=1)
+            residual = float(errors.max())
+            # A missed detection cannot confirm or clear an earlier innovation.
+            failures[b.valid] = (failures[b.valid] + 1) * (errors > 0.08)
+        drift = bool((failures >= 2).any())
+        if drift or b.age.max() > 8:
+            return dict(
+                status="abstain",
+                reason="drift" if drift else "lost",
+                steps=t,
+                success=False,
+            )
+        if b.valid[1]:
+            last = x[1].clone()
+        window = min(planner.horizon, steps - t)
+        forecast = branches(models, x, x.new_zeros((window, len(x), d)), t, b.variance)
+        h = forecast.effective
+        target = forecast.mean[:h, 1, :d]
+        # Close distance first, then track. Both arms share the same controller.
+        phase = "move" if (x[0, :d] - x[1, :d]).norm() > 0.45 else "track"
+        if program is not None and phase == "move":
+            target = torch.lerp(
+                target, reference(program, x, last, b.age[1], h), weight
+            )
+            if not torch.isfinite(target).all():
+                return dict(
+                    status="abstain", reason="invalid program", steps=t, success=False
+                )
+        phases.append(phase)
+        a = planner.choose(
+            lambda pair: main.rollout(*pair, tick=t)[0],
+            rng,
+            x,
+            target,
+            "track",
+            models[1:],
+            pursuit=True,
+            tick=t,
+        )
+        prior = main(x[None], a[None], tick=t)[0][0]
+        scene.step(a)
+        actions.append(a)
+        # Ground truth is used only for external scoring.
+        distances.append(float((scene.x[0, :d] - scene.x[1, :d]).norm()))
+        if trace:
+            frames.append(
+                dict(
+                    tick=t,
+                    observed=b.valid.tolist(),
+                    age=b.age.tolist(),
+                    confidence=b.confidence.tolist(),
+                    status=b.status(3.0),
+                    state=x.tolist(),
+                    horizon=h,
+                    spread=float(forecast.worst_offset.max()),
+                    innovation=residual,
+                    phase=phase,
+                    target=target[-1].tolist(),
+                    action=a[0].tolist(),
+                )
+            )
+    return dict(
+        status="executed",
+        misses=tracker.missed,
+        frames=frames,
+        energy=float(torch.stack(actions).square().sum()),
+        pursuit_ticks=phases.count("move"),
+        **result(distances, float(scene.x[0, d:].norm()), 0, "track"),
+    )
+
+
+def paired(rule, alternatives, regime, program, seeds, weight=1.0, incumbent=0.0):
+    seeds = tuple(seeds)
+    return {
+        str(d): [
+            [
+                trial(
+                    rule, alternatives, regime, s, d, program if w else None, weight=w
+                )
+                for w in (incumbent, weight)
+            ]
+            for s in seeds
+        ]
+        for d in (2, 3)
+    }
+
+
+def gate(rows):
+    # Never compensate for a failed task with improvements in another dimension.
+    if not rows or set(rows) != {"2", "3"}:
+        return False
+    for pairs in rows.values():
+        if (
+            not pairs
+            or any(len(pair) != 2 for pair in pairs)
+            or any(r["status"] != "executed" for pair in pairs for r in pair)
+        ):
+            return False
+        old, new = zip(*pairs)
+        if not any(r["success"] for r in new) or sum(r["success"] for r in new) < sum(
+            r["success"] for r in old
+        ):
+            return False
+        for k in ("mean_distance", "final_distance"):
+            if not sum(r[k] for r in new) < sum(r[k] for r in old):
+                return False
+    return True

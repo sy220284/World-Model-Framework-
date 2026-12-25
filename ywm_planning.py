@@ -35,6 +35,7 @@ class Planner:
         *,
         tick=0,
         obstacle=None,
+        pursuit=False,
     ):
         d = x.shape[-1] // 2
         if (
@@ -58,6 +59,9 @@ class Planner:
                 cost += 0.5 * dist.mean(1) + 2 * y[:, -1, 0, d:].square().sum(-1)
             elif mode == "track":
                 cost += dist.mean(1)
+                if pursuit:
+                    cost += 2 * delta.norm(dim=-1).mean(1)
+                    cost += (y[:, -1, 0, d:] - y[:, -1, 1, d:]).square().sum(-1)
             if obstacle is not None:
                 # Minimum distance to each swept segment, including the first tick.
                 points = y[:, :, 0, :2]
@@ -74,6 +78,23 @@ class Planner:
                 )
             return cost
 
+        if pursuit:
+            # Discrete stopping distance at the actuator limit, per axis.
+            pos, vel = x[0].chunk(2)
+            last = x[1, :d]
+            chase = []
+            for goal in targets:
+                drift = goal - last
+                gap = last - pos
+                desired = drift + gap.sign() * (
+                    (0.0025 + 0.2 * gap.abs()).sqrt() - 0.05
+                )
+                acc = (desired - vel).clamp(-0.1, 0.1)
+                chase.append(acc)
+                vel = vel + acc
+                pos = pos + vel
+                last = goal
+            chase = torch.stack(chase)
         mean = torch.zeros(h, d)
         scale = 0.08
         best = None
@@ -86,6 +107,8 @@ class Planner:
             u[:] = mean + scale * torch.randn(n, h, d, generator=rng)
             u[0] = 0 if best is None else best
             u[1] = (targets[-1] - x[0, :d] - x[0, d:] * h).clamp(-0.1, 0.1) / h
+            if pursuit:
+                u[2] = chase
             u.clamp_(-0.1, 0.1)
             batch = x[None].expand(n, -1, -1)
             cost = score(rollout((batch, a)), a)

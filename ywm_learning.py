@@ -5,6 +5,7 @@ import torch
 from torch import nn
 from ywm_emergence import Emergence
 from ywm_graph import Gate
+from ywm_clock import advance, roll
 
 
 @dataclass(frozen=True)
@@ -12,11 +13,14 @@ class Episode:
     key: str
     states: torch.Tensor
     actions: torch.Tensor
+    tick: int = 0
 
     def __post_init__(self):
         x, a = self.states, self.actions
         if (
-            not self.key
+            type(self.tick) is not int
+            or self.tick < 0
+            or not self.key
             or x.ndim != 3
             or x.shape[-1] != 4
             or not len(a)
@@ -32,13 +36,14 @@ class Corrected(nn.Module):
     def __init__(self, base, learner):
         super().__init__()
         self.base = base
+        self.frequency = getattr(base, "frequency", 0)
         self.register_buffer("readout", torch.tensor(learner.readout))
         self.count = len(learner.nodes)
         for i, (_, w) in enumerate(learner.nodes):
             self.register_buffer(f"w{i}", torch.tensor(w))
 
-    def forward(self, x, a):
-        state, cost = self.base(x, a)
+    def forward(self, x, a, *, tick=0):
+        state, cost = advance(self.base, x, a, tick)
         f = torch.cat((x, a), -1).double()
         for i in range(self.count):
             w = getattr(self, f"w{i}")
@@ -47,11 +52,11 @@ class Corrected(nn.Module):
         dv = (f @ self.readout).to(x.dtype)
         return state + torch.cat((dv, dv), -1), cost
 
-    def rollout(self, x, actions):
+    def rollout(self, x, actions, *, tick=0):
         states = []
         edges = 0
-        for a in actions.unbind(1):
-            x, c = self(x, a)
+        for i, a in enumerate(actions.unbind(1)):
+            x, c = self(x, a, tick=tick + i)
             states.append(x)
             edges += c
         return torch.stack(states, 1), edges
@@ -62,7 +67,7 @@ def residual_data(model, episodes):
     targets = []
     for episode in episodes:
         x, a = episode.states, episode.actions
-        pred, _ = model(x[:-1], a)
+        pred, _ = advance(model, x[:-1], a, torch.arange(len(a)) + episode.tick)
         features.append(torch.cat((x[:-1], a), -1).reshape(-1, 6))
         targets.append((x[1:, ..., 2:] - pred[..., 2:]).reshape(-1, 2))
     return tuple(torch.cat(rows).cpu().numpy() for rows in (features, targets))
@@ -71,7 +76,7 @@ def residual_data(model, episodes):
 def errors(model, episodes):
     for episode in episodes:
         x = episode.states
-        pred, _ = model.rollout(x[:1], episode.actions[None])
+        pred, _ = roll(model, x[:1], episode.actions[None], episode.tick)
         yield float((pred[0] - x[1:]).square().mean())
 
 
