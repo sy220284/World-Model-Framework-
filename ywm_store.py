@@ -4,6 +4,7 @@ import json
 import math
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from ywm_lineage import initial, Lineage
 from ywm_rules import Rule, loss, distinct
 
 
@@ -12,6 +13,7 @@ class Library:
         self.path = Path(path)
         self.data = {
             "schema": 1,
+            "growth": initial(),
             "reserved": [],
             "rules": [],
             "routes": {},
@@ -22,6 +24,7 @@ class Library:
         }
         if self.path.exists():
             data = json.loads(self.path.read_text())
+            data.setdefault("growth", initial())
             if data.keys() != self.data.keys() or data["schema"] != 1:
                 raise ValueError("unknown checkpoint schema")
             self.data = data
@@ -33,6 +36,8 @@ class Library:
                     for i in routes.values()
                 ):
                     raise ValueError("broken rule dependency")
+
+        self.lineage = Lineage(self)
 
     def save(self):
         raw = json.dumps(self.data, allow_nan=False, indent=2)
