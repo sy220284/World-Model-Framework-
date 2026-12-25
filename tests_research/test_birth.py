@@ -158,5 +158,92 @@ class FitTests(unittest.TestCase):
         self.assertEqual(result.trials, 1)
 
 
+    def test_adaptive_schedule_prefers_exact_small_expression_and_accounts_work(self):
+        rows = [{"x": a, "y": b} for a in (-3, -1, 2, 4) for b in (-2, 3)]
+        vr = [{"x": 5, "y": -4}, {"x": -6, "y": 2}]
+        target = lambda r: r["x"] + r["y"]
+        result = self.fit(rows, list(map(target, rows)), vr, list(map(target, vr)),
+                          budget=60, schedule="adaptive")
+        self.assertEqual(result.status, "admitted")
+        self.assertLessEqual(result.capability.expr.size(), 3)
+        self.assertEqual(result.trials, sum(result.operator_trials.values()))
+        self.assertEqual(result.row_evaluations, result.trials * len(rows))
+        self.assertLessEqual(result.execution_node_rows, result.node_row_cost)
+        self.assertGreater(result.cache_hits, 0)
+        self.assertEqual(result.stop_reason, "fitted")
+
+    def test_adaptive_residual_composition_recovers_two_term_law(self):
+        rows = [{"x": a, "offset": b} for a in (-3, -1, 2, 4) for b in (-2, 3)]
+        vr = [{"x": 5, "offset": -4}, {"x": -6, "offset": 2}]
+        target = lambda r: r["x"] ** 2 + r["offset"]
+        result = self.fit(rows, list(map(target, rows)), vr, list(map(target, vr)),
+                          budget=40, schedule="adaptive")
+        self.assertEqual(result.status, "admitted")
+        self.assertGreater(result.residual_probes, 0)
+        self.assertLessEqual(result.trials, 40)
+
+    def test_explicit_fixed_schedule_preserves_default_search(self):
+        rows = [{"x": i} for i in (-4, -2, 1, 3)]
+        vr = [{"x": -6}, {"x": 7}]
+        y = [r["x"] ** 2 + 1 for r in rows]
+        vy = [r["x"] ** 2 + 1 for r in vr]
+        default = self.fit(rows, y, vr, vy, budget=50)
+        fixed = self.fit(rows, y, vr, vy, budget=50, schedule="fixed")
+        self.assertEqual(default.capability.id, fixed.capability.id)
+        self.assertEqual(default.trials, fixed.trials)
+        self.assertEqual(default.train_loss, fixed.train_loss)
+        self.assertEqual(default.validation_loss, fixed.validation_loss)
+        self.assertEqual(default.generation_evidence, fixed.generation_evidence)
+        with self.assertRaises(ValueError):
+            fit(rows, y, budget=5, schedule="unknown")
+
+    def test_adaptive_budgeted_library_reuses_exact_named_interface(self):
+        old = Capability(("y", "x"),
+                         Expr.call("sin", Expr.call("mul", Expr.var("x"), Expr.var("y"))))
+        lib = {old.id: old}
+        rows = [{"x": a, "y": b} for a in (-3, -1, 2, 4) for b in (-2, 3)]
+        vr = [{"x": 5, "y": -4}, {"x": -6, "y": 2}]
+        target = lambda r: math.sin(r["x"] * r["y"])
+        good = self.fit(rows, list(map(target, rows)), vr, list(map(target, vr)),
+                        budget=60, schedule="adaptive", library=lib)
+        bad = self.fit(rows, list(map(target, rows)), vr, [0, 0],
+                       budget=60, schedule="adaptive", library=lib)
+        self.assertEqual(good.status, "admitted")
+        self.assertIn(old.id, str(good.capability.expr.to_json()))
+        self.assertEqual(good.capability.id, bad.capability.id)
+        self.assertEqual(good.trials, bad.trials)
+        self.assertEqual(good.generation_evidence, bad.generation_evidence)
+
+    def test_training_column_cache_preserves_call_binding_and_nonfinite_rejection(self):
+        from ywm_research.birth import _TrainingColumns
+        capability = Capability(("x", "y"), Expr.call("sub", Expr.var("x"), Expr.var("y")))
+        lib = {capability.id: capability}
+        rows = ({"a": 3.0, "b": 0.0}, {"a": 2.0, "b": -1.0})
+        a, b = Expr.var("a"), Expr.var("b")
+        left = Expr.ref(capability.id, a, b)
+        right = Expr.ref(capability.id, b, a)
+        tree = Expr.call("add", left, Expr.call("mul", right, left))
+        cache = _TrainingColumns(rows, lib)
+        self.assertEqual(cache.predict(tree), tuple(tree.evaluate(row, lib) for row in rows))
+        self.assertGreater(cache.hits, 0)
+        with self.assertRaises(ValueError):
+            cache.predict(Expr.call("div", a, b))
+        self.assertEqual(cache.predict(tree), tuple(tree.evaluate(row, lib) for row in rows))
+
+    def test_adaptive_prior_allowance_is_bounded_when_pattern_mismatches(self):
+        from ywm_research.structure import GeneratorPolicy, GenerationEvidence
+        policy = GeneratorPolicy.fixed().adapted([
+            GenerationEvidence("cos", 10, 10, ("cos", "cos", "sin"), 20)
+        ])
+        rows = [{"x": i} for i in range(-5, 6)]
+        vr = [{"x": -8}, {"x": 7}]
+        result = self.fit(rows, [math.tanh(r["x"]) for r in rows], vr,
+                          [math.tanh(r["x"]) for r in vr], budget=60,
+                          schedule="adaptive", policy=policy)
+        self.assertEqual(result.status, "admitted")
+        self.assertLessEqual(result.prior_trials, max(1, 60 // 8))
+
+
+
 if __name__ == "__main__":
     unittest.main()

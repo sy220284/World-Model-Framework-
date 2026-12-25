@@ -260,7 +260,7 @@ def _load_world(path):
     raise ValueError("observations must be structured CSV or JSONL")
 
 
-def learn(*, store, train_path, validation_path, features, target, source, context, budget=100):
+def learn(*, store, train_path, validation_path, features, target, source, context, budget=100, schedule='fixed'):
     """Learn from explicitly sourced, episode-disjoint table observations.
 
     The candidate is generated only from training labels; validation comes
@@ -268,6 +268,8 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
     A receipt retries that precise experiment, never resets its exposure.
     """
     from .memory import canonical_hash
+    if schedule not in ("fixed", "adaptive"):
+        raise ValueError("unknown search schedule")
     train, validation = _load_world(train_path), _load_world(validation_path)
     contract = NumericContract.from_world(train, features, target)
     signature = {"numeric_contract": contract.to_record()}
@@ -280,7 +282,8 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
     if {canonical_hash(row) for row in rows} & {canonical_hash(row) for row in val_rows}:
         raise ValueError("training and validation input content overlap; supply disjoint independent records")
     request = canonical_hash({"source": source, "context": context, "signature": signature,
-                              "train": train.digest(), "validation": validation.digest(), "budget": budget})
+                              "train": train.digest(), "validation": validation.digest(), "budget": budget,
+                              **({"schedule": schedule} if schedule != "fixed" else {})})
     def register(memory, split, world):
         samples = [{"source": source, "episode": record.episode, "sample_id": record.id,
                     "payload": record.to_record()} for record in world.observations]
@@ -297,7 +300,7 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
         register(memory, "train", train)
         evidence = register(memory, "validation", validation)
         # No use of validation labels during selection.
-        candidate = fit(rows, targets, budget=budget)
+        candidate = fit(rows, targets, budget=budget, schedule=schedule)
         if candidate.capability is None:
             raise ValueError("no executable training candidate")
         model = candidate.capability
@@ -313,7 +316,7 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
         return {"published": current["status"] == "active" and current.get("validation_passed", True),
                 "release_id": current["id"], "status": current["status"], "validation_mse": val_loss,
                 "train_mse": candidate.train_loss, "trials": candidate.trials,
-                "revalidated": current.get("revalidated", False), "replayed": False}
+                "revalidated": current.get("revalidated", False), "replayed": False, "schedule": schedule}
 
 
 def predict(*, store, release_id, observations_path):
@@ -337,3 +340,24 @@ def predict(*, store, release_id, observations_path):
             row = contract.observed_features(observation)
             predictions[observation.id] = cap.evaluate(tuple(row[p] for p in cap.params), library)
         return {"release_id": release_id, "predictions": predictions}
+
+
+def diagnose_feedback(path, *, abs_tol):
+    """Review paired training feedback without updating a prediction model."""
+    from .gaps import GapDetector
+    detector = GapDetector(abs_tol=abs_tol)
+    decisions = []
+    fields = {"event_id", "context", "episode", "features", "prediction", "outcome", "role", "model_id"}
+    with Path(path).open(encoding="utf-8") as lines:
+        for line in lines:
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            if not isinstance(record, dict) or set(record) != fields:
+                raise ValueError("feedback requires explicit event, context, episode, role, features, prediction and outcome")
+            detector.predict(record["event_id"],record["context"],record["features"],record["prediction"],
+                             role=record["role"],episode=record["episode"],model_id=record["model_id"])
+            decision = detector.observe(record["event_id"], record["outcome"])
+            decisions.append(decision)
+    return {"status": detector.status(), "decisions": decisions,
+            "note":"Residual patterns are diagnostic hypotheses, not proof of mechanism."}

@@ -45,6 +45,19 @@ python -m ywm_research predict --store "$lab/lab.sqlite" \
 
 JSONL 每行由 `id, episode, domain, entity, time, attributes, relations(可选)` 组成。每个属性显式声明类型和值、数量单位；例如 `"opening":{"kind":"number","unit":"items","value":8}`。CSV 用元数据同名列及 `attr:opening:number:items` 等属性列。训练与验证的来源和事件身份必须真实且互斥；预测记录不需要目标标签。发布 ID 代表验证过的具体版本，内容 ID 则代表可执行结构本身。预测不会回写训练资料。
 
+混合后端路由仅使用训练和独立选择数据。按任务定义误差与成本约束，冻结所选模型，再用未标注的独立观测预测；输出原有文件不会静默覆盖。默认固定搜索、同时训练两候选；可以显式试用分阶段选择和自适应搜索（探索性功能）：
+
+```bash
+python -m ywm_research route --train train.jsonl --selection selection.jsonl \
+  --features opening received --target closing --max-mse 0.0001 \
+  --max-abs-error 0.02 --max-inference-seconds-per-row 0.001 \
+  --strategy staged --symbolic-schedule adaptive --output "$lab/route.json"
+python -m ywm_research route-predict --model "$lab/route.json" --observations query.jsonl
+python -m ywm_research diagnose --feedback feedback.jsonl --abs-tol 0.5
+```
+
+**反馈诊断：** 反馈JSONL逐行包含 `event_id, context, episode, features, prediction, outcome, role, model_id`；仅训练/学习反馈可进入能力缺口判别。它识别残差模式和证据不足，不将统计关联当作因果规律。路由及调度的独立效益验证规则见 [第二轮研究路线](docs/adaptive-research-roadmap.md)。
+
 研发验收条件、实验隔离及资源口径见 [独立研究验收协议](docs/research-acceptance.md)。示范运行只说明最小链路能运行；实验报告另行区分研究能力、测试结果与尚未证实的效益。
 
 ## 快速开始

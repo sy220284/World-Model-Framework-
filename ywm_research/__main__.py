@@ -25,10 +25,30 @@ def main():
         learn.add_argument("--"+arg, required=True)
     learn.add_argument("--features", required=True, nargs="+")
     learn.add_argument("--budget", type=int, default=100)
+    learn.add_argument("--schedule", choices=("fixed", "adaptive"), default="fixed")
     predict = sub.add_parser("predict", help="Predict without training from an active release")
     predict.add_argument("--store", required=True, type=Path)
     predict.add_argument("--release", required=True)
     predict.add_argument("--observations", required=True, type=Path)
+    route = sub.add_parser("route", help="Train and select a mixed prediction backend on disjoint data")
+    route.add_argument("--train", required=True, type=Path)
+    route.add_argument("--selection", required=True, type=Path)
+    route.add_argument("--features", required=True, nargs="+")
+    route.add_argument("--target", required=True)
+    route.add_argument("--budget", type=int, default=100)
+    route.add_argument("--max-mse", type=float, required=True)
+    route.add_argument("--max-abs-error", type=float, required=True)
+    route.add_argument("--expected-predictions", type=int, default=100)
+    route.add_argument("--max-inference-seconds-per-row", type=float)
+    route.add_argument("--strategy", choices=("eager","staged"), default="eager")
+    route.add_argument("--symbolic-schedule", choices=("fixed","adaptive"), default="fixed")
+    route.add_argument("--output", required=True, type=Path)
+    route_predict = sub.add_parser("route-predict", help="Use a frozen routing model without retraining")
+    route_predict.add_argument("--model", required=True, type=Path)
+    route_predict.add_argument("--observations", required=True, type=Path)
+    diagnose = sub.add_parser("diagnose", help="Classify paired learning-feedback residuals")
+    diagnose.add_argument("--feedback", required=True, type=Path)
+    diagnose.add_argument("--abs-tol", required=True, type=float)
     exp = sub.add_parser("experiment", help="Run the paired independent research experiment")
     exp.add_argument("--seed", type=int, default=17)
     exp.add_argument("--generations", type=int, default=5)
@@ -47,11 +67,34 @@ def main():
         from .runtime import learn
         result = learn(store=args.store, train_path=args.train, validation_path=args.validation,
                        features=args.features, target=args.target, source=args.source,
-                       context=args.context, budget=args.budget)
+                       context=args.context, budget=args.budget, schedule=args.schedule)
     elif args.command == "predict":
         from .runtime import predict
         result = predict(store=args.store, release_id=args.release,
                          observations_path=args.observations)
+    elif args.command == "route":
+        if args.output.exists():
+            raise FileExistsError("route output already exists; choose a new path")
+        from .routing import fit_route, RoutingCriteria
+        from .runtime import _load_world
+        decision = fit_route(_load_world(args.train), _load_world(args.selection),
+                             args.features, args.target, symbolic_budget=args.budget,
+                             criteria=RoutingCriteria(args.max_mse,args.max_abs_error,
+                                                      expected_predictions=args.expected_predictions,
+                                                      max_inference_seconds_per_row=args.max_inference_seconds_per_row),
+                             strategy=args.strategy, symbolic_schedule=args.symbolic_schedule)
+        result = decision.to_record()
+        with args.output.open("x", encoding="utf-8") as output:
+            json.dump(result, output, ensure_ascii=False, allow_nan=False, indent=2)
+            output.write("\n")
+    elif args.command == "route-predict":
+        from .routing import Route
+        from .runtime import _load_world
+        decision = Route.from_record(json.loads(args.model.read_text(encoding="utf-8")))
+        result = {"predictions": decision.predict_world(_load_world(args.observations))}
+    elif args.command == "diagnose":
+        from .runtime import diagnose_feedback
+        result = diagnose_feedback(args.feedback, abs_tol=args.abs_tol)
     else:
         from .experiment import run_default
         result = run_default(seed=args.seed, generations=args.generations, budget=args.budget,
