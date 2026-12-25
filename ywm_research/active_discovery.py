@@ -234,6 +234,25 @@ def _input_fingerprint(contract,row,times,anchor):
                                      for name in contract.features]])
 
 
+def _merge_observed_fact(facts,aliases,owner,time,name,unit,value,alias_group=None,*,kind="number"):
+    """Require equal known facts sharing a logical identity and declared alias.
+
+    Shared observations may appear in multiple contracts in the same role;
+    an unknown does not assert a value. Identity includes episode/entity in
+    owner, actual observation time, and the field or declared quantity alias.
+    """
+    if kind=="unknown":
+        return
+    datum=(kind,unit,value)
+    key=(*owner,time,name)
+    if facts.setdefault(key,datum)!=datum:
+        raise ValueError('inconsistent observed field for one episode/entity/time')
+    if alias_group is not None:
+        key=(*owner,time,alias_group)
+        if aliases.setdefault(key,datum)!=datum:
+            raise ValueError('inconsistent declared alias observations')
+
+
 def _pool_manifest(fields,contracts,offers):
     by_key={(c.target,c.horizon):c for c in contracts}
     by_field={f.name:f for f in fields}
@@ -258,14 +277,8 @@ def _pool_manifest(fields,contracts,offers):
             raise ValueError('duplicate actual measurement cell across offers')
         independent.add(measure_key);ids.add(offer.id);episodes.add(offer.episode)
         for name,time,value in offer.features:
-            fact=(*owner,time,name)
-            if facts.setdefault(fact,value)!=value:
-                raise ValueError('inconsistent observed field for one episode/entity/time')
             field=by_field[name]
-            if field.alias_group is not None:
-                key=(*owner,time,field.alias_group,field.unit)
-                if aliases.setdefault(key,value)!=value:
-                    raise ValueError('inconsistent declared alias observations')
+            _merge_observed_fact(facts,aliases,owner,time,name,field.unit,value,field.alias_group)
         inputs[contract.id].add(_input_fingerprint(contract,offer.row,{n:t for n,t,_ in offer.features},offer.anchor_time))
     if any(latest_visible[key]>anchor for key,anchor in anchors.items()):
         raise ValueError('public offers expose future observations relative to another causal anchor')

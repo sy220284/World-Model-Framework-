@@ -595,6 +595,64 @@ class Memory:
         content = self._content(context, signature, program, dependencies)
         return self._mutate("stage", receipt, content, lambda: self._stage(content))
 
+    def _discovery_prior_requests(self):
+        """Read immutable prior bridge admissions from this same ledger."""
+        for row in self._db.execute("""SELECT receipt,request_hash,result FROM events
+                                      WHERE kind='stage_task_publish'"""):
+            event=json.loads(row["result"])
+            request=event["request"]
+            if "prior_exposures" not in request:
+                if "discovery" in request["proof"]:
+                    raise ValueError("discovery admission missing original exposure roles")
+                continue
+            if (row["receipt"]!="stage-task:"+canonical_hash(request)
+                    or row["request_hash"]!=canonical_hash({"kind":"stage_task_publish","request":request})):
+                raise ValueError("invalid discovery exposure history")
+            yield request
+
+    def _discovery_prior_exposures(self):
+        for request in self._discovery_prior_requests():
+            for role,refs in request["prior_exposures"].items():
+                for ref in refs:
+                    yield role,ref
+
+    def _check_new_discovery_session(self,request):
+        """A bridge must start with genuinely unexposed raw evidence.
+
+        Check both directions across the logical stage label projection and
+        original raw identities. A fully purchased pool can have no extra
+        prior.train references; a different meaning or renamed episode cannot
+        manufacture a fresh discovery. Exact retries bypass this write check.
+        """
+        source=request["proof"]["source"]
+        frozen=request["proof"]["discovery"]["frozen_digest"]
+        proposed=({r["episode"] for role in ("train","validation") for r in request[role]}
+                    | {r["episode"] for refs in request["prior_exposures"].values() for r in refs})
+        raw_ids=({label[key] for role in ("train","validation")
+                  for label in request["proof"][role]["labels"] for key in ("query_id","outcome_id")}
+                 | {r["sample_id"] for refs in request["prior_exposures"].values() for r in refs})
+        known_episodes={r[0] for r in self._db.execute("SELECT episode FROM sample_groups WHERE source=?",(source,))}
+        known_ids={r[0] for r in self._db.execute("SELECT sample_id FROM samples WHERE source=?",(source,))}
+        if proposed&known_episodes or raw_ids&known_ids:
+            raise ValueError("discovery original raw identity or episode already exposed in ledger")
+        for row in self._db.execute("""SELECT receipt,request_hash,result FROM events
+                                      WHERE kind='stage_task_publish'"""):
+            previous=json.loads(row["result"])["request"]
+            proof=previous["proof"]
+            if proof["source"]!=source:
+                continue
+            if (row["receipt"]!="stage-task:"+canonical_hash(previous)
+                    or row["request_hash"]!=canonical_hash({"kind":"stage_task_publish","request":previous})):
+                raise ValueError("invalid historical stage evidence")
+            if proof.get("discovery",{}).get("frozen_digest")==frozen:
+                raise ValueError("discovery frozen session already used by an admission")
+            # Pre-upgrade task IDs are already included in known_ids; never
+            # invent missing historical outcome identities.
+            prior_raw={label[key] for role in ("train","validation")
+                       for label in proof[role].get("labels",[]) for key in ("query_id","outcome_id")}
+            if raw_ids&prior_raw:
+                raise ValueError("discovery raw identity already used in earlier logical stage evidence")
+
     def _claim_validation(self, capability_id, evidence):
         record = self.get(capability_id)
         if not isinstance(evidence, dict) or type(evidence.get("passed")) is not bool:
@@ -603,9 +661,13 @@ class Memory:
         if not isinstance(refs, list) or not refs:
             raise ValueError("nonempty independent validation references are required")
         seen = set()
+        prior={(r["source"],r["episode"]) for role,r in self._discovery_prior_exposures()
+               if role=="validation"}
         for item in refs:
             ref = _sample_ref(item)
             key = (ref["source"], ref["sample_id"])
+            if (ref["source"],ref["episode"]) in prior:
+                raise ValueError("discovery validation episode already consumed by its independent evaluation")
             row = self._db.execute("SELECT episode,split FROM samples WHERE source=? AND sample_id=?",
                                    key).fetchone()
             if row is None or row["split"] != "validation" or row["episode"] != ref["episode"]:
@@ -726,6 +788,11 @@ class Memory:
         proposed={r["episode"] for role in ("train","validation") for r in request[role]}
         validation={r["episode"] for r in request["validation"]}
         producers=set(request["require_active"])
+        raw_ids={label[key] for role in ("train","validation")
+                 for label in request["proof"][role]["labels"] for key in ("query_id","outcome_id")}
+        if any(ref["source"]==source and (ref["episode"] in proposed or ref["sample_id"] in raw_ids)
+               for _,ref in self._discovery_prior_exposures()):
+            raise ValueError("fresh stage evidence overlaps an earlier discovery exposure raw identity or episode")
         for row in self._db.execute("""SELECT receipt,request_hash,result FROM events
                                       WHERE kind='stage_task_publish'"""):
             event=json.loads(row["result"])
@@ -771,7 +838,8 @@ class Memory:
         return event
 
     def _publish_stage_task(self, context, signature, program, train_samples,
-                            validation_samples, proof, passed, losses, require_active=()):
+                            validation_samples, proof, passed, losses, require_active=(), *,
+                            prior_exposures=None):
         """Internal stage-task admission. Projection replay is performed before
         this boundary; one transaction registers both splits and publishes.
         The versioned proof retains hashes and exact release IDs, not worlds.
@@ -798,16 +866,38 @@ class Memory:
                         any(payload.get(k)!=label[k] for k in ("query_id","outcome_id","query_hash","outcome_hash"))
                         or payload.get("outcome_time")!=label["identity"]["target_time"]):
                     raise ValueError("stage logical label proof differs from source projection")
+        if prior_exposures is None and "discovery" in request["proof"]:
+            raise ValueError("discovery admission requires its actual original exposure roles")
+        if prior_exposures is not None:
+            if not isinstance(prior_exposures,dict) or set(prior_exposures)!=set(SPLITS):
+                raise ValueError("explicit prior discovery exposure roles required")
+            request["prior_exposures"]={role:self._sample_request(prior_exposures[role],role)
+                                        if prior_exposures[role] else [] for role in SPLITS}
+            self._verify_discovery_admission(request)
+            fresh={r["episode"] for r in validation}
+            fresh_raw={label[key] for label in request["proof"]["validation"]["labels"]
+                       for key in ("query_id","outcome_id")}
+            if any(r["episode"] in fresh or r["sample_id"] in fresh_raw
+                   for refs in request["prior_exposures"].values() for r in refs):
+                raise ValueError("fresh stage admission evidence overlaps original discovery exposure")
         receipt="stage-task:"+canonical_hash(request)
         # Exact historical retry remains idempotent without rewriting receipts.
-        legacy=self._legacy_stage_task_retry(request,train_samples,validation_samples)
+        legacy=self._legacy_stage_task_retry(request,train_samples,validation_samples) if prior_exposures is None else None
         if legacy is not None:
             return legacy
 
         def write():
             # All sample intake and publishing roll back together if a required
             # previously replayed producer was replaced or a role is invalid.
+            if prior_exposures is not None:
+                self._check_new_discovery_session(request)
             self._check_stage_task_exposure(request)
+            if prior_exposures is not None:
+                if self._active_row(context,canonical_hash(signature)) is not None:
+                    raise ValueError("discovery admission cannot replace an existing active task release")
+                for role,refs in request["prior_exposures"].items():
+                    if refs:
+                        self._insert_samples(refs,role)
             existing=self._db.execute("SELECT * FROM capabilities WHERE id=?",
                                       (canonical_hash(content),)).fetchone()
             if existing is not None and existing["status"]=="active":
@@ -821,6 +911,46 @@ class Memory:
             return {"release":release,"request":request}
 
         return self._mutate("stage_task_publish",receipt,request,write)
+
+    def _verify_discovery_admission(self,request):
+        """Bind the extra original exposure reservations to one task event."""
+        prior=request["prior_exposures"]
+        proof=request["proof"]
+        discovery=proof.get("discovery")
+        if (not isinstance(prior,dict) or set(prior)!=set(SPLITS)
+                or not isinstance(discovery,dict)
+                or discovery.get("prior_roles_digest")!=canonical_hash(prior)
+                or discovery.get("program_hash")!=canonical_hash(request["content"]["program"])
+                or any(not isinstance(refs,list) or any(r["source"]!=proof["source"] for r in refs)
+                       for refs in prior.values())):
+            raise ValueError("discovery admission proof does not bind the actual program and exposure roles")
+        confirmation=discovery.get("original_confirmation")
+        limits=discovery.get("limits")
+        errors=discovery.get("max_absolute_errors")
+        if (not isinstance(confirmation,dict) or confirmation.get("contract_id")!=discovery.get("contract_id")
+                or type(confirmation.get("effective_discovery")) is not bool
+                or (confirmation["effective_discovery"] and confirmation.get("admission")!="admitted")
+                or not isinstance(limits,dict) or set(limits)!={"max_mse","max_abs_error"}
+                or not isinstance(errors,dict) or set(errors)!={"train","validation"}):
+            raise ValueError("invalid discovery confirmation or task tolerance proof")
+        def finite_nonnegative(value):
+            return type(value) in (int,float) and math.isfinite(value) and value>=0
+        if (not finite_nonnegative(limits["max_mse"]) or limits["max_mse"]>1e-8
+                or not finite_nonnegative(limits["max_abs_error"])):
+            raise ValueError("discovery cannot relax the existing stage accuracy gate")
+        scores=request["losses"]
+        meets=(all(finite_nonnegative(v) and v<=limits["max_mse"] for v in scores.values())
+               and all(finite_nonnegative(v) and v<=limits["max_abs_error"] for v in errors.values()))
+        if request["passed"]!=(confirmation["effective_discovery"] and meets):
+            raise ValueError("discovery confirmation and fresh stage validation do not support this admission")
+        if (discovery.get("evaluation_exposures")!={role:len(prior[role]) for role in ("validation","blind")}
+                or type(discovery.get("paid_learning_receipts")) is not int
+                or type(discovery.get("unqueried_public_offers")) is not int
+                or discovery["paid_learning_receipts"]<len(request["train"])
+                or discovery["unqueried_public_offers"]<0
+                or discovery["paid_learning_receipts"]+discovery["unqueried_public_offers"]!=
+                       len(request["train"])+len(prior["train"])):
+            raise ValueError("discovery evidence counts differ from original exposure manifest")
 
     def verify_stage_task_release(self, release_id, evidence):
         """Verify the versioned task's actual admission event and data roles.
@@ -838,13 +968,25 @@ class Memory:
             raise ValueError("task release lacks a real stage-task admission event")
         event=json.loads(row["result"])
         req=event.get("request") if isinstance(event,dict) else None
-        if (not isinstance(req,dict) or set(req)!={"content","train","validation","proof","passed","losses","require_active"}
+        if (not isinstance(req,dict) or set(req) not in (
+                {"content","train","validation","proof","passed","losses","require_active"},
+                {"content","train","validation","proof","passed","losses","require_active","prior_exposures"})
                 or not isinstance(event.get("release"),dict)
                 or canonical_hash({"kind":"stage_task_publish","request":req})!=row["request_hash"]
                 or receipt!="stage-task:"+canonical_hash(req)
                 or canonical_hash(req["content"])!=release_id or event["release"]["id"]!=release_id
                 or req["passed"] is not True):
             raise ValueError("task admission event identity or result mismatch")
+        if "discovery" in req["proof"] and "prior_exposures" not in req:
+            raise ValueError("discovery admission lacks retained original exposures")
+        if "prior_exposures" in req:
+            self._verify_discovery_admission(req)
+            for role,refs in req["prior_exposures"].items():
+                for ref in refs:
+                    stored=self._db.execute("""SELECT episode,split,payload_hash FROM samples
+                        WHERE source=? AND sample_id=?""",(ref["source"],ref["sample_id"])).fetchone()
+                    if stored is None or tuple(stored)!=(ref["episode"],role,ref["payload_hash"]):
+                        raise ValueError("discovery prior exposure role or payload hash mismatch")
         # Ensure exact validation claim owners and actual recorded split hashes.
         proof=req["proof"]
         if not isinstance(proof,dict) or not isinstance(proof.get("source"),str):
