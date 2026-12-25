@@ -1,0 +1,4060 @@
+{
+  "paired": {
+    "B-A": {
+      "mean": 0.46796875,
+      "interval": [
+        0.43359375,
+        0.53046875
+      ]
+    },
+    "C-A": {
+      "mean": -0.10078125,
+      "interval": [
+        -0.17734375,
+        -0.02421875
+      ]
+    },
+    "D-B": {
+      "mean": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ]
+    },
+    "same_bank-B": {
+      "mean": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ]
+    },
+    "B-ablate": {
+      "mean": 0.37109375,
+      "interval": [
+        0.22578125,
+        0.51640625
+      ]
+    },
+    "B-uniform": {
+      "mean": 0.0,
+      "interval": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "start": 1000,
+  "repeats": 5,
+  "limit": 1200,
+  "tolerance": 1e-08,
+  "policy": {
+    "add": 2.0,
+    "sub": 0.444,
+    "neg": 1.861,
+    "scale": 0.0,
+    "divide": 0.0
+  },
+  "updates": [
+    {
+      "event": "generator",
+      "start": 1000,
+      "history": [
+        {
+          "loss": 1.2358050476484764e-33,
+          "cost": 223,
+          "evaluated": 52,
+          "duplicates": 7,
+          "wins": {
+            "sub": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 17,
+            "sub": 11,
+            "neg": 4,
+            "scale": 8,
+            "divide": 8
+          },
+          "passed": true
+        },
+        {
+          "loss": 1.2618853489787201e-33,
+          "cost": 349,
+          "evaluated": 74,
+          "duplicates": 14,
+          "wins": {
+            "add": 2,
+            "sub": 1
+          },
+          "attempts": {
+            "add": 20,
+            "sub": 20,
+            "neg": 6,
+            "scale": 12,
+            "divide": 12
+          },
+          "passed": true
+        },
+        {
+          "loss": 0.0,
+          "cost": 329,
+          "evaluated": 74,
+          "duplicates": 10,
+          "wins": {
+            "add": 1
+          },
+          "attempts": {
+            "add": 23,
+            "sub": 22,
+            "neg": 5,
+            "scale": 10,
+            "divide": 10
+          },
+          "passed": true
+        },
+        {
+          "loss": 1.2518544638517033e-33,
+          "cost": 450,
+          "evaluated": 85,
+          "duplicates": 21,
+          "wins": {
+            "sub": 1,
+            "add": 1
+          },
+          "attempts": {
+            "add": 20,
+            "sub": 23,
+            "neg": 6,
+            "scale": 16,
+            "divide": 16
+          },
+          "passed": true
+        },
+        {
+          "loss": 3.3382785702712086e-33,
+          "cost": 352,
+          "evaluated": 70,
+          "duplicates": 21,
+          "wins": {
+            "neg": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 18,
+            "sub": 18,
+            "neg": 6,
+            "scale": 12,
+            "divide": 12
+          },
+          "passed": true
+        },
+        {
+          "loss": 1.6370404527291505e-33,
+          "cost": 350,
+          "evaluated": 69,
+          "duplicates": 22,
+          "wins": {
+            "neg": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 18,
+            "sub": 17,
+            "neg": 6,
+            "scale": 12,
+            "divide": 12
+          },
+          "passed": true
+        }
+      ],
+      "prior_searches": 0,
+      "proposal": {
+        "add": 2.0,
+        "sub": 0.6261,
+        "neg": 1.2973,
+        "scale": 0.0,
+        "divide": 0.0
+      },
+      "old": {},
+      "checks": [
+        {
+          "family": "drift",
+          "seed": 1030,
+          "old": 426,
+          "new": 500,
+          "before": true,
+          "after": false
+        },
+        {
+          "family": "drift",
+          "seed": 1032,
+          "old": 247,
+          "new": 194,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "drift",
+          "seed": 1034,
+          "old": 424,
+          "new": 500,
+          "before": true,
+          "after": false
+        },
+        {
+          "family": "shift",
+          "seed": 1040,
+          "old": 189,
+          "new": 113,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "shift",
+          "seed": 1042,
+          "old": 329,
+          "new": 131,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "shift",
+          "seed": 1044,
+          "old": 173,
+          "new": 131,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "rendezvous",
+          "seed": 1050,
+          "old": 500,
+          "new": 500,
+          "before": false,
+          "after": false
+        },
+        {
+          "family": "rendezvous",
+          "seed": 1052,
+          "old": 258,
+          "new": 221,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "rendezvous",
+          "seed": 1054,
+          "old": 365,
+          "new": 221,
+          "before": true,
+          "after": true
+        }
+      ],
+      "accepted": false,
+      "train_cost": 2053,
+      "validation_cost": 5422
+    },
+    {
+      "event": "generator",
+      "start": 1100,
+      "history": [
+        {
+          "loss": 3.0814879110195774e-33,
+          "cost": 223,
+          "evaluated": 52,
+          "duplicates": 7,
+          "wins": {
+            "sub": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 17,
+            "sub": 11,
+            "neg": 4,
+            "scale": 8,
+            "divide": 8
+          },
+          "passed": true
+        },
+        {
+          "loss": 0.0,
+          "cost": 188,
+          "evaluated": 49,
+          "duplicates": 7,
+          "wins": {
+            "add": 1
+          },
+          "attempts": {
+            "add": 16,
+            "sub": 13,
+            "neg": 4,
+            "scale": 6,
+            "divide": 6
+          },
+          "passed": true
+        },
+        {
+          "loss": 1.6871948783642346e-33,
+          "cost": 231,
+          "evaluated": 53,
+          "duplicates": 8,
+          "wins": {
+            "sub": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 18,
+            "sub": 11,
+            "neg": 4,
+            "scale": 8,
+            "divide": 8
+          },
+          "passed": true
+        },
+        {
+          "loss": 1.7413616580501256e-33,
+          "cost": 352,
+          "evaluated": 70,
+          "duplicates": 21,
+          "wins": {
+            "neg": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 18,
+            "sub": 18,
+            "neg": 6,
+            "scale": 12,
+            "divide": 12
+          },
+          "passed": true
+        },
+        {
+          "loss": 8.907425992790966e-34,
+          "cost": 359,
+          "evaluated": 74,
+          "duplicates": 16,
+          "wins": {
+            "neg": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 21,
+            "sub": 19,
+            "neg": 6,
+            "scale": 12,
+            "divide": 12
+          },
+          "passed": true
+        },
+        {
+          "loss": 7.382731453484404e-34,
+          "cost": 365,
+          "evaluated": 75,
+          "duplicates": 16,
+          "wins": {
+            "neg": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 22,
+            "sub": 19,
+            "neg": 6,
+            "scale": 12,
+            "divide": 12
+          },
+          "passed": true
+        }
+      ],
+      "prior_searches": 0,
+      "proposal": {
+        "add": 2.0,
+        "sub": 0.444,
+        "neg": 1.861,
+        "scale": 0.0,
+        "divide": 0.0
+      },
+      "old": {},
+      "checks": [
+        {
+          "family": "drift",
+          "seed": 1130,
+          "old": 349,
+          "new": 270,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "drift",
+          "seed": 1132,
+          "old": 247,
+          "new": 194,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "drift",
+          "seed": 1134,
+          "old": 349,
+          "new": 194,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "shift",
+          "seed": 1140,
+          "old": 188,
+          "new": 210,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "shift",
+          "seed": 1142,
+          "old": 173,
+          "new": 131,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "shift",
+          "seed": 1144,
+          "old": 223,
+          "new": 131,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "rendezvous",
+          "seed": 1150,
+          "old": 241,
+          "new": 221,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "rendezvous",
+          "seed": 1152,
+          "old": 352,
+          "new": 251,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "rendezvous",
+          "seed": 1154,
+          "old": 352,
+          "new": 251,
+          "before": true,
+          "after": true
+        }
+      ],
+      "accepted": true,
+      "train_cost": 1718,
+      "validation_cost": 4327
+    },
+    {
+      "event": "generator",
+      "start": 1200,
+      "history": [
+        {
+          "loss": 1.131483842327501e-33,
+          "cost": 131,
+          "evaluated": 32,
+          "duplicates": 5,
+          "wins": {
+            "sub": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 16,
+            "neg": 4,
+            "sub": 4,
+            "scale": 2,
+            "divide": 2
+          },
+          "passed": true
+        },
+        {
+          "loss": 2.489665688525583e-33,
+          "cost": 210,
+          "evaluated": 46,
+          "duplicates": 7,
+          "wins": {
+            "add": 2,
+            "sub": 1
+          },
+          "attempts": {
+            "add": 18,
+            "neg": 5,
+            "sub": 7,
+            "scale": 6,
+            "divide": 6
+          },
+          "passed": true
+        },
+        {
+          "loss": 1.3601880232234853e-33,
+          "cost": 131,
+          "evaluated": 33,
+          "duplicates": 4,
+          "wins": {
+            "sub": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 17,
+            "neg": 4,
+            "sub": 4,
+            "scale": 2,
+            "divide": 2
+          },
+          "passed": true
+        },
+        {
+          "loss": 1.5728427879162425e-33,
+          "cost": 221,
+          "evaluated": 48,
+          "duplicates": 10,
+          "wins": {
+            "neg": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 19,
+            "neg": 5,
+            "sub": 8,
+            "scale": 6,
+            "divide": 6
+          },
+          "passed": true
+        },
+        {
+          "loss": 1.893831111980782e-33,
+          "cost": 221,
+          "evaluated": 48,
+          "duplicates": 10,
+          "wins": {
+            "neg": 1,
+            "add": 2
+          },
+          "attempts": {
+            "add": 19,
+            "neg": 5,
+            "sub": 8,
+            "scale": 6,
+            "divide": 6
+          },
+          "passed": true
+        },
+        {
+          "loss": 0.0030291023886714007,
+          "cost": 499,
+          "evaluated": 79,
+          "duplicates": 25,
+          "wins": {
+            "neg": 1,
+            "add": 3
+          },
+          "attempts": {
+            "add": 30,
+            "neg": 7,
+            "sub": 13,
+            "scale": 13,
+            "divide": 12
+          },
+          "passed": false
+        }
+      ],
+      "prior_searches": 0,
+      "proposal": {
+        "add": 2.0,
+        "sub": 1.5375,
+        "neg": 1.4471,
+        "scale": 0.0,
+        "divide": 0.0
+      },
+      "old": {
+        "add": 2.0,
+        "sub": 0.444,
+        "neg": 1.861,
+        "scale": 0.0,
+        "divide": 0.0
+      },
+      "checks": [
+        {
+          "family": "drift",
+          "seed": 1230,
+          "old": 194,
+          "new": 214,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "drift",
+          "seed": 1232,
+          "old": 194,
+          "new": 214,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "drift",
+          "seed": 1234,
+          "old": 443,
+          "new": 499,
+          "before": true,
+          "after": false
+        },
+        {
+          "family": "shift",
+          "seed": 1240,
+          "old": 210,
+          "new": 129,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "shift",
+          "seed": 1242,
+          "old": 189,
+          "new": 305,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "shift",
+          "seed": 1244,
+          "old": 210,
+          "new": 129,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "rendezvous",
+          "seed": 1250,
+          "old": 221,
+          "new": 246,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "rendezvous",
+          "seed": 1252,
+          "old": 221,
+          "new": 250,
+          "before": true,
+          "after": true
+        },
+        {
+          "family": "rendezvous",
+          "seed": 1254,
+          "old": 221,
+          "new": 337,
+          "before": true,
+          "after": true
+        }
+      ],
+      "accepted": false,
+      "train_cost": 1413,
+      "validation_cost": 4426
+    }
+  ],
+  "overhead": 19359,
+  "summary": {
+    "A": {
+      "cumulative": [
+        5,
+        8,
+        9,
+        9
+      ],
+      "deployed_success": 0.45,
+      "direct_success": 0.0,
+      "solved": 9,
+      "success": 0.53203125,
+      "cost": 15255,
+      "evaluations": 2355
+    },
+    "B": {
+      "cumulative": [
+        5,
+        10,
+        20,
+        20
+      ],
+      "deployed_success": 1.0,
+      "direct_success": 0.0,
+      "solved": 20,
+      "success": 1.0,
+      "cost": 9019,
+      "evaluations": 1172
+    },
+    "C": {
+      "cumulative": [
+        1,
+        5,
+        7,
+        7
+      ],
+      "deployed_success": 0.35,
+      "direct_success": 0.0,
+      "solved": 7,
+      "success": 0.43125,
+      "cost": 18692,
+      "evaluations": 2738,
+      "including_meta": 38051
+    },
+    "D": {
+      "cumulative": [
+        6,
+        10,
+        20,
+        20
+      ],
+      "deployed_success": 1.0,
+      "direct_success": 0.0,
+      "solved": 20,
+      "success": 1.0,
+      "cost": 8918,
+      "evaluations": 1134,
+      "including_meta": 28277
+    },
+    "random": {
+      "cumulative": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "deployed_success": 0.05,
+      "direct_success": 0.0,
+      "solved": 1,
+      "success": 0.06484375,
+      "cost": 23115,
+      "evaluations": 3026
+    },
+    "uniform": {
+      "cumulative": [
+        5,
+        12,
+        20,
+        20
+      ],
+      "deployed_success": 1.0,
+      "direct_success": 0.0,
+      "solved": 20,
+      "success": 1.0,
+      "cost": 8766,
+      "evaluations": 1145
+    },
+    "ablate": {
+      "cumulative": [
+        5,
+        8,
+        9,
+        11
+      ],
+      "deployed_success": 0.55,
+      "direct_success": 0.0,
+      "solved": 11,
+      "success": 0.62890625,
+      "cost": 15146,
+      "evaluations": 1991
+    },
+    "same_bank": {
+      "cumulative": [
+        6,
+        10,
+        20,
+        20
+      ],
+      "deployed_success": 1.0,
+      "direct_success": 0.0,
+      "solved": 20,
+      "success": 1.0,
+      "cost": 8918,
+      "evaluations": 1134,
+      "including_meta": 28277
+    }
+  },
+  "seconds": 19.77124922500002,
+  "runs": [
+    {
+      "A": [
+        {
+          "task": "forecast",
+          "start": 2000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 2.5164230746019005e-32,
+            "success": 1.0,
+            "worst": 2.066522830327504e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 2100,
+          "accepted": true,
+          "cost": 312,
+          "test": {
+            "loss": 3.213218509950126e-32,
+            "success": 1.0,
+            "worst": 4.437342591868191e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "sub(add(position,scale(velocity,horizon)),ego)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 2200,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.0059622336610922946,
+            "success": 0.265625,
+            "worst": 0.024582083863365963,
+            "recurrence": [
+              1.0,
+              0.813953488372093
+            ]
+          },
+          "expression": [
+            "add(sub(add(add(scale(velocity,horizon),position),velocity),ego),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 2300,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.02975786053168605,
+            "success": 0.0,
+            "worst": 0.16178745505257358,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(add(scale(velocity,horizon),position),ego)",
+            "sub(position,position)"
+          ]
+        }
+      ],
+      "B": [
+        {
+          "task": "forecast",
+          "start": 2000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 2.5164230746019005e-32,
+            "success": 1.0,
+            "worst": 2.066522830327504e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 2100,
+          "accepted": true,
+          "cost": 535,
+          "test": {
+            "loss": 3.213218509950126e-32,
+            "success": 1.0,
+            "worst": 4.437342591868191e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 2200,
+          "accepted": true,
+          "cost": 809,
+          "test": {
+            "loss": 5.485514917773254e-32,
+            "success": 1.0,
+            "worst": 3.112302790129773e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 2300,
+          "accepted": true,
+          "cost": 338,
+          "test": {
+            "loss": 5.682697042157588e-32,
+            "success": 1.0,
+            "worst": 3.697785493223493e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "C": [
+        {
+          "task": "forecast",
+          "start": 2000,
+          "accepted": true,
+          "cost": 373,
+          "test": {
+            "loss": 2.5164230746019005e-32,
+            "success": 1.0,
+            "worst": 2.066522830327504e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 2100,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.012834743175633122,
+            "success": 0.1875,
+            "worst": 0.07772891936137205,
+            "recurrence": [
+              1.0,
+              0.82
+            ]
+          },
+          "expression": [
+            "add(add(add(add(add(add(add(add(add(position,neg(ego)),velocity),velocity),velocity),velocity),velocity),velocity),velocity),velocity)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 2200,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.0059622336610922946,
+            "success": 0.265625,
+            "worst": 0.024582083863365963,
+            "recurrence": [
+              1.0,
+              0.813953488372093
+            ]
+          },
+          "expression": [
+            "add(sub(add(add(position,scale(velocity,horizon)),velocity),ego),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 2300,
+          "accepted": false,
+          "cost": 1196,
+          "test": {
+            "loss": 0.16817407415007238,
+            "success": 0.0,
+            "worst": 0.4350895491999557,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))",
+            "velocity"
+          ]
+        }
+      ],
+      "D": [
+        {
+          "task": "forecast",
+          "start": 2000,
+          "accepted": true,
+          "cost": 373,
+          "test": {
+            "loss": 2.5164230746019005e-32,
+            "success": 1.0,
+            "worst": 2.066522830327504e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 2100,
+          "accepted": true,
+          "cost": 110,
+          "test": {
+            "loss": 3.213218509950126e-32,
+            "success": 1.0,
+            "worst": 4.437342591868191e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 2200,
+          "accepted": true,
+          "cost": 747,
+          "test": {
+            "loss": 5.485514917773254e-32,
+            "success": 1.0,
+            "worst": 3.112302790129773e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 2300,
+          "accepted": true,
+          "cost": 614,
+          "test": {
+            "loss": 5.682697042157588e-32,
+            "success": 1.0,
+            "worst": 3.697785493223493e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "random": [
+        {
+          "task": "forecast",
+          "start": 2000,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.1362379594816901,
+            "success": 0.0,
+            "worst": 0.6615637371121585,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(add(sub(add(add(position,offset),divide(offset,age)),sub(offset,velocity)),divide(velocity,horizon)),sub(offset,velocity))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 2100,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.164218807347337,
+            "success": 0.0,
+            "worst": 0.7420864694545465,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(velocity,sub(sub(position,add(ego,offset)),neg(velocity)))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 2200,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.1938469351526722,
+            "success": 0.0,
+            "worst": 0.8352872663829829,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(sub(add(add(position,velocity),velocity),divide(ego,age)),add(velocity,velocity))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 2300,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.1897349603890664,
+            "success": 0.0,
+            "worst": 0.5025677220781815,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(scale(velocity,horizon),sub(velocity,position))",
+            "sub(position,position)"
+          ]
+        }
+      ],
+      "uniform": [
+        {
+          "task": "forecast",
+          "start": 2000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 2.5164230746019005e-32,
+            "success": 1.0,
+            "worst": 2.066522830327504e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 2100,
+          "accepted": true,
+          "cost": 533,
+          "test": {
+            "loss": 3.213218509950126e-32,
+            "success": 1.0,
+            "worst": 4.437342591868191e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 2200,
+          "accepted": true,
+          "cost": 809,
+          "test": {
+            "loss": 5.485514917773254e-32,
+            "success": 1.0,
+            "worst": 3.112302790129773e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 2300,
+          "accepted": true,
+          "cost": 338,
+          "test": {
+            "loss": 5.682697042157588e-32,
+            "success": 1.0,
+            "worst": 3.697785493223493e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "ablate": [
+        {
+          "task": "forecast",
+          "start": 2000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 2.5164230746019005e-32,
+            "success": 1.0,
+            "worst": 2.066522830327504e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 2100,
+          "accepted": true,
+          "cost": 312,
+          "test": {
+            "loss": 3.213218509950126e-32,
+            "success": 1.0,
+            "worst": 4.437342591868191e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "sub(add(position,scale(velocity,horizon)),ego)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 2200,
+          "accepted": false,
+          "cost": 1198,
+          "test": {
+            "loss": 0.0059622336610922946,
+            "success": 0.265625,
+            "worst": 0.02458208386336594,
+            "recurrence": [
+              1.0,
+              0.6923076923076923
+            ]
+          },
+          "expression": [
+            "add(add(add(add(position,scale(velocity,horizon)),neg(ego)),velocity),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 2300,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.02975786053168605,
+            "success": 0.0,
+            "worst": 0.16178745505257358,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(add(position,scale(velocity,horizon)),ego)",
+            "sub(sub(add(position,scale(velocity,horizon)),ego),sub(add(position,scale(velocity,horizon)),ego))"
+          ]
+        }
+      ],
+      "same_bank": [
+        {
+          "task": "forecast",
+          "start": 2000,
+          "accepted": true,
+          "cost": 373,
+          "test": {
+            "loss": 2.5164230746019005e-32,
+            "success": 1.0,
+            "worst": 2.066522830327504e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 2100,
+          "accepted": true,
+          "cost": 110,
+          "test": {
+            "loss": 3.213218509950126e-32,
+            "success": 1.0,
+            "worst": 4.437342591868191e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 2200,
+          "accepted": true,
+          "cost": 747,
+          "test": {
+            "loss": 5.485514917773254e-32,
+            "success": 1.0,
+            "worst": 3.112302790129773e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 2300,
+          "accepted": true,
+          "cost": 614,
+          "test": {
+            "loss": 5.682697042157588e-32,
+            "success": 1.0,
+            "worst": 3.697785493223493e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ]
+    },
+    {
+      "A": [
+        {
+          "task": "forecast",
+          "start": 3000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 2.799294035183776e-32,
+            "success": 1.0,
+            "worst": 1.9721522630525295e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 3100,
+          "accepted": true,
+          "cost": 318,
+          "test": {
+            "loss": 2.975486532439827e-32,
+            "success": 1.0,
+            "worst": 2.288004773932036e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "sub(add(position,scale(velocity,horizon)),ego)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 3200,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.005195215075720559,
+            "success": 0.265625,
+            "worst": 0.03225651940522716,
+            "recurrence": [
+              1.0,
+              0.7105263157894737
+            ]
+          },
+          "expression": [
+            "sub(add(add(add(add(scale(velocity,horizon),position),velocity),velocity),velocity),ego)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 3300,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.04071427048662031,
+            "success": 0.0,
+            "worst": 0.1438978787508221,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(add(scale(velocity,horizon),position),ego)",
+            "sub(position,position)"
+          ]
+        }
+      ],
+      "B": [
+        {
+          "task": "forecast",
+          "start": 3000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 2.799294035183776e-32,
+            "success": 1.0,
+            "worst": 1.9721522630525295e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 3100,
+          "accepted": true,
+          "cost": 535,
+          "test": {
+            "loss": 2.975486532439827e-32,
+            "success": 1.0,
+            "worst": 2.288004773932036e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 3200,
+          "accepted": true,
+          "cost": 809,
+          "test": {
+            "loss": 5.481452409296812e-32,
+            "success": 1.0,
+            "worst": 2.2186712959340957e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 3300,
+          "accepted": true,
+          "cost": 338,
+          "test": {
+            "loss": 6.959979799806279e-32,
+            "success": 1.0,
+            "worst": 6.902532920683853e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "C": [
+        {
+          "task": "forecast",
+          "start": 3000,
+          "accepted": true,
+          "cost": 372,
+          "test": {
+            "loss": 2.799294035183776e-32,
+            "success": 1.0,
+            "worst": 1.9721522630525295e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 3100,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.011339084705992004,
+            "success": 0.1875,
+            "worst": 0.06419168739443978,
+            "recurrence": [
+              1.0,
+              0.6666666666666666
+            ]
+          },
+          "expression": [
+            "add(add(add(add(add(add(add(add(add(position,neg(ego)),velocity),velocity),velocity),velocity),velocity),velocity),velocity),velocity)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 3200,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.005195215075720559,
+            "success": 0.265625,
+            "worst": 0.03225651940522716,
+            "recurrence": [
+              1.0,
+              0.7105263157894737
+            ]
+          },
+          "expression": [
+            "sub(add(add(add(add(position,scale(velocity,horizon)),velocity),velocity),velocity),ego)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 3300,
+          "accepted": false,
+          "cost": 1196,
+          "test": {
+            "loss": 0.19498997650940128,
+            "success": 0.0,
+            "worst": 0.4421339848617969,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))",
+            "velocity"
+          ]
+        }
+      ],
+      "D": [
+        {
+          "task": "forecast",
+          "start": 3000,
+          "accepted": true,
+          "cost": 372,
+          "test": {
+            "loss": 2.799294035183776e-32,
+            "success": 1.0,
+            "worst": 1.9721522630525295e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 3100,
+          "accepted": true,
+          "cost": 110,
+          "test": {
+            "loss": 2.975486532439827e-32,
+            "success": 1.0,
+            "worst": 2.288004773932036e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 3200,
+          "accepted": true,
+          "cost": 747,
+          "test": {
+            "loss": 5.481452409296812e-32,
+            "success": 1.0,
+            "worst": 2.2186712959340957e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 3300,
+          "accepted": true,
+          "cost": 614,
+          "test": {
+            "loss": 6.959979799806279e-32,
+            "success": 1.0,
+            "worst": 6.902532920683853e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "random": [
+        {
+          "task": "forecast",
+          "start": 3000,
+          "accepted": true,
+          "cost": 330,
+          "test": {
+            "loss": 2.799294035183776e-32,
+            "success": 1.0,
+            "worst": 1.9721522630525295e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "sub(scale(velocity,horizon),neg(position))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 3100,
+          "accepted": false,
+          "cost": 1197,
+          "test": {
+            "loss": 0.10345723921581894,
+            "success": 0.0,
+            "worst": 0.3407788328294743,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(sub(sub(add(position,scale(velocity,horizon)),neg(velocity)),divide(offset,age)),divide(ego,horizon))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 3200,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.02818551205935233,
+            "success": 0.0,
+            "worst": 0.1288230760150763,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(sub(add(sub(scale(velocity,horizon),offset),add(position,offset)),offset),sub(offset,ego))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 3300,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.406589930694917,
+            "success": 0.0,
+            "worst": 1.276959654209086,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(sub(add(position,offset),ego),sub(offset,velocity))",
+            "sub(ego,ego)"
+          ]
+        }
+      ],
+      "uniform": [
+        {
+          "task": "forecast",
+          "start": 3000,
+          "accepted": true,
+          "cost": 124,
+          "test": {
+            "loss": 2.799294035183776e-32,
+            "success": 1.0,
+            "worst": 1.9721522630525295e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 3100,
+          "accepted": true,
+          "cost": 443,
+          "test": {
+            "loss": 2.975486532439827e-32,
+            "success": 1.0,
+            "worst": 2.288004773932036e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 3200,
+          "accepted": true,
+          "cost": 809,
+          "test": {
+            "loss": 5.481452409296812e-32,
+            "success": 1.0,
+            "worst": 2.2186712959340957e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 3300,
+          "accepted": true,
+          "cost": 338,
+          "test": {
+            "loss": 6.959979799806279e-32,
+            "success": 1.0,
+            "worst": 6.902532920683853e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "ablate": [
+        {
+          "task": "forecast",
+          "start": 3000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 2.799294035183776e-32,
+            "success": 1.0,
+            "worst": 1.9721522630525295e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 3100,
+          "accepted": true,
+          "cost": 318,
+          "test": {
+            "loss": 2.975486532439827e-32,
+            "success": 1.0,
+            "worst": 2.288004773932036e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "sub(add(position,scale(velocity,horizon)),ego)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 3200,
+          "accepted": false,
+          "cost": 1198,
+          "test": {
+            "loss": 0.005029320295209674,
+            "success": 0.296875,
+            "worst": 0.03220576900376916,
+            "recurrence": [
+              1.0,
+              0.7307692307692307
+            ]
+          },
+          "expression": [
+            "add(add(add(add(position,scale(velocity,horizon)),neg(ego)),velocity),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 3300,
+          "accepted": true,
+          "cost": 1133,
+          "test": {
+            "loss": 6.959979799806279e-32,
+            "success": 1.0,
+            "worst": 6.902532920683853e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(sub(add(position,scale(velocity,horizon)),ego),scale(velocity,age))",
+            "sub(sub(add(position,scale(velocity,horizon)),ego),sub(add(position,scale(velocity,horizon)),ego))"
+          ]
+        }
+      ],
+      "same_bank": [
+        {
+          "task": "forecast",
+          "start": 3000,
+          "accepted": true,
+          "cost": 372,
+          "test": {
+            "loss": 2.799294035183776e-32,
+            "success": 1.0,
+            "worst": 1.9721522630525295e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 3100,
+          "accepted": true,
+          "cost": 110,
+          "test": {
+            "loss": 2.975486532439827e-32,
+            "success": 1.0,
+            "worst": 2.288004773932036e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 3200,
+          "accepted": true,
+          "cost": 747,
+          "test": {
+            "loss": 5.481452409296812e-32,
+            "success": 1.0,
+            "worst": 2.2186712959340957e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 3300,
+          "accepted": true,
+          "cost": 614,
+          "test": {
+            "loss": 6.959979799806279e-32,
+            "success": 1.0,
+            "worst": 6.902532920683853e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ]
+    },
+    {
+      "A": [
+        {
+          "task": "forecast",
+          "start": 4000,
+          "accepted": true,
+          "cost": 107,
+          "test": {
+            "loss": 3.4976693349395066e-32,
+            "success": 1.0,
+            "worst": 3.5745259767827097e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(scale(velocity,horizon),position)"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 4100,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.01772077595927643,
+            "success": 0.15625,
+            "worst": 0.10633107882203435,
+            "recurrence": [
+              1.0,
+              0.8431372549019608
+            ]
+          },
+          "expression": [
+            "add(sub(add(add(add(add(add(position,scale(velocity,age)),velocity),velocity),velocity),velocity),ego),velocity)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 4200,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.006472291836319137,
+            "success": 0.203125,
+            "worst": 0.03387794064711803,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(sub(add(add(add(add(add(position,scale(velocity,horizon)),velocity),velocity),velocity),velocity),ego),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 4300,
+          "accepted": false,
+          "cost": 1198,
+          "test": {
+            "loss": 0.014047775236273928,
+            "success": 0.28125,
+            "worst": 0.07526542852408712,
+            "recurrence": [
+              1.0,
+              0.75
+            ]
+          },
+          "expression": [
+            "sub(add(add(scale(velocity,horizon),position),velocity),ego)",
+            "sub(position,position)"
+          ]
+        }
+      ],
+      "B": [
+        {
+          "task": "forecast",
+          "start": 4000,
+          "accepted": true,
+          "cost": 107,
+          "test": {
+            "loss": 3.4976693349395066e-32,
+            "success": 1.0,
+            "worst": 3.5745259767827097e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(scale(velocity,horizon),position)"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 4100,
+          "accepted": true,
+          "cost": 533,
+          "test": {
+            "loss": 2.713454735709329e-32,
+            "success": 1.0,
+            "worst": 2.742524240807424e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(scale(velocity,horizon),position),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 4200,
+          "accepted": true,
+          "cost": 809,
+          "test": {
+            "loss": 7.36705819547344e-32,
+            "success": 1.0,
+            "worst": 5.423418723394456e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 4300,
+          "accepted": true,
+          "cost": 338,
+          "test": {
+            "loss": 4.963858736742743e-32,
+            "success": 1.0,
+            "worst": 2.1031154992708616e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age)),add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "C": [
+        {
+          "task": "forecast",
+          "start": 4000,
+          "accepted": true,
+          "cost": 76,
+          "test": {
+            "loss": 3.4976693349395066e-32,
+            "success": 1.0,
+            "worst": 3.5745259767827097e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(scale(velocity,horizon),position)"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 4100,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.014427648447717305,
+            "success": 0.1875,
+            "worst": 0.07178509300412533,
+            "recurrence": [
+              1.0,
+              0.7843137254901961
+            ]
+          },
+          "expression": [
+            "add(sub(add(add(add(add(add(add(position,velocity),velocity),velocity),velocity),velocity),velocity),ego),velocity)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 4200,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.013310377273580743,
+            "success": 0.15625,
+            "worst": 0.09075036492911143,
+            "recurrence": [
+              1.0,
+              0.9444444444444444
+            ]
+          },
+          "expression": [
+            "add(add(add(add(add(add(add(add(add(add(add(neg(ego),position),velocity),velocity),velocity),velocity),velocity),velocity),velocity),velocity),velocity),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 4300,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.1522237684990368,
+            "success": 0.0,
+            "worst": 0.44102643946541115,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(scale(velocity,horizon),position)",
+            "sub(position,position)"
+          ]
+        }
+      ],
+      "D": [
+        {
+          "task": "forecast",
+          "start": 4000,
+          "accepted": true,
+          "cost": 76,
+          "test": {
+            "loss": 3.4976693349395066e-32,
+            "success": 1.0,
+            "worst": 3.5745259767827097e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(scale(velocity,horizon),position)"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 4100,
+          "accepted": true,
+          "cost": 110,
+          "test": {
+            "loss": 2.713454735709329e-32,
+            "success": 1.0,
+            "worst": 2.742524240807424e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(scale(velocity,horizon),position),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 4200,
+          "accepted": true,
+          "cost": 747,
+          "test": {
+            "loss": 7.36705819547344e-32,
+            "success": 1.0,
+            "worst": 5.423418723394456e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 4300,
+          "accepted": true,
+          "cost": 614,
+          "test": {
+            "loss": 4.963858736742743e-32,
+            "success": 1.0,
+            "worst": 2.1031154992708616e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age)),add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "random": [
+        {
+          "task": "forecast",
+          "start": 4000,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.04315757049683836,
+            "success": 0.0,
+            "worst": 0.4080974228842674,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(add(add(add(position,add(velocity,velocity)),scale(velocity,age)),divide(offset,age)),add(velocity,velocity))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 4100,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.03747231851524434,
+            "success": 0.1875,
+            "worst": 0.19940303612257038,
+            "recurrence": [
+              1.0,
+              0.803921568627451
+            ]
+          },
+          "expression": [
+            "add(add(sub(velocity,sub(ego,position)),add(velocity,velocity)),add(velocity,velocity))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 4200,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.1598173783671231,
+            "success": 0.0,
+            "worst": 0.5894735845689731,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(add(sub(add(add(sub(divide(position,horizon),ego),divide(position,horizon)),scale(velocity,horizon)),sub(velocity,offset)),divide(position,horizon)),neg(offset))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 4300,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.32362530268211265,
+            "success": 0.0,
+            "worst": 1.3341019623099557,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(sub(position,ego),divide(velocity,age))",
+            "sub(position,position)"
+          ]
+        }
+      ],
+      "uniform": [
+        {
+          "task": "forecast",
+          "start": 4000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 3.4976693349395066e-32,
+            "success": 1.0,
+            "worst": 3.5745259767827097e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 4100,
+          "accepted": true,
+          "cost": 533,
+          "test": {
+            "loss": 2.713454735709329e-32,
+            "success": 1.0,
+            "worst": 2.742524240807424e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 4200,
+          "accepted": true,
+          "cost": 809,
+          "test": {
+            "loss": 7.36705819547344e-32,
+            "success": 1.0,
+            "worst": 5.423418723394456e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 4300,
+          "accepted": true,
+          "cost": 338,
+          "test": {
+            "loss": 4.963858736742743e-32,
+            "success": 1.0,
+            "worst": 2.1031154992708616e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "ablate": [
+        {
+          "task": "forecast",
+          "start": 4000,
+          "accepted": true,
+          "cost": 107,
+          "test": {
+            "loss": 3.4976693349395066e-32,
+            "success": 1.0,
+            "worst": 3.5745259767827097e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(scale(velocity,horizon),position)"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 4100,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.01772077595927643,
+            "success": 0.15625,
+            "worst": 0.10633107882203435,
+            "recurrence": [
+              1.0,
+              0.8431372549019608
+            ]
+          },
+          "expression": [
+            "add(sub(add(add(add(add(add(position,scale(velocity,age)),velocity),velocity),velocity),velocity),ego),velocity)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 4200,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.006161378526038043,
+            "success": 0.265625,
+            "worst": 0.03458550799211961,
+            "recurrence": [
+              1.0,
+              0.7446808510638298
+            ]
+          },
+          "expression": [
+            "add(add(add(add(scale(velocity,horizon),position),neg(ego)),velocity),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 4300,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.12569245180651184,
+            "success": 0.0,
+            "worst": 0.2576368552253986,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(add(scale(velocity,horizon),position),scale(velocity,age))",
+            "sub(add(scale(velocity,horizon),position),add(scale(velocity,horizon),position))"
+          ]
+        }
+      ],
+      "same_bank": [
+        {
+          "task": "forecast",
+          "start": 4000,
+          "accepted": true,
+          "cost": 76,
+          "test": {
+            "loss": 3.4976693349395066e-32,
+            "success": 1.0,
+            "worst": 3.5745259767827097e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(scale(velocity,horizon),position)"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 4100,
+          "accepted": true,
+          "cost": 110,
+          "test": {
+            "loss": 2.713454735709329e-32,
+            "success": 1.0,
+            "worst": 2.742524240807424e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(scale(velocity,horizon),position),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 4200,
+          "accepted": true,
+          "cost": 747,
+          "test": {
+            "loss": 7.36705819547344e-32,
+            "success": 1.0,
+            "worst": 5.423418723394456e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 4300,
+          "accepted": true,
+          "cost": 614,
+          "test": {
+            "loss": 4.963858736742743e-32,
+            "success": 1.0,
+            "worst": 2.1031154992708616e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age)),add(add(add(scale(velocity,horizon),position),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ]
+    },
+    {
+      "A": [
+        {
+          "task": "forecast",
+          "start": 5000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 3.1235423969145955e-32,
+            "success": 1.0,
+            "worst": 2.711709361697228e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 5100,
+          "accepted": true,
+          "cost": 315,
+          "test": {
+            "loss": 3.583207707860143e-32,
+            "success": 1.0,
+            "worst": 1.633188592840376e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "sub(add(scale(velocity,horizon),position),ego)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 5200,
+          "accepted": false,
+          "cost": 1198,
+          "test": {
+            "loss": 0.0062624970588683665,
+            "success": 0.265625,
+            "worst": 0.03129960994604072,
+            "recurrence": [
+              1.0,
+              0.41379310344827586
+            ]
+          },
+          "expression": [
+            "sub(add(add(add(add(position,scale(velocity,horizon)),velocity),velocity),velocity),ego)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 5300,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.024105204785698248,
+            "success": 0.0,
+            "worst": 0.09284429368491345,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(add(scale(velocity,horizon),position),ego)",
+            "sub(position,position)"
+          ]
+        }
+      ],
+      "B": [
+        {
+          "task": "forecast",
+          "start": 5000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 3.1235423969145955e-32,
+            "success": 1.0,
+            "worst": 2.711709361697228e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 5100,
+          "accepted": true,
+          "cost": 533,
+          "test": {
+            "loss": 3.583207707860143e-32,
+            "success": 1.0,
+            "worst": 1.633188592840376e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 5200,
+          "accepted": true,
+          "cost": 809,
+          "test": {
+            "loss": 4.8720009061920857e-32,
+            "success": 1.0,
+            "worst": 2.588449845256445e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 5300,
+          "accepted": true,
+          "cost": 338,
+          "test": {
+            "loss": 6.275296658248926e-32,
+            "success": 1.0,
+            "worst": 4.190823558986625e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "C": [
+        {
+          "task": "forecast",
+          "start": 5000,
+          "accepted": true,
+          "cost": 370,
+          "test": {
+            "loss": 3.1235423969145955e-32,
+            "success": 1.0,
+            "worst": 2.711709361697228e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 5100,
+          "accepted": true,
+          "cost": 641,
+          "test": {
+            "loss": 3.583207707860143e-32,
+            "success": 1.0,
+            "worst": 1.633188592840376e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "sub(add(position,scale(velocity,horizon)),ego)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 5200,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.0161948730336517,
+            "success": 0.234375,
+            "worst": 0.12519843978416303,
+            "recurrence": [
+              1.0,
+              0.8275862068965517
+            ]
+          },
+          "expression": [
+            "add(add(add(add(add(add(add(add(add(add(add(position,neg(ego)),velocity),velocity),velocity),velocity),velocity),velocity),velocity),velocity),velocity),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 5300,
+          "accepted": false,
+          "cost": 1196,
+          "test": {
+            "loss": 0.14749473267092028,
+            "success": 0.0,
+            "worst": 0.46799888251398086,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))",
+            "velocity"
+          ]
+        }
+      ],
+      "D": [
+        {
+          "task": "forecast",
+          "start": 5000,
+          "accepted": true,
+          "cost": 370,
+          "test": {
+            "loss": 3.1235423969145955e-32,
+            "success": 1.0,
+            "worst": 2.711709361697228e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 5100,
+          "accepted": true,
+          "cost": 110,
+          "test": {
+            "loss": 3.583207707860143e-32,
+            "success": 1.0,
+            "worst": 1.633188592840376e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 5200,
+          "accepted": true,
+          "cost": 747,
+          "test": {
+            "loss": 4.8720009061920857e-32,
+            "success": 1.0,
+            "worst": 2.588449845256445e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 5300,
+          "accepted": true,
+          "cost": 614,
+          "test": {
+            "loss": 6.275296658248926e-32,
+            "success": 1.0,
+            "worst": 4.190823558986625e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "random": [
+        {
+          "task": "forecast",
+          "start": 5000,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.05636560980239991,
+            "success": 0.0,
+            "worst": 0.21000206156062357,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(add(add(add(velocity,add(add(position,velocity),divide(offset,age))),add(velocity,sub(add(position,velocity),divide(position,horizon)))),neg(position)),neg(velocity))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 5100,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.016314503838476893,
+            "success": 0.0,
+            "worst": 0.03740743428401533,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(add(add(add(scale(velocity,horizon),add(position,velocity)),scale(velocity,age)),sub(velocity,ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 5200,
+          "accepted": false,
+          "cost": 1198,
+          "test": {
+            "loss": 0.16239977680728257,
+            "success": 0.0,
+            "worst": 0.5574762496815324,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(add(sub(sub(position,ego),sub(offset,velocity)),add(velocity,velocity)),add(velocity,velocity))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 5300,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.23104819762033144,
+            "success": 0.0,
+            "worst": 0.700423977571682,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(add(position,add(velocity,velocity)),sub(ego,add(ego,ego)))",
+            "sub(position,position)"
+          ]
+        }
+      ],
+      "uniform": [
+        {
+          "task": "forecast",
+          "start": 5000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 3.1235423969145955e-32,
+            "success": 1.0,
+            "worst": 2.711709361697228e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 5100,
+          "accepted": true,
+          "cost": 443,
+          "test": {
+            "loss": 3.583207707860143e-32,
+            "success": 1.0,
+            "worst": 1.633188592840376e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 5200,
+          "accepted": true,
+          "cost": 809,
+          "test": {
+            "loss": 4.8720009061920857e-32,
+            "success": 1.0,
+            "worst": 2.588449845256445e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 5300,
+          "accepted": true,
+          "cost": 338,
+          "test": {
+            "loss": 6.275296658248926e-32,
+            "success": 1.0,
+            "worst": 4.190823558986625e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "ablate": [
+        {
+          "task": "forecast",
+          "start": 5000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 3.1235423969145955e-32,
+            "success": 1.0,
+            "worst": 2.711709361697228e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 5100,
+          "accepted": true,
+          "cost": 315,
+          "test": {
+            "loss": 3.583207707860143e-32,
+            "success": 1.0,
+            "worst": 1.633188592840376e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "sub(add(scale(velocity,horizon),position),ego)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 5200,
+          "accepted": false,
+          "cost": 1198,
+          "test": {
+            "loss": 0.005678970734547664,
+            "success": 0.296875,
+            "worst": 0.030607176745471143,
+            "recurrence": [
+              1.0,
+              0.7368421052631579
+            ]
+          },
+          "expression": [
+            "add(add(add(add(position,scale(velocity,horizon)),neg(ego)),velocity),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 5300,
+          "accepted": true,
+          "cost": 1160,
+          "test": {
+            "loss": 6.275296658248926e-32,
+            "success": 1.0,
+            "worst": 4.190823558986625e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(sub(add(scale(velocity,horizon),position),ego),scale(velocity,age))",
+            "sub(sub(add(scale(velocity,horizon),position),ego),sub(add(scale(velocity,horizon),position),ego))"
+          ]
+        }
+      ],
+      "same_bank": [
+        {
+          "task": "forecast",
+          "start": 5000,
+          "accepted": true,
+          "cost": 370,
+          "test": {
+            "loss": 3.1235423969145955e-32,
+            "success": 1.0,
+            "worst": 2.711709361697228e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 5100,
+          "accepted": true,
+          "cost": 110,
+          "test": {
+            "loss": 3.583207707860143e-32,
+            "success": 1.0,
+            "worst": 1.633188592840376e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 5200,
+          "accepted": true,
+          "cost": 747,
+          "test": {
+            "loss": 4.8720009061920857e-32,
+            "success": 1.0,
+            "worst": 2.588449845256445e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 5300,
+          "accepted": true,
+          "cost": 614,
+          "test": {
+            "loss": 6.275296658248926e-32,
+            "success": 1.0,
+            "worst": 4.190823558986625e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ]
+    },
+    {
+      "A": [
+        {
+          "task": "forecast",
+          "start": 6000,
+          "accepted": true,
+          "cost": 191,
+          "test": {
+            "loss": 3.5633465553086495e-32,
+            "success": 1.0,
+            "worst": 2.1262266586035084e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 6100,
+          "accepted": true,
+          "cost": 507,
+          "test": {
+            "loss": 3.905575278629647e-32,
+            "success": 1.0,
+            "worst": 2.4960052079258577e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(sub(sub(add(scale(velocity,horizon),position),velocity),ego),velocity)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 6200,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.0070342551645829745,
+            "success": 0.203125,
+            "worst": 0.0303089671197857,
+            "recurrence": [
+              1.0,
+              0.5357142857142857
+            ]
+          },
+          "expression": [
+            "sub(sub(add(add(add(add(add(scale(velocity,horizon),position),velocity),velocity),velocity),velocity),ego),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 6300,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.030263923501452045,
+            "success": 0.0,
+            "worst": 0.14010418078895986,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(add(scale(velocity,horizon),position),ego)",
+            "sub(velocity,velocity)"
+          ]
+        }
+      ],
+      "B": [
+        {
+          "task": "forecast",
+          "start": 6000,
+          "accepted": true,
+          "cost": 191,
+          "test": {
+            "loss": 3.5633465553086495e-32,
+            "success": 1.0,
+            "worst": 2.1262266586035084e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 6100,
+          "accepted": true,
+          "cost": 535,
+          "test": {
+            "loss": 3.4213844535485434e-32,
+            "success": 1.0,
+            "worst": 2.7733391199176196e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 6200,
+          "accepted": true,
+          "cost": 809,
+          "test": {
+            "loss": 6.652583325088847e-32,
+            "success": 1.0,
+            "worst": 4.714676503859953e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 6300,
+          "accepted": true,
+          "cost": 338,
+          "test": {
+            "loss": 7.24044334795767e-32,
+            "success": 1.0,
+            "worst": 4.221638438096821e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "C": [
+        {
+          "task": "forecast",
+          "start": 6000,
+          "accepted": true,
+          "cost": 372,
+          "test": {
+            "loss": 3.5633465553086495e-32,
+            "success": 1.0,
+            "worst": 2.1262266586035084e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 6100,
+          "accepted": true,
+          "cost": 905,
+          "test": {
+            "loss": 3.905575278629647e-32,
+            "success": 1.0,
+            "worst": 2.4960052079258577e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(sub(sub(add(position,scale(velocity,horizon)),velocity),ego),velocity)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 6200,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.017018845132490665,
+            "success": 0.140625,
+            "worst": 0.10330870263342626,
+            "recurrence": [
+              1.0,
+              0.8214285714285714
+            ]
+          },
+          "expression": [
+            "add(add(add(add(add(add(add(add(add(add(add(position,neg(ego)),velocity),velocity),velocity),velocity),velocity),velocity),velocity),velocity),velocity),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 6300,
+          "accepted": false,
+          "cost": 1198,
+          "test": {
+            "loss": 0.030263923501452045,
+            "success": 0.0,
+            "worst": 0.14010418078895986,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "sub(add(scale(velocity,horizon),position),ego)",
+            "sub(velocity,velocity)"
+          ]
+        }
+      ],
+      "D": [
+        {
+          "task": "forecast",
+          "start": 6000,
+          "accepted": true,
+          "cost": 372,
+          "test": {
+            "loss": 3.5633465553086495e-32,
+            "success": 1.0,
+            "worst": 2.1262266586035084e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 6100,
+          "accepted": true,
+          "cost": 110,
+          "test": {
+            "loss": 3.4213844535485434e-32,
+            "success": 1.0,
+            "worst": 2.7733391199176196e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 6200,
+          "accepted": true,
+          "cost": 747,
+          "test": {
+            "loss": 6.652583325088847e-32,
+            "success": 1.0,
+            "worst": 4.714676503859953e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 6300,
+          "accepted": true,
+          "cost": 614,
+          "test": {
+            "loss": 7.24044334795767e-32,
+            "success": 1.0,
+            "worst": 4.221638438096821e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "random": [
+        {
+          "task": "forecast",
+          "start": 6000,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.011461339668016282,
+            "success": 0.109375,
+            "worst": 0.06004874404939344,
+            "recurrence": [
+              1.0,
+              0.8936170212765957
+            ]
+          },
+          "expression": [
+            "add(add(add(add(position,add(velocity,velocity)),add(velocity,velocity)),add(velocity,velocity)),velocity)"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 6100,
+          "accepted": false,
+          "cost": 1199,
+          "test": {
+            "loss": 0.05923501526641421,
+            "success": 0.0,
+            "worst": 0.2058108557366349,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(add(add(sub(add(add(add(position,neg(ego)),velocity),add(velocity,offset)),offset),divide(offset,horizon)),divide(velocity,horizon)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 6200,
+          "accepted": false,
+          "cost": 1198,
+          "test": {
+            "loss": 0.23086139454158383,
+            "success": 0.0,
+            "worst": 0.9516036721738208,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(position,add(sub(add(add(sub(position,ego),divide(position,age)),scale(velocity,age)),sub(offset,velocity)),sub(offset,position)))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 6300,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.39661132406829125,
+            "success": 0.0,
+            "worst": 1.1062811268708348,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "scale(velocity,horizon)",
+            "sub(ego,ego)"
+          ]
+        }
+      ],
+      "uniform": [
+        {
+          "task": "forecast",
+          "start": 6000,
+          "accepted": true,
+          "cost": 105,
+          "test": {
+            "loss": 3.5633465553086495e-32,
+            "success": 1.0,
+            "worst": 2.1262266586035084e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 6100,
+          "accepted": true,
+          "cost": 535,
+          "test": {
+            "loss": 3.4213844535485434e-32,
+            "success": 1.0,
+            "worst": 2.7733391199176196e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 6200,
+          "accepted": true,
+          "cost": 809,
+          "test": {
+            "loss": 6.652583325088847e-32,
+            "success": 1.0,
+            "worst": 4.714676503859953e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 6300,
+          "accepted": true,
+          "cost": 338,
+          "test": {
+            "loss": 7.24044334795767e-32,
+            "success": 1.0,
+            "worst": 4.221638438096821e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ],
+      "ablate": [
+        {
+          "task": "forecast",
+          "start": 6000,
+          "accepted": true,
+          "cost": 191,
+          "test": {
+            "loss": 3.5633465553086495e-32,
+            "success": 1.0,
+            "worst": 2.1262266586035084e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 6100,
+          "accepted": true,
+          "cost": 507,
+          "test": {
+            "loss": 3.905575278629647e-32,
+            "success": 1.0,
+            "worst": 2.4960052079258577e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(sub(sub(add(scale(velocity,horizon),position),velocity),ego),velocity)"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 6200,
+          "accepted": false,
+          "cost": 1200,
+          "test": {
+            "loss": 0.005944720843506217,
+            "success": 0.296875,
+            "worst": 0.037205830033713035,
+            "recurrence": [
+              1.0,
+              0.7111111111111111
+            ]
+          },
+          "expression": [
+            "add(add(add(add(position,scale(velocity,horizon)),neg(ego)),velocity),velocity)"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 6300,
+          "accepted": false,
+          "cost": 1196,
+          "test": {
+            "loss": 0.028102630197116077,
+            "success": 0.0,
+            "worst": 0.10611936824809232,
+            "recurrence": [
+              1.0,
+              1.0
+            ]
+          },
+          "expression": [
+            "add(add(sub(sub(add(scale(velocity,horizon),position),velocity),ego),velocity),scale(velocity,age))"
+          ]
+        }
+      ],
+      "same_bank": [
+        {
+          "task": "forecast",
+          "start": 6000,
+          "accepted": true,
+          "cost": 372,
+          "test": {
+            "loss": 3.5633465553086495e-32,
+            "success": 1.0,
+            "worst": 2.1262266586035084e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(position,scale(velocity,horizon))"
+          ]
+        },
+        {
+          "task": "intercept",
+          "start": 6100,
+          "accepted": true,
+          "cost": 110,
+          "test": {
+            "loss": 3.4213844535485434e-32,
+            "success": 1.0,
+            "worst": 2.7733391199176196e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(position,scale(velocity,horizon)),neg(ego))"
+          ]
+        },
+        {
+          "task": "occluded",
+          "start": 6200,
+          "accepted": true,
+          "cost": 747,
+          "test": {
+            "loss": 6.652583325088847e-32,
+            "success": 1.0,
+            "worst": 4.714676503859953e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+          ]
+        },
+        {
+          "task": "stop",
+          "start": 6300,
+          "accepted": true,
+          "cost": 614,
+          "test": {
+            "loss": 7.24044334795767e-32,
+            "success": 1.0,
+            "worst": 4.221638438096821e-31,
+            "recurrence": [
+              1.0,
+              0.0
+            ]
+          },
+          "expression": [
+            "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+            "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+          ]
+        }
+      ]
+    }
+  ],
+  "example": [
+    {
+      "event": "capability",
+      "task": "forecast",
+      "start": 2000,
+      "accepted": true,
+      "before": 0.207197888163741,
+      "audit": 2.9250061030381145e-32,
+      "retained": {},
+      "gap": {
+        "feature": "velocity",
+        "above": true,
+        "threshold": 0.04844785602089098,
+        "contrast": 0.20149895243223193,
+        "support": 12,
+        "before": 0.276382839941727
+      },
+      "expression": [
+        "add(position,scale(velocity,horizon))"
+      ],
+      "loss": 1.7079186870366514e-32,
+      "cost": 105,
+      "evaluated": 28,
+      "duplicates": 4,
+      "wins": {
+        "scale": 1,
+        "add": 1
+      },
+      "attempts": {
+        "add": 5,
+        "sub": 5,
+        "neg": 3,
+        "scale": 6,
+        "divide": 5
+      },
+      "key": "eb13a0483c3adcdc557c49059cc5045a7055a161eacf08130ceec67137f64db6",
+      "parents": [],
+      "test": {
+        "loss": 2.5164230746019005e-32,
+        "success": 1.0,
+        "worst": 2.066522830327504e-31,
+        "recurrence": [
+          1.0,
+          0.0
+        ]
+      },
+      "deployed": {
+        "loss": 2.5164230746019005e-32,
+        "success": 1.0,
+        "worst": 2.066522830327504e-31
+      },
+      "direct": {
+        "loss": 0.22318811637744718,
+        "success": 0.0,
+        "worst": 0.8049431002260944
+      }
+    },
+    {
+      "event": "capability",
+      "task": "intercept",
+      "start": 2100,
+      "accepted": true,
+      "before": 0.06775083064776134,
+      "audit": 1.480759262450228e-32,
+      "retained": {
+        "forecast": [
+          1.832040859598358e-32,
+          1.832040859598358e-32
+        ]
+      },
+      "gap": {
+        "feature": "ego",
+        "above": true,
+        "threshold": 0.23953596184297604,
+        "contrast": 0.08989092493744015,
+        "support": 12,
+        "before": 0.10837440932292208
+      },
+      "expression": [
+        "add(add(position,scale(velocity,horizon)),neg(ego))"
+      ],
+      "loss": 1.8411689650639436e-32,
+      "cost": 535,
+      "evaluated": 73,
+      "duplicates": 13,
+      "wins": {
+        "scale": 1,
+        "add": 2,
+        "neg": 1
+      },
+      "attempts": {
+        "add": 21,
+        "neg": 6,
+        "sub": 19,
+        "scale": 11,
+        "divide": 12
+      },
+      "key": "4dd730c822436401facf96f187598c082fba4fa8535517b6bb9cc9093d304028",
+      "parents": [
+        "eb13a0483c3adcdc557c49059cc5045a7055a161eacf08130ceec67137f64db6"
+      ],
+      "test": {
+        "loss": 3.213218509950126e-32,
+        "success": 1.0,
+        "worst": 4.437342591868191e-31,
+        "recurrence": [
+          1.0,
+          0.0
+        ]
+      },
+      "deployed": {
+        "loss": 3.213218509950126e-32,
+        "success": 1.0,
+        "worst": 4.437342591868191e-31
+      },
+      "direct": {
+        "loss": 0.1201786139571914,
+        "success": 0.0,
+        "worst": 0.2509591240876151
+      }
+    },
+    {
+      "event": "capability",
+      "task": "occluded",
+      "start": 2200,
+      "accepted": true,
+      "before": 0.01919766594126515,
+      "audit": 2.1903440763354002e-32,
+      "retained": {
+        "forecast": [
+          2.964527790438561e-32,
+          2.964527790438561e-32
+        ],
+        "intercept": [
+          2.5526596471232487e-32,
+          2.5526596471232487e-32
+        ]
+      },
+      "gap": {
+        "feature": "velocity",
+        "above": true,
+        "threshold": 0.05363152546825671,
+        "contrast": 0.03409624603791348,
+        "support": 12,
+        "before": 0.04503956860589723
+      },
+      "expression": [
+        "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))"
+      ],
+      "loss": 5.939395108623431e-32,
+      "cost": 809,
+      "evaluated": 94,
+      "duplicates": 12,
+      "wins": {
+        "scale": 2,
+        "add": 3,
+        "neg": 1
+      },
+      "attempts": {
+        "add": 34,
+        "neg": 5,
+        "sub": 27,
+        "scale": 12,
+        "divide": 12
+      },
+      "key": "1d2393bfcc4b9e8f11ed04158309fd4ade03cbc72c217e78ed1bd1917a79226a",
+      "parents": [
+        "eb13a0483c3adcdc557c49059cc5045a7055a161eacf08130ceec67137f64db6",
+        "4dd730c822436401facf96f187598c082fba4fa8535517b6bb9cc9093d304028"
+      ],
+      "test": {
+        "loss": 5.485514917773254e-32,
+        "success": 1.0,
+        "worst": 3.112302790129773e-31,
+        "recurrence": [
+          1.0,
+          0.0
+        ]
+      },
+      "deployed": {
+        "loss": 5.485514917773254e-32,
+        "success": 1.0,
+        "worst": 3.112302790129773e-31
+      },
+      "direct": {
+        "loss": 0.028553591676210275,
+        "success": 0.0,
+        "worst": 0.0983283354534639
+      }
+    },
+    {
+      "event": "capability",
+      "task": "stop",
+      "start": 2300,
+      "accepted": true,
+      "before": 0.0165862827360078,
+      "audit": 1.7842938463937578e-32,
+      "retained": {
+        "forecast": [
+          1.2807434130175118e-32,
+          1.2807434130175118e-32
+        ],
+        "intercept": [
+          2.4549588259861047e-32,
+          2.4549588259861047e-32
+        ],
+        "occluded": [
+          4.6449016669164243e-32,
+          4.6449016669164243e-32
+        ]
+      },
+      "gap": {
+        "feature": "velocity",
+        "above": true,
+        "threshold": 0.04081704380387202,
+        "contrast": 0.01480088865604562,
+        "support": 12,
+        "before": 0.02899170067923437
+      },
+      "expression": [
+        "add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age))",
+        "sub(add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)),add(add(add(position,scale(velocity,horizon)),neg(ego)),scale(velocity,age)))"
+      ],
+      "loss": 2.949080227342955e-32,
+      "cost": 338,
+      "evaluated": 37,
+      "duplicates": 0,
+      "wins": {
+        "scale": 2,
+        "add": 3,
+        "neg": 1,
+        "sub": 1
+      },
+      "attempts": {
+        "add": 21,
+        "neg": 3,
+        "scale": 4,
+        "divide": 4,
+        "sub": 1
+      },
+      "key": "fbf2c7fc64225a553531ff87cdb08553fe7cbf67ba31779a797f6d95ab5f0b94",
+      "parents": [
+        "eb13a0483c3adcdc557c49059cc5045a7055a161eacf08130ceec67137f64db6",
+        "4dd730c822436401facf96f187598c082fba4fa8535517b6bb9cc9093d304028",
+        "1d2393bfcc4b9e8f11ed04158309fd4ade03cbc72c217e78ed1bd1917a79226a"
+      ],
+      "test": {
+        "loss": 5.682697042157588e-32,
+        "success": 1.0,
+        "worst": 3.697785493223493e-31,
+        "recurrence": [
+          1.0,
+          0.0
+        ]
+      },
+      "deployed": {
+        "loss": 5.682697042157588e-32,
+        "success": 1.0,
+        "worst": 3.697785493223493e-31
+      },
+      "direct": {
+        "loss": 0.03566418399837698,
+        "success": 0.0,
+        "worst": 0.1110606821603435
+      }
+    }
+  ]
+}
