@@ -1,0 +1,18 @@
+{
+  "version":1,
+  "source":{
+    "historical_head":"9c753283520e9e69a97da7e7fbed603867fed365",
+    "exact_tree":"994e09f1aa0d36b9aa97c5fad64a2d9b9cdb7f6a",
+    "published_equal_tree_commit":"bbb8998a6b4db85d3a019a47c5ad908bab6f61b1"
+  },
+  "public_api":{
+    "fixed":"birth.fit(schedule='fixed', budget=256,max_nodes=64,tolerance=1e-8)",
+    "bounded":"bounded_structure.fit_structure(budget=256,max_nodes=64,expanded_node_budget=16384,tolerance=1e-8)",
+    "decomposed":"partial_inverse.fit_decomposed(budget=256,max_nodes=64,expanded_node_budget=16384,tolerance=1e-8)"
+  },
+  "public_smoke":"A manually constructed independent public toy 8 train and 4 validation samples, all three APIs admitted; no C rows or developer formulas consulted. All have node_row_cost, execution_node_rows, row_evaluations and trials. Fixed lacks cumulative actual expanded_nodes; bounded and decomposed return expanded_nodes. Decomposed combined_node_rows is in to_record, auxiliary_rows and inverse/projection/match counters in fields, not in the other arm interfaces.",
+  "accounting":"Record all native counters and times; bounded/fixed cannot prove complete scope of noncandidate auxiliary row work or activate one common public aggregate-work hard ceiling. Common scored candidate/node caps, reported node-row proxy maximum 786432, and explicit decomposed auxiliary row sum are independently checked. Missing auxiliary fields on other arms are null. The conservative reported node-row proxy is max(node_row_cost,execution_node_rows); add decomposed auxiliary_rows once. Compare combined_node_rows independently against node_row_cost + auxiliary_rows. Retain inverse_goal_rows/projection_rows/match_rows as detailed components and do not add them again. Full common-work comparability remains unverified; auxiliary_work_measurement_complete=false for this study (even when observed row proxy stays below ceiling); cost gate cannot promote without complete evidence. Report the separate actual external CPU ratio and whether it meets <=1.25 irrespective of missing metric.",
+  "fit_validation":"One independent fresh EvidenceLedger and one fit invocation per task/arm using train rows and validation rows; reject admitted status if independent prediction recomputation on validation is not <=1e-8, or train MSE >1e-8. Retained rejected candidate evaluated once on 32 unlabeled final features, then actual parent-only label score. Candidate expression/content and raw outputs are not archived, only results/IDs, counters and score. No retry or status-based skipping.",
+  "schedule":"54 independent tasks times three arms; 162 fresh sequential processes, shuffled using seed 902631; per-worker timeout 120 seconds parent wall incl startup. Output every attempt checkpoint including timeout/exception. Report CPU via child resource-counter delta and wall monotonic timer.",
+  "privacy_and_scope":"Subprocess receives one task ID, arm, train and independent validation label data, and final rows without target label. Temporary bundle contains protocol and worker only, no formula generator or corpus. Standard normal-API evaluation, not a malicious-Python sandbox."
+}

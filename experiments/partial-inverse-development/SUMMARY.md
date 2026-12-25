@@ -45,3 +45,15 @@ Archived original JSON bytes are stored as deterministic gzip files. Decompresse
 
 - results.json: `45ce1d7edf68f5f1c3ff207530836b349f3922a04ea604f3cf043aea39eca789`
 - regression-results.json: `d1deb9301c7ba802647c06c2f6b67501f9d724adbdb9436a7bf762ba2ec02301`
+
+## Independent outcome and retirement
+
+The subsequent independent 54-task, 162-arm comparison found no increase in
+admissions (12/54 each), identical selected candidate identities to bounded
+search on all 54 tasks, and additional auxiliary work. The experimental module
+and its dedicated unit tests have therefore been retired from the active
+research tree. The full implementation, tests, and source identity remain in
+frozen remote commit `bbb8998a6b4db85d3a019a47c5ad908bab6f61b1` (tree
+`994e09f1aa0d36b9aa97c5fad64a2d9b9cdb7f6a`). Use that checkout and the archived
+replay scripts to reproduce the original experiments, not the current HEAD.
+See `../partial-inverse-independent/README.md` for the independent evidence.
