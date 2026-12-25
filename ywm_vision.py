@@ -1,9 +1,18 @@
 """Synthetic orthographic camera with one intensity image and optional depth."""
 
 import math
+import numpy as np
+from functools import lru_cache
+
+
+@lru_cache(maxsize=1)
+def grid():
+    axis = torch.linspace(-3, 3, 129)
+    return torch.meshgrid(axis, axis, indexing="ij")
+
+
 from ywm_state import Belief
 import torch
-import torch.nn.functional as F
 
 
 class Scene:
@@ -32,12 +41,12 @@ class Scene:
         self.x = torch.cat([p + v, v], -1)
 
     def frame(self, hide=False, noise=0.004):
-        axis = torch.linspace(-3, 3, 129)
-        y, x = torch.meshgrid(axis, axis, indexing="ij")
+        y, x = grid()
         p = self.x[:, : self.d]
-        blobs = torch.exp(
-            -((x - p[:, 0, None, None]) ** 2 + (y - p[:, 1, None, None]) ** 2) / 0.002
-        )
+        # Separable Gaussian render keeps the same camera model and RNG.
+        a = torch.exp(-((x[0] - p[:, 0, None]) ** 2) / 0.002)
+        b = torch.exp(-((y[:, 0] - p[:, 1, None]) ** 2) / 0.002)
+        blobs = a[:, None, :] * b[:, :, None]
         if hide:
             blobs[1] = 0
         image, index = blobs.max(0)
@@ -56,11 +65,22 @@ class Tracker:
         self.missed = 0
 
     def observe(self, image, depth=None, *, prior=None):
-        mask = (image == F.max_pool2d(image[None, None], 3, 1, 1)[0, 0]) & (
-            image > 0.35
-        )
-        peaks = mask.nonzero()
-        peaks = peaks[image[mask].argsort(descending=True)[: self.expected]]
+        # Only check neighborhoods of above-threshold pixels.
+        candidates = (image > 0.35).nonzero()
+        if len(candidates):
+            i, j = candidates.T
+            values = image[i, j]
+            step = torch.arange(-1, 2)
+            patch = image[
+                (i[:, None, None] + step[:, None]).clamp(0, 128),
+                (j[:, None, None] + step).clamp(0, 128),
+            ]
+            candidates = candidates[values == patch.amax((1, 2))]
+        peaks = candidates[
+            image[candidates[:, 0], candidates[:, 1]].argsort(descending=True)[
+                : self.expected
+            ]
+        ]
         detections = []
         pixels = []
         for i, j in peaks.tolist():
@@ -153,3 +173,85 @@ def command(text):
     if text.strip().lower() not in tasks:
         raise ValueError("unsupported instruction")
     return tasks[text.strip().lower()]
+
+
+def separate(image, depth, prior):
+    """Fit the two max-composited Gaussians near the predicted centers.
+    Only pixels assigned to a component may contribute evidence for it."""
+    d = prior.shape[1] // 2
+    centers = prior[:, :2].double().numpy().copy()
+    if np.linalg.norm(centers[0] - centers[1]) < 1e-8:
+        return {}
+    y, x = np.nonzero(image.numpy() > 0.025)
+    if len(x) < 6:
+        return {}
+    points = (np.stack((x, y), 1) - 64) * (6 / 128)
+    z = image.numpy()[y, x]
+    # If a new peak separates after an impulse, seed the target fit with the
+    # strongest observation unexplained by the ego prediction.
+    excess = z - np.exp(-((points - centers[0]) ** 2).sum(1) / 0.002)
+
+    if excess.max() > 0.45:
+        centers[1] = points[excess.argmax()]
+    for _ in range(4):
+        delta = points[:, None] - centers
+        pdf = np.exp(-(delta**2).sum(2) / 0.002)
+        labels = pdf.argmax(1)
+        result = {}
+        for i in range(2):
+            use = labels == i
+            if use.sum() < 3:
+                continue
+            pred = pdf[use, i]
+            jac = delta[use, i] * pred[:, None] * 1000
+            A = jac.T @ jac
+            if np.linalg.det(A) < 5:
+                continue
+            step = np.linalg.solve(A + np.eye(2) * 0.01, jac.T @ (z[use] - pred))
+            centers[i] += np.clip(step, -0.025, 0.025)
+            if np.max(np.abs(step)) > 0.005 or np.mean((z[use] - pred) ** 2) > 0.0006:
+                continue
+            point = centers[i].tolist()
+            if depth is not None:
+                point.append(float(np.median(depth.numpy()[y[use], x[use]])))
+            measurement = prior.new_tensor(point)
+            if (measurement - prior[i, :d]).norm() < 0.16:
+                result[i] = measurement
+    if len(result) == 2 and np.linalg.norm(centers[0] - centers[1]) < 0.012:
+        return {}
+    if 0 in result and (result[0] - prior[0, :d]).norm() > 0.015:
+        del result[0]
+    return result
+
+
+class CameraTracker(Tracker):
+    """Velocity-aware diagonal Kalman update with conditional overlap recovery."""
+
+    def observe(self, image, depth=None, *, prior=None):
+        if self.state is None or prior is None:
+            return super().observe(image, depth, prior=prior)
+        last = self.belief
+        d = prior.size(-1) // 2
+        # Normal association retains the original hard gates.
+        obs = super().observe(image, depth, prior=prior)
+        valid = self.belief.valid.clone()
+        raw = prior[:, :d] + (obs[:, :d] - prior[:, :d]) / 0.8
+        if not valid.any() and (prior[0, :2] - prior[1, :2]).norm() < 0.2:
+            for i, z in separate(image, depth, prior).items():
+                raw[i] = z
+                self.pixels[i] = z[:2] * (128 / 6) + 64
+                valid[i] = True
+                self.missed -= 1
+        variance = last.variance + (0.0025 + 0.001 * last.age.float()).square()
+        if last.tick == 0:
+            variance.fill_(0.04**2)
+        innovation = raw - prior[:, :d]
+        gain = variance / (variance + 0.0015**2)
+        gain = torch.where(innovation.norm(dim=1) > 0.015, torch.ones_like(gain), gain)
+        gain = gain * valid.float()
+        p = prior[:, :d] + innovation * gain[:, None]
+        # Spread a re-acquired position error over the unobserved interval.
+        v = prior[:, d:] + innovation * gain[:, None] / (1 + last.age[:, None])
+        self.state = torch.cat((p, v), 1)
+        self.belief = Belief.update(last, self.state, valid, variance * (1 - gain))
+        return self.state

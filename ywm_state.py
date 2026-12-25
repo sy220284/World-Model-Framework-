@@ -13,9 +13,10 @@ class Belief:
     ids: tuple
     confidence: torch.Tensor
     variance: torch.Tensor
+    velocity_valid: torch.Tensor
 
     @classmethod
-    def update(cls, last, state, valid):
+    def update(cls, last, state, valid, variance=None):
         if not torch.isfinite(state).all():
             raise ValueError("non-finite belief")
         if last is None and not valid.all():
@@ -25,15 +26,18 @@ class Belief:
             if last is None
             else (last.age + 1) * (~valid)
         )
-        # Heuristic, not a calibrated posterior.
+        if variance is None:
+            variance = (0.005 + 0.025 * age.float()).square()
+        velocity_valid = torch.zeros_like(valid) if last is None else valid & last.valid
         return cls(
             state,
             valid,
             age,
             0 if last is None else last.tick + 1,
             tuple(range(len(state))),
-            1 / (1 + age.float()),
-            (0.005 + 0.025 * age.float()).square(),
+            1 / (1 + variance / 0.0004),
+            variance,
+            velocity_valid,
         )
 
     def status(self, extent):

@@ -6,7 +6,17 @@ from ywm_store import Library
 
 
 def signature(data, route):
-    return dict(keys={k: s["active"][k] for k, s in data["slots"].items()}, route=route)
+    # Evaluation metadata changes even when a challenger loses.
+    identity = {
+        k: route[k]
+        for k in ("regime", "rule_id", "active_weight", "alternatives")
+        if k in route
+    }
+    if route["active_weight"]:
+        identity["key"] = route["key"]
+    return dict(
+        keys={k: s["active"][k] for k, s in data["slots"].items()}, route=identity
+    )
 
 
 def enabled(lib, route, program):

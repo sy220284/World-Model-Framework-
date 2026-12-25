@@ -40,7 +40,10 @@ class Rule:
             or self.radius not in (2, 4, 8, 16)
             or self.scale not in (0, 3, 6, 9, 12)
             or type(self.local) != bool
-            or len(self.weights) != 4 + int(bool(self.scale))
+            or (
+                len(self.weights) != 4 + int(bool(self.scale))
+                and not (self.frequency and len(self.weights) == 6)
+            )
             or not all(math.isfinite(v) for v in self.weights)
         ):
             raise ValueError("invalid equation")
@@ -52,7 +55,7 @@ class Rule:
         return asdict(self)
 
 
-def features(x, a, radius, scale, local, frequency=0.0, tick=0):
+def features(x, a, radius, scale, local, frequency=0.0, tick=0, quadrature=False):
     p, v = x.chunk(2, -1)
     r = p[:, None] - p[:, :, None]
     terms = [
@@ -63,10 +66,15 @@ def features(x, a, radius, scale, local, frequency=0.0, tick=0):
     ]
     if scale:
         z = torch.tanh(scale * v.flip(-1))
+        if local:
+            z = z * (p[..., :1] > 0)
         if frequency:
             t = torch.as_tensor(tick, device=x.device, dtype=x.dtype).reshape(-1, 1, 1)
-            z = z * torch.cos(t * frequency)
-        terms.append(z * (p[..., :1] > 0) if local else z)
+            terms.append(z * torch.cos(t * frequency))
+            if quadrature:
+                terms.append(z * torch.sin(t * frequency))
+        else:
+            terms.append(z)
     return torch.stack(terms, -1)
 
 
@@ -91,7 +99,14 @@ class Equation(LawModel):
     def features(self, x, a, tick=0):
         r = self.rule
         return features(
-            x.double(), a.double(), r.radius, r.scale, r.local, r.frequency, tick
+            x.double(),
+            a.double(),
+            r.radius,
+            r.scale,
+            r.local,
+            r.frequency,
+            tick,
+            len(r.weights) == 6,
         )
 
 
@@ -104,11 +119,17 @@ def fit(rows, radius, scale=0, local=False, frequency=0.0):
         if frequency
         else 0
     )
-    f = features(x, a, radius, scale, local, frequency, time).reshape(len(y), -1)
+    f = features(x, a, radius, scale, local, frequency, time, bool(frequency)).reshape(
+        len(y), -1
+    )
     if torch.linalg.matrix_rank(f) < f.size(1):
         raise ValueError("unidentifiable features")
     w = torch.linalg.lstsq(f, y).solution
-    w[w.abs() < 1e-6] = 0
+    # Sequentially threshold insignificant columns, refitting retained terms.
+    keep = w.abs() >= 1e-6
+    if keep.any() and not keep.all():
+        w[~keep] = 0
+        w[keep] = torch.linalg.lstsq(f[:, keep], y).solution
     return Rule(radius, scale, local, tuple(w.tolist()), frequency)
 
 
@@ -154,4 +175,21 @@ def search(train, selection, *, temporal=False):
                         candidates.append((value + 2e-8, rule))
     if not candidates:
         raise ValueError("no identifiable candidates")
+    _, best = min(candidates, key=lambda t: t[0])
+    if best.frequency and loss(best, selection) > 1e-12:
+        # Refine off-grid frequency while fitting phase via linear quadratures.
+        lo = max(0.001, best.frequency - 0.1)
+        hi = min(2.0, best.frequency + 0.1)
+        for _ in range(30):
+            left, right = (2 * lo + hi) / 3, (lo + 2 * hi) / 3
+            values = []
+            for freq in (left, right):
+                rule = fit(train, best.radius, best.scale, best.local, freq)
+                value = loss(rule, selection)
+                candidates.append((value + 2e-8, rule))
+                values.append(value)
+            if values[0] < values[1]:
+                hi = right
+            else:
+                lo = left
     return min(candidates, key=lambda t: t[0])[1], len(candidates)

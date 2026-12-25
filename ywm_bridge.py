@@ -1,11 +1,11 @@
 """Connect validated programs to camera observations and action selection."""
 
 import torch
-from ywm_forecast import branches
-from ywm_planning import Planner
+from ywm_kernel import PairEngine
+import numpy as np
 from ywm_program import execute
 from ywm_state import result
-from ywm_vision import Scene, Tracker
+from ywm_vision import Scene, CameraTracker
 
 
 def reference(program, x, last, age, h):
@@ -39,11 +39,12 @@ def trial(
     if d not in (2, 3) or steps < 1 or not 0 <= weight <= 1:
         raise ValueError("invalid trial")
     scene = scene or Scene(seed, d, regime)
-    tracker = Tracker()
-    models = [r.model() for r in (rule, *alternatives)]
-    main = models[0]
-    rng = torch.Generator().manual_seed(seed)
-    planner = Planner("cem", risk=0.25 if alternatives else 0.0)
+    tracker = CameraTracker()
+    engine = PairEngine((rule, *alternatives))
+    rng = np.random.default_rng(seed)
+    risk_steps = 0
+    recovery = []
+    lost_at = None
     distances = []
     actions = []
     frames = []
@@ -74,10 +75,24 @@ def trial(
             )
         if b.valid[1]:
             last = x[1].clone()
-        window = min(planner.horizon, steps - t)
-        forecast = branches(models, x, x.new_zeros((window, len(x), d)), t, b.variance)
-        h = forecast.effective
-        target = forecast.mean[:h, 1, :d]
+        if not b.valid[1] and lost_at is None:
+            lost_at = t
+        if b.valid[1] and lost_at is not None:
+            recovery.append(t - lost_at)
+            lost_at = None
+        uncertain = bool(alternatives) and (
+            t < 2 or residual > 0.012 or not b.valid.all()
+        )
+        risk_steps += int(uncertain)
+        window = min(5, steps - t)
+        paths = engine.predict(
+            x.numpy()[None].astype(float), np.zeros((1, window, 2, d)), t, uncertain
+        )[:, 0, :, :, :d]
+        spread = np.sqrt(
+            (paths.var(0) + b.variance.numpy()[None, :, None]).sum(-1)
+        ).max(1)
+        h = max(1, int(np.cumprod(spread < 0.08).sum()))
+        target = x.new_tensor(paths[0, :h, 1])
         # Close distance first, then track. Both arms share the same controller.
         phase = "move" if (x[0, :d] - x[1, :d]).norm() > 0.45 else "track"
         if program is not None and phase == "move":
@@ -99,20 +114,14 @@ def trial(
 
                 proposal = camera_velocity(modules, pixel, sample, x, t, h)
                 proposals += 1
-            sample = (pixel, t, x[1, d:].clone())
+            sample = (pixel, t, x[1, d:].clone(), bool(b.velocity_valid[1]))
         phases.append(phase)
-        a = planner.choose(
-            lambda pair: main.rollout(*pair, tick=t)[0],
-            rng,
-            x,
-            target,
-            "track",
-            models[1:],
-            pursuit=True,
-            proposal=proposal,
-            tick=t,
+        a = engine.plan(x, target, t, rng, uncertain, proposal)
+        prior = x.new_tensor(
+            engine.predict(
+                x.numpy()[None].astype(float), a.numpy()[None, None], t, False
+            )[0, 0, 0]
         )
-        prior = main(x[None], a[None], tick=t)[0][0]
         scene.step(a)
         actions.append(a)
         # Ground truth is used only for external scoring.
@@ -122,13 +131,14 @@ def trial(
                 dict(
                     tick=t,
                     observed=b.valid.tolist(),
+                    velocity_valid=b.velocity_valid.tolist(),
                     peak=pixel.tolist() if pixel is not None else None,
                     age=b.age.tolist(),
                     confidence=b.confidence.tolist(),
                     status=b.status(3.0),
                     state=x.tolist(),
                     horizon=h,
-                    spread=float(forecast.worst_offset.max()),
+                    spread=float(spread.max()),
                     innovation=residual,
                     phase=phase,
                     target=target[-1].tolist(),
@@ -139,6 +149,8 @@ def trial(
     return dict(
         status="executed",
         misses=tracker.missed,
+        recovery=recovery,
+        risk_steps=risk_steps,
         proposals=proposals,
         frames=frames,
         energy=float(torch.stack(actions).square().sum()),

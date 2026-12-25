@@ -50,6 +50,7 @@ class Sensors:
     horizon: np.ndarray
     ego: np.ndarray
     drift: np.ndarray
+    speed_known: np.ndarray | None = None
 
     def run(self, bank):
         """Each program consumes live upstream outputs, never its training labels."""
@@ -57,6 +58,8 @@ class Sensors:
         q = apply(bank, "象", self.previous, self.origin, self.zoom)
         v = apply(bank, "数", p, q, self.gap)
         field = apply(bank, "理", v, self.initial_speed, self.kick)
+        if self.speed_known is not None:
+            field = np.where(self.speed_known, field, 0.0)
         nxt = apply(bank, "变", v, field, self.drive)
         h = self.horizon
         forecast = apply(
@@ -155,7 +158,7 @@ def score(scene, bank):
 
 def camera_sample(pixel, sample, x, t, h):
     """Translate a velocity servo proposal into the camera planner's coordinates."""
-    prior, tick, speed = sample
+    prior, tick, speed, *known = sample
     d = len(pixel)
     origin = np.array([[64.0, 64.0, 0.0]])[:, :d]
     scale = np.array([[128 / 6, 128 / 6, 1.0]])[:, :d]
@@ -174,6 +177,7 @@ def camera_sample(pixel, sample, x, t, h):
         x[0, :d].numpy()[None],
         zero,
     )
+    sensors.speed_known = np.array([[known[0] if known else tick > 0]])
     return sensors
 
 

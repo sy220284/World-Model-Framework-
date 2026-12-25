@@ -39,7 +39,8 @@ class Practice:
         return dict(
             gap=s.gap,
             horizon=s.horizon,
-            speed=s.initial_speed,
+            initialized=s.speed_known.astype(float),
+            speed=(s.frame - s.previous) / s.zoom / s.gap,
             separation=(s.frame - s.origin) / s.zoom - s.ego,
         )
 
@@ -77,7 +78,12 @@ def exercises(episodes):
                     inputs.append(s)
                     ids.append(index)
                     targets.append((np.array(later["peak"]) - s.origin) / s.zoom)
-            previous = (pixel, f["tick"], x[1, d:])
+            previous = (
+                pixel,
+                f["tick"],
+                x[1, d:],
+                f.get("velocity_valid", [False, f["tick"] > 0])[1],
+            )
     if not inputs:
         return None
     values = {
