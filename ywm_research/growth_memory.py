@@ -354,34 +354,27 @@ def retrieve_library(memory,contract:NumericContract,*,context:str,mappings=(),m
     def reject(release_id,reason,message):
         rejected.append(MappingProxyType({"release_id":release_id,"reason":reason,"message":message}))
     bundles=[]
-    active=memory.active() if contract.domain in DOMAINS else []
-    seen_active=set()
-    for row in active:
-        try:
-            rid=_release_id(row["id"])
-        except (KeyError,TypeError,ValueError):
-            reject(None,"invalid_release","invalid active release identity")
-            continue
-        seen_active.add(rid)
-        if row.get("context")!=context and rid not in explicit:
-            reject(rid,"binding_required","different task context has no explicit binding")
-            continue
+    # Do not load unrelated contexts only to reject them. The ledger can filter
+    # its active routes, and a caller's explicit cross-context binding names the
+    # exact immutable version to read. _Resolver checks active status again.
+    candidates=set()
+    if contract.domain not in DOMAINS:
+        for rid in sorted(explicit) or [None]:
+            reject(rid,"unsupported_domain","persistent reuse is restricted to inventory and knowledge tables")
+    else:
+        for row in memory.active(context=context):
+            try:
+                candidates.add(_release_id(row["id"]))
+            except (KeyError,TypeError,ValueError):
+                reject(None,"invalid_release","invalid active release identity")
+        candidates.update(explicit)
+    for rid in sorted(candidates):
         try:
             bundle=_Resolver(memory,max_releases).resolve(rid,root=True)
             mapping,args=_authorize(bundle.root,contract,context,stage,explicit.get(rid))
             bundles.append((bundle,mapping,args))
         except ReuseError as exc:
             reject(rid,exc.code,str(exc))
-    for rid in sorted(set(explicit)-seen_active):
-        if contract.domain not in DOMAINS:
-            reject(rid,"unsupported_domain","persistent reuse is restricted to inventory and knowledge tables")
-        else:
-            try:
-                record=memory.get(rid)
-            except (ValueError,KeyError):
-                reject(rid,"unknown_release","explicitly bound release does not exist")
-            else:
-                reject(rid,"inactive_release","explicitly bound release is not an active root")
     # A single in-memory content ID cannot retain two independent release
     # provenances. Exclude every affected bundle, not whichever appears last.
     release_options={}

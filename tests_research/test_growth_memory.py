@@ -1,4 +1,5 @@
 """Verified persistent capability reuse on independent typed inventory tables."""
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -140,6 +141,50 @@ class GrowthMemoryTests(unittest.TestCase):
         publish(self.memory,'legacy','stock',signature={'world':'not-a-numeric-contract'})
         self.assertFalse(retrieve_library(self.memory,BASE,context='stock').bindings)
         self.assertFalse(retrieve_library(self.memory,NumericContract('numeric',BASE.features,BASE.target,BASE.target_unit),context='stock').bindings)
+
+    def test_lookup_uses_exact_context_and_only_explicit_cross_context_ids(self):
+        chosen=publish(self.memory,'chosen','stock')
+        unrelated=publish(self.memory,'unrelated','elsewhere')
+        class ReadTrace:
+            def __init__(self,memory):self.memory=memory;self.contexts=[];self.reads=[]
+            def active(self,context=None,signature=None):
+                self.contexts.append(context)
+                return self.memory.active(context,signature)
+            def get(self,release_id):
+                self.reads.append(release_id)
+                return self.memory.get(release_id)
+        trace=ReadTrace(self.memory)
+        growth=retrieve_library(trace,RENAMED,context='renamed',mappings=(binding(chosen),))
+        self.assertEqual(trace.contexts,['renamed'])
+        self.assertIn(chosen['id'],trace.reads)
+        self.assertNotIn(unrelated['id'],trace.reads)
+        self.assertEqual(growth.bindings[CAP.id],('stock','delivery'))
+        expr=Expr.ref(CAP.id,Expr.var('stock'),Expr.var('delivery'))
+        self.assertEqual(growth.binding_records(expr),[binding(chosen).to_record()])
+        self.assertNotIn(unrelated['id'],{x['release_id'] for x in growth.report()['rejected']})
+
+    def test_tampered_content_and_dependency_cycle_are_rejected_after_reopen(self):
+        first=publish(self.memory,'first','stock')
+        second=publish(self.memory,'second','different')
+        third=publish(self.memory,'third','unverified')
+        self.memory.close()
+        # Public Memory publication cannot create a self-dependency; simulate an
+        # externally corrupted checkpoint on this test's disposable SQLite file.
+        with sqlite3.connect(self.path) as connection:
+            connection.execute('INSERT INTO dependencies VALUES (?,?,?)',(first['id'],first['id'],0))
+            connection.execute('UPDATE capabilities SET program=? WHERE id=?',
+                               ('{"params":["opening","received"],"expr":{"var":"opening"}}',second['id']))
+            connection.execute('UPDATE capabilities SET evidence=? WHERE id=?',
+                               ('{"passed":false,"validation":[]}',third['id']))
+        self.memory=Memory(self.path);self.addCleanup(self.memory.close)
+        before=self.memory.status()
+        for name,reason,rid in [('stock','invalid_release',first['id']),
+                                ('different','invalid_release',second['id']),
+                                ('unverified','unverified_release',third['id'])]:
+            result=retrieve_library(self.memory,BASE,context=name)
+            self.assertFalse(result.library)
+            self.assertIn((rid,reason),{(row['release_id'],row['reason']) for row in result.report()['rejected']})
+        self.assertEqual(self.memory.status(),before)
 
     def test_invalid_executable_dependency_set_and_capacity_fail_closed(self):
         parent=publish(self.memory,'parent','stock')

@@ -10,14 +10,19 @@ from pathlib import Path
 def main():
     parser = argparse.ArgumentParser(
         prog="python -m ywm_research",
-        description="Independent world representation and capability research")
+        description="Independent capability learning with fixed-symbolic defaults; "
+                    "mixed prediction and representation studies are opt-in research")
     sub = parser.add_subparsers(dest="command", required=True)
     for name, description in (
-        ("demo", "Observe inventory data, discover a gap, validate and persist a capability"),
+        ("demo", "Observe inventory, validate and reuse fixed-symbolic capabilities"),
         ("status", "Inspect the persistent research capability ledger"),
     ):
         cmd = sub.add_parser(name, help=description)
         cmd.add_argument("--store", required=True, type=Path)
+        if name == "demo":
+            cmd.add_argument("--compare-backends", action="store_true",
+                             help="Opt-in research: retrain the small learned comparator; "
+                                  "never changes the published symbolic model")
     learn = sub.add_parser("learn", help="Learn one capability from disjoint structured data")
     for arg in ("store", "train", "validation"):
         learn.add_argument("--"+arg, required=True, type=Path)
@@ -25,12 +30,30 @@ def main():
         learn.add_argument("--"+arg, required=True)
     learn.add_argument("--features", required=True, nargs="+")
     learn.add_argument("--budget", type=int, default=100)
-    learn.add_argument("--schedule", choices=("fixed", "adaptive"), default="fixed")
+    from .world import SixStage
+    learn.add_argument("--stage", choices=tuple(stage.value for stage in SixStage),
+                       help="Explicit semantic stage for the independently validated numeric release")
+    learn.add_argument("--schedule", choices=("fixed", "adaptive"), default="fixed",
+                       help="Fixed symbolic search by default; adaptive is opt-in research")
     predict = sub.add_parser("predict", help="Predict without training from an active release")
     predict.add_argument("--store", required=True, type=Path)
     predict.add_argument("--release", required=True)
     predict.add_argument("--observations", required=True, type=Path)
-    route = sub.add_parser("route", help="Train and select a mixed prediction backend on disjoint data")
+    stage_run = sub.add_parser("stage-run", help="Execute an explicitly ordered offline numeric stage plan")
+    for name in ("store","plan","observations"):
+        stage_run.add_argument("--"+name,required=True,type=Path)
+    stage_run.add_argument("--output",type=Path)
+    feedback = sub.add_parser("stage-feedback", help="Bind observed learning outcomes to a completed stage run and prepare retraining")
+    for name in ("store","plan","observations","receipt","outcomes"):
+        feedback.add_argument("--"+name,required=True,type=Path)
+    feedback.add_argument("--source",required=True)
+    feedback.add_argument("--context",required=True)
+    feedback.add_argument("--stage",choices=tuple(stage.value for stage in SixStage),required=True)
+    feedback.add_argument("--role",choices=("learning","train"),required=True,help="Declare newly observed learning data, never validation or blind data")
+    feedback.add_argument("--abs-tol",type=float,default=.1)
+    feedback.add_argument("--train-output",type=Path)
+    route = sub.add_parser("route", help="Opt-in research: train and compare mixed prediction backends on disjoint data",
+                           description="Experimental model comparison, not the default capability learning path.")
     route.add_argument("--train", required=True, type=Path)
     route.add_argument("--selection", required=True, type=Path)
     route.add_argument("--features", required=True, nargs="+")
@@ -40,16 +63,19 @@ def main():
     route.add_argument("--max-abs-error", type=float, required=True)
     route.add_argument("--expected-predictions", type=int, default=100)
     route.add_argument("--max-inference-seconds-per-row", type=float)
-    route.add_argument("--strategy", choices=("eager","staged"), default="eager")
-    route.add_argument("--symbolic-schedule", choices=("fixed","adaptive"), default="fixed")
+    route.add_argument("--strategy", choices=("eager","staged"), default="eager",
+                       help="Research comparison: eager trains both; staged may skip the learned backend")
+    route.add_argument("--symbolic-schedule", choices=("fixed","adaptive"), default="fixed",
+                       help="Fixed symbolic search unless explicitly studying adaptive scheduling")
     route.add_argument("--output", required=True, type=Path)
-    route_predict = sub.add_parser("route-predict", help="Use a frozen routing model without retraining")
+    route_predict = sub.add_parser("route-predict", help="Use an existing frozen experimental routing model; no retraining")
     route_predict.add_argument("--model", required=True, type=Path)
     route_predict.add_argument("--observations", required=True, type=Path)
     diagnose = sub.add_parser("diagnose", help="Classify paired learning-feedback residuals")
     diagnose.add_argument("--feedback", required=True, type=Path)
     diagnose.add_argument("--abs-tol", required=True, type=float)
-    representation = sub.add_parser("train-representation", help="Learn a predictive representation from disjoint temporal observations")
+    representation = sub.add_parser("train-representation", help="Opt-in research: train a predictive representation on disjoint temporal observations",
+                                    description="Experimental learned representation; independent net benefit is not established.")
     for argument in ("train","selection","output"):
         representation.add_argument("--"+argument, required=True, type=Path)
     representation.add_argument("--source",required=True)
@@ -61,18 +87,20 @@ def main():
     representation.add_argument("--latent-dim",type=int,default=2)
     representation.add_argument("--seed",type=int,default=0)
     representation.add_argument("--learning-rate",type=float,default=.04)
-    future = sub.add_parser("predict-future", help="Forecast from a frozen representation using past observations only")
+    future = sub.add_parser("predict-future", help="Use an existing frozen representation for past-only forecasting; no retraining")
     future.add_argument("--model",required=True,type=Path)
     future.add_argument("--observations",required=True,type=Path)
     future.add_argument("--source",required=True)
     future.add_argument("--at",type=int)
-    representation_demo = sub.add_parser("representation-demo", help="Compare predictive representations and last-visible forecasts on public data")
+    representation_demo = sub.add_parser("representation-demo", help="Opt-in research: compare temporal representations and last-visible forecasts on public data",
+                                         description="Public development comparison, not a default predictor.")
     representation_demo.add_argument("--domain", choices=("both","inventory","knowledge"), default="both")
     representation_demo.add_argument("--seed",type=int,default=17)
     representation_demo.add_argument("--epochs",type=int,default=200)
     representation_demo.add_argument("--latent-dim",type=int,default=2)
     representation_demo.add_argument("--include-world",action="store_true")
-    exp = sub.add_parser("experiment", help="Run the paired independent research experiment")
+    exp = sub.add_parser("experiment", help="Opt-in research: reproduce the paired independent experiment",
+                         description="Explicit reproducibility entry point; not a default production or prediction path.")
     exp.add_argument("--seed", type=int, default=17)
     exp.add_argument("--generations", type=int, default=5)
     exp.add_argument("--budget", type=int, default=100)
@@ -82,7 +110,7 @@ def main():
     args = parser.parse_args()
     if args.command == "demo":
         from .runtime import demo
-        result = demo(args.store)
+        result = demo(args.store, compare_backends=args.compare_backends)
     elif args.command == "status":
         from .runtime import status
         result = status(args.store)
@@ -90,11 +118,42 @@ def main():
         from .runtime import learn
         result = learn(store=args.store, train_path=args.train, validation_path=args.validation,
                        features=args.features, target=args.target, source=args.source,
-                       context=args.context, budget=args.budget, schedule=args.schedule)
+                       context=args.context, budget=args.budget, schedule=args.schedule, stage=args.stage)
     elif args.command == "predict":
         from .runtime import predict
         result = predict(store=args.store, release_id=args.release,
                          observations_path=args.observations)
+    elif args.command in ("stage-run","stage-feedback"):
+        from .memory import Memory
+        from .runtime import _load_world
+        from .stage_runtime import StageStep, run_stages
+        if not args.store.is_file():
+            raise ValueError("research ledger does not exist")
+        raw=json.loads(args.plan.read_text(encoding="utf-8"))
+        if not isinstance(raw,list):
+            raise ValueError("stage plan must be a JSON array")
+        steps=tuple(StageStep.from_record(item) for item in raw)
+        world=_load_world(args.observations)
+        if args.command == "stage-run":
+            if args.output and args.output.exists():
+                raise FileExistsError("choose a new receipt path")
+            with Memory(args.store) as memory:
+                result=run_stages(memory,steps,world)
+            if args.output:
+                with args.output.open("x",encoding="utf-8") as f:
+                    json.dump(result,f,ensure_ascii=False,allow_nan=False,indent=2)
+                    f.write("\n")
+        else:
+            from .stage_feedback import review_stage_feedback
+            if args.train_output and args.train_output.exists():
+                raise FileExistsError("choose a new training output path")
+            receipt=json.loads(args.receipt.read_text(encoding="utf-8"))
+            with Memory(args.store) as memory:
+                result=review_stage_feedback(memory,steps,world,receipt,_load_world(args.outcomes),
+                    source=args.source,context=args.context,stage=args.stage,abs_tol=args.abs_tol,role=args.role)
+            if args.train_output and result["training_count"]:
+                with args.train_output.open("x",encoding="utf-8") as f:
+                    f.write(result["training_jsonl"])
     elif args.command == "route":
         if args.output.exists():
             raise FileExistsError("route output already exists; choose a new path")

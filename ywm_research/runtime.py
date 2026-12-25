@@ -3,7 +3,7 @@ import json
 from statistics import mean
 from pathlib import Path
 
-from .backends import LearnedBackend, NumericContract, SymbolicBackend
+from .backends import NumericContract, SymbolicBackend
 from .birth import PredictionTracker, fit
 from .memory import Memory
 from .structure import Capability, Expr, canonical
@@ -124,7 +124,8 @@ def _transfer(memory, parent_release, parent_cap):
         release = existing[0]
     else:
         result = fit(train, labels, budget=120, validation_rows=val,
-                     validation_targets=val_labels, library={parent_cap.id: parent_cap})
+                     validation_targets=val_labels, library={parent_cap.id: parent_cap},
+                     schedule="fixed")
         cap = result.capability
         if result.status != "admitted" or cap is None or _refs(cap.expr) != {parent_cap.id}:
             raise RuntimeError("rebound task failed to reuse the independently published capability")
@@ -141,19 +142,23 @@ def _transfer(memory, parent_release, parent_cap):
             "retention_mse": held_mse, "retention_passed": held_mse <= 1e-8}
 
 
-def _backend_study(train, holdout, capability):
-    contract = NumericContract.from_world(train, _FEATURES, _TARGET)
-    symbolic = SymbolicBackend(contract, capability)
+def _backend_study(train, holdout, symbolic):
+    """Explicit historical research comparison, never a release admission gate."""
+    from .backends import LearnedBackend
+
+    contract = symbolic.contract
     learned = LearnedBackend.fit(train, _FEATURES, _TARGET, seed=17, epochs=300)
     rows, targets = _examples(holdout)
     # The two models share the same observation contract and are independently
     # evaluated, not blended or selected from holdout labels.
     return {
         "signature": contract.signature(),
+        "mode": "explicit_research_comparison",
+        "learned_status": "evaluated",
         "learned_holdout_mse": mean((learned.predict(r)-y)**2 for r,y in zip(rows,targets)),
         "symbolic_holdout_mse": mean((symbolic.predict(r)-y)**2 for r,y in zip(rows,targets)),
         "learned_feature_dimension": len(learned.latent_features(rows[0])),
-    }, symbolic
+    }
 
 
 def _six_stages(world, signature, capability, predictor):
@@ -180,8 +185,14 @@ def _six_stages(world, signature, capability, predictor):
     }
 
 
-def demo(path):
-    """Run a deterministic, small, invented inventory scenario (not a benchmark)."""
+def demo(path, *, compare_backends=False):
+    """Invented inventory scenario using validated fixed-symbolic capabilities.
+
+    The historical learned-backend comparison requires explicit opt-in. It
+    measures a separate ephemeral candidate and never changes a release.
+    """
+    if type(compare_backends) is not bool:
+        raise ValueError("compare_backends must be an explicit boolean")
     train = _world("train", [(4, 3), (9, 2), (3, 7), (5, 2), (10, 6), (14, 8)])
     validation = _world("validation", [(8, 5), (6, 9), (11, 4)])
     retention = _world("retention", [(2, 10), (13, 7), (1, 6)])
@@ -216,7 +227,8 @@ def demo(path):
             capability, _ = _resolve_release(memory, stored["id"])
         else:
             result = fit(gap.rows, gap.targets, budget=500,
-                         validation_rows=val_rows, validation_targets=val_labels)
+                         validation_rows=val_rows, validation_targets=val_labels,
+                         schedule="fixed")
             capability = result.capability
             trials = result.trials
             if capability is None or result.status != "admitted":
@@ -230,7 +242,18 @@ def demo(path):
                                     evidence=evidence, receipt="demo:publication")
         held_mse = _mse(capability, held_rows, held_labels)
         transferred = _transfer(memory, stored, capability)
-        backends, symbolic = _backend_study(train, retention, capability)
+        contract = NumericContract.from_world(train, _FEATURES, _TARGET)
+        symbolic = SymbolicBackend(contract, capability)
+        backends = {
+            "signature": contract.signature(),
+            "mode": "default_symbolic",
+            "learned_status": "not_run",
+            "learned_holdout_mse": None,
+            "learned_feature_dimension": None,
+            "symbolic_holdout_mse": held_mse,
+        }
+        if compare_backends:
+            backends = _backend_study(train, retention, symbolic)
         stages = _six_stages(train, signature, capability, symbolic)
         return {"domain": _DOMAIN, "world_digest": train.digest(),
                 "gap": {"observations": len(gap.event_ids), "context": gap.context},
@@ -260,7 +283,8 @@ def _load_world(path):
     raise ValueError("observations must be structured CSV or JSONL")
 
 
-def learn(*, store, train_path, validation_path, features, target, source, context, budget=100, schedule='fixed'):
+def learn(*, store, train_path, validation_path, features, target, source, context, budget=100,
+          schedule='fixed', stage=None):
     """Learn from explicitly sourced, episode-disjoint table observations.
 
     The candidate is generated only from training labels; validation comes
@@ -273,6 +297,11 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
     train, validation = _load_world(train_path), _load_world(validation_path)
     contract = NumericContract.from_world(train, features, target)
     signature = {"numeric_contract": contract.to_record()}
+    if stage is not None:
+        from .world import SixStage
+        stage = SixStage(stage).value
+        signature["stage"] = stage
+    stage_report = {"stage": stage} if stage is not None else {}
     if validation.task_signature(features, target) != contract.signature():
         raise ValueError("training and validation schemas differ")
     if set(e.episode for e in train.observations) & set(e.episode for e in validation.observations):
@@ -296,7 +325,8 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
             current = memory.get(prior["id"])
             return {"published": current["status"] == "active" and prior.get("validation_passed", True),
                     "release_id": current["id"], "status": current["status"],
-                    "revalidated": prior.get("revalidated", False), "replayed": True}
+                    "revalidated": prior.get("revalidated", False), "replayed": True,
+                    **stage_report}
         register(memory, "train", train)
         evidence = register(memory, "validation", validation)
         # No use of validation labels during selection.
@@ -316,7 +346,8 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
         return {"published": current["status"] == "active" and current.get("validation_passed", True),
                 "release_id": current["id"], "status": current["status"], "validation_mse": val_loss,
                 "train_mse": candidate.train_loss, "trials": candidate.trials,
-                "revalidated": current.get("revalidated", False), "replayed": False, "schedule": schedule}
+                "revalidated": current.get("revalidated", False), "replayed": False, "schedule": schedule,
+                **stage_report}
 
 
 def predict(*, store, release_id, observations_path):
