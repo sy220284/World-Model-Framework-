@@ -54,6 +54,17 @@ def main():
     feedback.add_argument("--role",choices=("learning","train"),required=True,help="Declare newly observed learning data, never validation or blind data")
     feedback.add_argument("--abs-tol",type=float,default=.1)
     feedback.add_argument("--train-output",type=Path)
+    task_learn=sub.add_parser("stage-task-learn",help="Learn a versioned offline task from independent fact/outcome worlds and exact producer receipts")
+    for name in ("store","step","train-query","train-outcomes","validation-query","validation-outcomes"):
+        task_learn.add_argument("--"+name,required=True,type=Path)
+    for name in ("producer-plan","train-receipt","validation-receipt"):
+        task_learn.add_argument("--"+name,type=Path)
+    task_learn.add_argument("--source",required=True)
+    task_learn.add_argument("--budget",type=int,default=100)
+    task_suggest=sub.add_parser("stage-suggest",help="Read-only shortest structurally compatible verified task plan; no prediction")
+    for name in ("store","goal","observations"):
+        task_suggest.add_argument("--"+name,required=True,type=Path)
+    task_suggest.add_argument("--output",type=Path,help="Write a ready plan array for stage-run without overwriting")
     route = sub.add_parser("route", help="Opt-in research: train and compare mixed prediction backends on disjoint data",
                            description="Experimental model comparison, not the default capability learning path.")
     route.add_argument("--train", required=True, type=Path)
@@ -170,6 +181,41 @@ def main():
             if args.train_output and result["training_count"]:
                 with args.train_output.open("x",encoding="utf-8") as f:
                     f.write(result["training_jsonl"])
+    elif args.command == "stage-task-learn":
+        from .memory import Memory
+        from .runtime import _load_world
+        from .stage_runtime import StageStep
+        from .stage_tasks import learn_stage_task
+        def read_json(path):
+            return json.loads(path.read_text(encoding="utf-8"))
+        step=StageStep.from_record(read_json(args.step))
+        supplied=(args.producer_plan,args.train_receipt,args.validation_receipt)
+        if any(supplied) and not all(supplied):
+            raise ValueError("derived task learning requires producer plan and both independent receipts")
+        kwargs={}
+        if all(supplied):
+            kwargs={"producer_steps":read_json(args.producer_plan),
+                    "train_receipt":read_json(args.train_receipt),
+                    "validation_receipt":read_json(args.validation_receipt)}
+        with Memory(args.store) as memory:
+            result=learn_stage_task(memory,step,_load_world(args.train_query),_load_world(args.train_outcomes),
+                _load_world(args.validation_query),_load_world(args.validation_outcomes),
+                source=args.source,budget=args.budget,**kwargs)
+    elif args.command == "stage-suggest":
+        from .memory import Memory
+        from .runtime import _load_world
+        from .stage_tasks import TaskGoal,suggest_plan
+        if not args.store.is_file():
+            raise ValueError("research ledger does not exist")
+        if args.output and args.output.exists():
+            raise FileExistsError("choose a new plan path")
+        goal=TaskGoal.from_record(json.loads(args.goal.read_text(encoding="utf-8")))
+        with Memory(args.store) as memory:
+            result=suggest_plan(memory,_load_world(args.observations),goal)
+        if args.output and result["status"]=="ready":
+            with args.output.open("x",encoding="utf-8") as f:
+                json.dump(result["plan"],f,ensure_ascii=False,indent=2)
+                f.write("\n")
     elif args.command == "route":
         if args.output.exists():
             raise FileExistsError("route output already exists; choose a new path")

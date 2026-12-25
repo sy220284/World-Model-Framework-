@@ -423,6 +423,8 @@ def predict(*, store, release_id, observations_path):
         signature = release["signature"]
         if not isinstance(signature, dict) or "numeric_contract" not in signature:
             raise ValueError("release has no external numeric observation contract")
+        if "task_contract" in signature:
+            raise ValueError("versioned task predictions require stage-run with exact source and time contracts")
         contract = NumericContract.from_record(signature["numeric_contract"])
         cap, library = _resolve_release(memory, release_id)
         if set(cap.params) != set(contract.feature_names):

@@ -539,6 +539,8 @@ class Memory:
 
     def stage(self, context, signature, program, dependencies=(), receipt=None):
         """Persist a new unapproved candidate; never activate it implicitly."""
+        if isinstance(signature,dict) and "task_contract" in signature:
+            raise ValueError("versioned stage tasks require learn_stage_task with replayed evidence")
         content = self._content(context, signature, program, dependencies)
         return self._mutate("stage", receipt, content, lambda: self._stage(content))
 
@@ -612,6 +614,8 @@ class Memory:
         in this publication transaction. Exact receipt retries return the historical
         outcome; they do not execute a new publication or renew its authorization.
         """
+        if isinstance(signature,dict) and "task_contract" in signature:
+            raise ValueError("versioned stage tasks require learn_stage_task with replayed evidence")
         content = self._content(context, signature, program, dependencies)
         if not isinstance(require_active, (tuple, list)):
             raise ValueError("require_active must be a sequence of release IDs")
@@ -624,38 +628,126 @@ class Memory:
         if required:
             request["require_active"] = required
 
-        def write():
-            # _mutate already holds BEGIN IMMEDIATE: an interleaving writer
-            # cannot retire/replace a selected root between this check and the
-            # validation claim + activation commit.
-            for rid in required:
-                row = self._db.execute("SELECT status FROM capabilities WHERE id=?", (rid,)).fetchone()
-                if row is None or row["status"] != "active":
-                    raise ValueError("required selected release is not active")
-            key = canonical_hash(content)
-            existing = self._db.execute("SELECT status FROM capabilities WHERE id=?", (key,)).fetchone()
-            if existing is not None:
-                if existing["status"] != "active":
-                    raise ValueError("immutable version already exists and is not active")
-                fresh = _clean(evidence)
-                # Preserve the original release evidence. Each subsequent
-                # validation is an immutable event with fresh claims.
-                self._claim_validation(key, fresh)
-                if not fresh["passed"]:
-                    # Do not leave a route active after it fails new evidence.
-                    # The previously validated immutable dependency remains
-                    # available only in its prior proved context.
-                    self._db.execute("UPDATE capabilities SET status='retired' WHERE id=?", (key,))
-                self._charge({"id": key, "revalidation": fresh})
-                return {**self.get(key), "revalidated": True,
-                        "validation_passed": fresh["passed"], "latest_validation": fresh}
-            record = self._stage(content)
-            record = self._validate(record["id"], _clean(evidence))
-            if record["status"] == "validated":
-                record = self._activate(record["id"])
-            return record
+        return self._mutate("publish", receipt, request,
+                            lambda: self._publish_content(content,evidence,required))
 
-        return self._mutate("publish", receipt, request, write)
+    def _publish_content(self, content, evidence, required):
+        # _mutate already holds BEGIN IMMEDIATE: an interleaving writer
+        # cannot retire/replace a selected root between this check and the
+        # validation claim + activation commit.
+        for rid in required:
+            row = self._db.execute("SELECT status FROM capabilities WHERE id=?", (rid,)).fetchone()
+            if row is None or row["status"] != "active":
+                raise ValueError("required selected release is not active")
+        key = canonical_hash(content)
+        existing = self._db.execute("SELECT status FROM capabilities WHERE id=?", (key,)).fetchone()
+        if existing is not None:
+            if existing["status"] != "active":
+                raise ValueError("immutable version already exists and is not active")
+            fresh = _clean(evidence)
+            # Preserve the original release evidence. Each subsequent
+            # validation is an immutable event with fresh claims.
+            self._claim_validation(key, fresh)
+            if not fresh["passed"]:
+                # Do not leave a route active after it fails new evidence.
+                # The previously validated immutable dependency remains
+                # available only in its prior proved context.
+                self._db.execute("UPDATE capabilities SET status='retired' WHERE id=?", (key,))
+            self._charge({"id": key, "revalidation": fresh})
+            return {**self.get(key), "revalidated": True,
+                    "validation_passed": fresh["passed"], "latest_validation": fresh}
+        record = self._stage(content)
+        record = self._validate(record["id"], _clean(evidence))
+        if record["status"] == "validated":
+            record = self._activate(record["id"])
+        return record
+
+    def _publish_stage_task(self, context, signature, program, train_samples,
+                            validation_samples, proof, passed, losses, require_active=()):
+        """Internal stage-task admission. Projection replay is performed before
+        this boundary; one transaction registers both splits and publishes.
+        The versioned proof retains hashes and exact release IDs, not worlds.
+        """
+        content=self._content(context,signature,program,())
+        train=self._sample_request(train_samples,"train")
+        validation=self._sample_request(validation_samples,"validation")
+        if (type(passed) is not bool or not isinstance(losses,dict)
+                or set(losses)!={"mse","train_mse"} or not isinstance(signature,dict)
+                or set(signature)!={"numeric_contract","stage","task_contract"}):
+            raise ValueError("task requires exact versioned signature and explicit validation result")
+        required=sorted(_text(rid,"required producer release") for rid in require_active)
+        if len(set(required))!=len(required):
+            raise ValueError("duplicate required producer")
+        request={"content":content,"train":train,"validation":validation,
+                 "proof":_clean(proof),"passed":passed,"losses":_clean(losses),
+                 "require_active":required}
+        receipt="stage-task:"+canonical_hash(request)
+
+        def write():
+            # All sample intake and publishing roll back together if a required
+            # previously replayed producer was replaced or a role is invalid.
+            existing=self._db.execute("SELECT * FROM capabilities WHERE id=?",
+                                      (canonical_hash(content),)).fetchone()
+            if existing is not None and existing["status"]=="active":
+                prior=self._record(existing)
+                self.verify_stage_task_release(prior["id"],prior["evidence"])
+            self._insert_samples(train,"train")
+            self._insert_samples(validation,"validation")
+            evidence={"passed":passed,"validation":[{k:r[k] for k in ("source","episode","sample_id")}
+                for r in validation],"stage_task_receipt":receipt,**losses}
+            release=self._publish_content(content,evidence,required)
+            return {"release":release,"request":request}
+
+        return self._mutate("stage_task_publish",receipt,request,write)
+
+    def verify_stage_task_release(self, release_id, evidence):
+        """Verify the versioned task's actual admission event and data roles.
+
+        A hand-authored task signature and a generic passed Memory claim are
+        insufficient. Evidence is still based on caller-supplied source facts.
+        No raw query world, labels, or solver is reconstructed by this ledger.
+        """
+        receipt=evidence.get("stage_task_receipt") if isinstance(evidence,dict) else None
+        if not isinstance(receipt,str) or not receipt.startswith("stage-task:"):
+            raise ValueError("task release has no verified stage-task admission")
+        row=self._db.execute("""SELECT kind,request_hash,result FROM events
+            WHERE receipt=?""",(receipt,)).fetchone()
+        if row is None or row["kind"]!="stage_task_publish":
+            raise ValueError("task release lacks a real stage-task admission event")
+        event=json.loads(row["result"])
+        req=event.get("request") if isinstance(event,dict) else None
+        if (not isinstance(req,dict) or set(req)!={"content","train","validation","proof","passed","losses","require_active"}
+                or not isinstance(event.get("release"),dict)
+                or canonical_hash({"kind":"stage_task_publish","request":req})!=row["request_hash"]
+                or receipt!="stage-task:"+canonical_hash(req)
+                or canonical_hash(req["content"])!=release_id or event["release"]["id"]!=release_id
+                or req["passed"] is not True):
+            raise ValueError("task admission event identity or result mismatch")
+        # Ensure exact validation claim owners and actual recorded split hashes.
+        proof=req["proof"]
+        if not isinstance(proof,dict) or not isinstance(proof.get("source"),str):
+            raise ValueError("invalid task admission provenance")
+        for role in ("train","validation"):
+            part=proof.get(role)
+            refs=req[role]
+            if (not isinstance(part,dict) or not isinstance(refs,list) or not refs
+                    or part.get("count")!=len(refs)
+                    or part.get("projection_digest")!=canonical_hash(refs)
+                    or any(r["source"]!=proof["source"] for r in refs)):
+                raise ValueError("task admission projection evidence does not match recorded split")
+        if any(evidence.get(k)!=v for k,v in req["losses"].items()):
+            raise ValueError("task admission scores differ from verified receipt")
+        self._verify_training_samples(req["train"])
+        validation=[{k:r[k] for k in ("source","episode","sample_id")} for r in req["validation"]]
+        if validation!=evidence.get("validation"):
+            raise ValueError("task admission validation evidence mismatch")
+        self.verify_validation_claims(release_id,evidence)
+        for ref in req["validation"]:
+            stored=self._db.execute("""SELECT episode,split,payload_hash FROM samples
+                WHERE source=? AND sample_id=?""",(ref["source"],ref["sample_id"])).fetchone()
+            if stored is None or tuple(stored)!=(ref["episode"],"validation",ref["payload_hash"]):
+                raise ValueError("task admission validation payload hash mismatch")
+        return req["proof"],tuple(req["require_active"])
 
     def retire(self, capability_id, receipt):
         """Remove an active route without invalidating its immutable dependencies."""

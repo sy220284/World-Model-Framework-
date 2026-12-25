@@ -91,6 +91,14 @@ python -m ywm_research growth-demo --seed 17 --budget 128
 
 反馈仅在真实执行身份和后续观测对齐时生成训练记录，重新学习需要另一组独立验证；不会直接批准新能力，也不执行外部动作。阶段执行支持明确的离线数值契约，不等于已经具备开放式感知、通用因果推理或者自主目标生成。见[第四轮技术路线](docs/evidence-driven-growth-roadmap.md)。
 
+阶段任务另支持版本化语义合同：在现有阶段记录中增加 `task_contract`，明确目标意义、逻辑步时点及每个输入的真实来源。例如同帧原始观测输入的库存合同：
+
+```json
+{"stage":"理","context":"inventory.total","numeric_contract":{"domain":"inventory","features":[["quantity","items"],["unit_price","currency/item"]],"target":"amount","target_unit":"currency"},"task_contract":{"version":1,"meaning":"inventory.line-amount","timing":{"kind":"same_frame","horizon":0,"unit":"logical_step"},"inputs":[{"field":"quantity","kind":"observed"},{"field":"unit_price","kind":"observed"}]}}
+```
+
+`stage-task-learn` 使用两组独立的原始未标注事实和真实结果；派生输入必须提供原始生产者计划及两组独立回执，并重放校验精确生产者版本。未来结果需满足指定的正逻辑步时间偏移。目标的只读预检采用 `stage-suggest --store ... --goal goal.json --observations query.jsonl --output plan.json`，可将已验证、兼容的最短链交给 `stage-run`。目标记录为 `{"domain":"inventory","context":"inventory.total","target":"amount","unit":"currency","meaning":"inventory.line-amount","horizon":0}`。找不到兼容生产者或结果时明确报告缺口，不猜测目标语义。普通旧 `learn --stage` 保持人工计划兼容，但不会被自动规划使用；版本化任务不直接消费旧累计反馈导出，应重新用原始事实、实际结果及独立验证学习。
+
 第五轮优先修复基础候选发现与反馈证据边界。 可通过 `learn --schedule bounded` 显式研究有限结构搜索，仍执行真实独立验证；默认固定搜索不变，研究结果不自动推广至其他任务。新增有限主动发现研究入口根据公开可测字段、类型、单位和时间约束提出预测契约，在相同学习查询预算下对照随机任务/样本选择、训练进展和委员会分歧。公开两种子报告仅为开发证据，不自动晋升生产默认方案：
 
 ```bash

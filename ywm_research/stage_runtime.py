@@ -12,11 +12,13 @@ from dataclasses import dataclass
 from .backends import NumericContract
 from .memory import Memory, canonical_hash
 from .runtime import _resolve_release
+from .stage_tasks import TaskContract, verify_task_admission
 from .world import SixStage, Value, World
 
 
 ABI = 1
 SCOPE = "offline_derived_numeric_facts"
+TASK_SCOPE = "offline_versioned_task_estimates"
 MAX_OBSERVATIONS = 4096
 
 
@@ -27,6 +29,7 @@ class StageStep:
     stage: SixStage | str
     context: str
     contract: NumericContract
+    task_contract: TaskContract | None = None
 
     def __post_init__(self):
         try:
@@ -39,30 +42,37 @@ class StageStep:
             raise ValueError("invalid stage capability context")
         if not isinstance(self.contract, NumericContract):
             raise ValueError("stage requires a numeric contract")
+        if self.task_contract is not None:
+            if not isinstance(self.task_contract,TaskContract):
+                raise ValueError("invalid optional stage task contract")
+            self.task_contract.validate(self.contract,stage)
         object.__setattr__(self, "stage", stage)
 
     def signature(self):
         return {"numeric_contract": self.contract.to_record(),
-                "stage": self.stage.value}
+                "stage": self.stage.value,
+                **({"task_contract":self.task_contract.to_record()} if self.task_contract else {})}
 
     def to_record(self):
-        return {"stage": self.stage.value, "context": self.context,
-                "numeric_contract": self.contract.to_record()}
+        return {"context":self.context,**self.signature()}
 
     @classmethod
     def from_record(cls, record):
-        if not isinstance(record, dict) or set(record) != {
-            "stage", "context", "numeric_contract"
-        }:
+        if not isinstance(record, dict) or set(record) not in (
+            {"stage","context","numeric_contract"},{"stage","context","numeric_contract","task_contract"}
+        ):
             raise ValueError("stage step requires stage, context and numeric_contract")
         return cls(record["stage"], record["context"],
-                   NumericContract.from_record(record["numeric_contract"]))
+                   NumericContract.from_record(record["numeric_contract"]),
+                   TaskContract.from_record(record["task_contract"]) if "task_contract" in record else None)
 
 
 def _steps(steps):
     if not isinstance(steps, Sequence) or isinstance(steps, (str, bytes)) or not 1 <= len(steps) <= 6:
         raise ValueError("provide one to six ordered stage steps")
     plan = tuple(s if isinstance(s, StageStep) else StageStep.from_record(s) for s in steps)
+    if any(s.task_contract is not None for s in plan) and any(s.task_contract is None for s in plan):
+        raise ValueError("versioned task plans cannot mix legacy manual stages")
     order = tuple(SixStage)
     indices = tuple(order.index(s.stage) for s in plan)
     if any(a >= b for a, b in zip(indices, indices[1:])):
@@ -82,7 +92,19 @@ def _resolve(memory, step):
             or release["signature"] != signature or not isinstance(release["evidence"], dict)
             or release["evidence"].get("passed") is not True):
         raise ValueError(f"{step.stage.value}: stage release lacks exact validated evidence")
-    cap, library = _resolve_release(memory, release["id"])
+    if step.task_contract is not None:
+        # The normal numeric/reuse resolver intentionally excludes this more
+        # restrictive task ABI. Reuse its immutable-content and claim checks,
+        # then require genuine task admission and a standalone expression.
+        from .growth_memory import _verified_record
+        _,_,deps,cap,_=_verified_record(memory,release["id"],True)
+        if deps:
+            raise ValueError("versioned task currently requires a standalone symbolic program")
+        cap.expr.validate({},allowed_vars=cap.params)
+        verify_task_admission(memory,step,release)
+        library={}
+    else:
+        cap, library = _resolve_release(memory, release["id"])
     if set(cap.params) != set(step.contract.feature_names):
         raise ValueError(f"{step.stage.value}: expression parameters do not match stage contract")
     return release, cap, library
@@ -126,6 +148,8 @@ def run_stages(memory: Memory, steps, world: World):
                     sources[name] = dict(provenance[row.id][name])
                 else:
                     raise ValueError(f"{step.stage.value}/{row.id}: required input missing: {name}")
+                if step.task_contract is not None:
+                    step.task_contract.binding(name).verify_source(sources[name])
                 if value.kind != "number" or value.unit != unit:
                     raise ValueError(f"{step.stage.value}/{row.id}: unknown, nonnumeric or incompatible input: {name}")
                 inputs[name] = value.value
@@ -142,6 +166,8 @@ def run_stages(memory: Memory, steps, world: World):
                 "kind": "derived", "stage": step.stage.value, "context": step.context,
                 "release_id": release["id"], "content_id": cap.id,
                 "observation_id": row.id,
+                **({"signature_hash":canonical_hash(step.signature()),
+                    "horizon":step.task_contract.horizon} if step.task_contract else {}),
             }
             executions.append({
                 "stage": step.stage.value, "context": step.context,
@@ -149,11 +175,15 @@ def run_stages(memory: Memory, steps, world: World):
                 "dependency_release_ids": list(release["dependencies"]),
                 "observation_id": row.id, "episode": row.episode,
                 "entity": row.entity, "time": row.time,
+                **({"signature_hash":canonical_hash(step.signature()),
+                    "target_time":row.time+step.task_contract.horizon,
+                    "outcome_timing":step.task_contract.to_record()["timing"]} if step.task_contract else {}),
                 "inputs": inputs, "input_units": units, "input_sources": sources,
                 "output": {"kind": "derived", "name": contract.target,
                            "value": output.value, "unit": output.unit},
             })
-    payload = {"abi": ABI, "scope": SCOPE, "world_digest": world.digest(),
+    payload = {"abi": ABI, "scope": TASK_SCOPE if plan[0].task_contract else SCOPE,
+               "world_digest": world.digest(),
                "steps": [step.to_record() for step in plan], "executions": executions,
                "derived_values": {identity: {name: value.to_record() for name, value in fields.items()}
                                   for identity, fields in values.items()}}

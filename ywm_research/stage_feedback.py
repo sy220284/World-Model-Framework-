@@ -56,6 +56,8 @@ def review_stage_feedback(memory, steps, query, receipt, outcomes, *, source,
     index = match[0]
     step = plan[index]
     contract = step.contract
+    if step.task_contract is not None:
+        raise ValueError("versioned task outcomes require learn_stage_task with raw fact/outcome pairs and producer replay; legacy feedback manifest cannot bind this contract")
     if query.domain != outcomes.domain or query.domain != contract.domain:
         raise ValueError("feedback domain mismatch")
     # Validate tolerance before any intake side effects.
