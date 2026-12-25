@@ -49,7 +49,7 @@ class Rule:
 
 
 def features(x, a, radius, scale, local):
-    p, v = x.split(2, -1)
+    p, v = x.chunk(2, -1)
     r = p[:, None] - p[:, :, None]
     terms = [
         v,
@@ -68,6 +68,10 @@ class Equation(LawModel):
         super().__init__()
         self.rule = rule
         self.coefficients = torch.tensor(rule.weights, dtype=torch.float64)
+
+    def forward(self, x, a):
+        velocity = (self.features(x, a) @ self.coefficients).to(x.dtype)
+        return torch.cat([x[..., : a.size(-1)] + velocity, velocity], -1), 0
 
     def features(self, x, a):
         r = self.rule
