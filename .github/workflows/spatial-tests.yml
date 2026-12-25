@@ -21,7 +21,23 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m unittest discover -v
       - run: python benchmark.py --seeds 3 --loops 1 > smoke.json
+      - run: python ywm_v1.py --checkpoint memory.json > closed-loop.json
+      - run: python ywm_v1.py --checkpoint memory.json --deploy wind --dimension 3 --seed 100000 > deploy.json
+      - name: Verify deployment after restart
+        run: |
+          python - <<'PYTHON'
+          import json
+          with open("closed-loop.json") as f:
+              report = json.load(f)
+          with open("deploy.json") as f:
+              deploy = json.load(f)
+          assert report["status"] == "evaluated" and report["rollback_verified"]
+          assert deploy["status"] == "executed" and deploy["event"]["event"] == "reuse"
+          PYTHON
       - uses: actions/upload-artifact@v4
         with:
           name: smoke-results
-          path: smoke.json
+          path: |
+            smoke.json
+            closed-loop.json
+            deploy.json
