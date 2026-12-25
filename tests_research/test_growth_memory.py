@@ -153,6 +153,8 @@ class GrowthMemoryTests(unittest.TestCase):
             def get(self,release_id):
                 self.reads.append(release_id)
                 return self.memory.get(release_id)
+            def verify_validation_claims(self,release_id,evidence):
+                return self.memory.verify_validation_claims(release_id,evidence)
         trace=ReadTrace(self.memory)
         growth=retrieve_library(trace,RENAMED,context='renamed',mappings=(binding(chosen),))
         self.assertEqual(trace.contexts,['renamed'])

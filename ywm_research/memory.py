@@ -285,6 +285,32 @@ class Memory:
             raise ValueError("unknown capability")
         return self._record(row)
 
+    def verify_validation_claims(self, capability_id, evidence):
+        """Read-only integrity check of an immutable release's evidence links.
+
+        Verify the references against the recorded validation split and actual
+        claim owner. The ledger does not retain raw labels or re-evaluate them.
+        """
+        _text(capability_id, "capability id")
+        refs = evidence.get("validation") if isinstance(evidence, dict) else None
+        if (not isinstance(evidence, dict) or evidence.get("passed") is not True
+                or not isinstance(refs, list) or not refs):
+            raise ValueError("missing successful validation evidence")
+        seen = set()
+        for raw in refs:
+            ref = _sample_ref(raw)
+            key = (ref["source"], ref["sample_id"])
+            row = self._db.execute(
+                """SELECT s.episode,s.split,c.capability_id
+                   FROM samples s JOIN validation_claims c
+                   ON s.source=c.source AND s.sample_id=c.sample_id
+                   WHERE s.source=? AND s.sample_id=?""", key).fetchone()
+            if (key in seen or row is None or row["episode"] != ref["episode"]
+                    or row["split"] != "validation" or row["capability_id"] != capability_id):
+                raise ValueError("validation evidence is not claimed by this release")
+            seen.add(key)
+        return True
+
     def active(self, context=None, signature=None):
         query = "SELECT * FROM capabilities WHERE status='active'"
         args = []

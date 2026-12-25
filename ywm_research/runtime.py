@@ -56,29 +56,10 @@ def _refs(expr):
     return found
 
 
-def _resolve_release(memory, release_id, stack=()):
-    """Resolve precisely the validated releases committed as dependencies."""
-    if release_id in stack:
-        raise ValueError("cyclic release dependency")
-    release = memory.get(release_id)
-    if release["status"] not in {"active", "validated", "retired"}:
-        raise ValueError("unvalidated or quarantined release")
-    data = release["program"]
-    cap = Capability(tuple(data["params"]), Expr.from_json(data["expr"]))
-    children, library = {}, {}
-    for dependency in release["dependencies"]:
-        child, subtree = _resolve_release(memory, dependency, (*stack, release_id))
-        if child.id in children:
-            raise ValueError("ambiguous content identity across direct dependencies")
-        children[child.id] = child
-        for key, value in {child.id: child, **subtree}.items():
-            if key in library and _content(library[key]) != _content(value):
-                raise ValueError("conflicting dependency content")
-            library[key] = value
-    if _refs(cap.expr) != set(children):
-        raise ValueError("stored expression and release dependency set differ")
-    cap.expr.validate(library, allowed_vars=cap.params)
-    return cap, library
+def _resolve_release(memory, release_id):
+    """Shared verified execution resolver, including immutable dependencies."""
+    from .growth_memory import resolve_for_execution
+    return resolve_for_execution(memory, release_id)
 
 
 def _current_publication(memory, receipt):

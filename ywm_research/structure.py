@@ -512,8 +512,24 @@ class ModuleRecord:
     retired: bool = False
 
     @property
+    def execution_dependencies(self):
+        """Actual calls in the module body, independent of its proof context."""
+        return _refs(self.capability.expr)
+
+    @property
     def dependencies(self):
-        return _refs(self.capability.expr) | frozenset(self.parents)
+        # Compatibility: callers historically see execution plus parent lineage.
+        return self.execution_dependencies | frozenset(self.parents)
+
+    @property
+    def evidence_dependencies(self):
+        """Earlier modules needed to replay complete source witnesses."""
+        return frozenset().union(*(_refs(witness.expr) for witness in self.evidence))
+
+    @property
+    def retention_dependencies(self):
+        """Preserve executable/lineage and proof-only closures when pruning."""
+        return self.dependencies | self.evidence_dependencies
 
 
 @dataclass(frozen=True, slots=True)
@@ -531,9 +547,14 @@ class ModuleStore:
                     or type(record.retired) is not bool or type(record.parents) is not tuple):
                 raise ValueError("invalid module record")
             cap = record.capability
-            if cap.id in known or not record.dependencies <= known.keys():
+            if cap.id in known or not record.retention_dependencies <= known.keys():
                 raise ValueError("duplicate module or invalid dependency")
             cap.expr.validate(known, cap.params)
+            # Historical source programs may need archived modules not called
+            # by this abstract's body. Their reference closure must still
+            # exist and type-check; active evidence need not be an active root.
+            for witness in record.evidence:
+                witness.expr.validate(known)
             if record.retired:
                 retired.add(cap.id)
             elif record.dependencies.intersection(retired):
@@ -557,7 +578,7 @@ class ModuleStore:
 
     def _append(self, record):
         cap = record.capability
-        if cap.id in self.library or not record.dependencies <= self.active_library.keys():
+        if cap.id in self.library or not record.retention_dependencies <= self.active_library.keys():
             raise ValueError("duplicate module or inactive dependency")
         cap.expr.validate(self.active_library, cap.params)
         return ModuleStore((*self.records, record))
@@ -590,7 +611,7 @@ class ModuleStore:
             raise ValueError("variant provides no demonstrated new behavior")
         return self._append(ModuleRecord(candidate, (witness,), (parent_id,)))
 
-    def _protected(self, roots=(), omit=()):
+    def _protected(self, roots=(), omit=(), *, retain_evidence=False):
         by_id = {r.capability.id:r for r in self.records}
         pending = [key for key,r in by_id.items() if not r.retired and key not in omit]
         for root in roots:
@@ -603,7 +624,8 @@ class ModuleStore:
                 if key not in by_id:
                     raise ValueError("missing module dependency")
                 keep.add(key)
-                pending.extend(by_id[key].dependencies)
+                record = by_id[key]
+                pending.extend(record.retention_dependencies if retain_evidence else record.dependencies)
         return keep
 
     def retire(self, capability_id, roots=()):
@@ -615,7 +637,10 @@ class ModuleStore:
                                  for r in self.records))
 
     def prune(self, roots=()):
-        keep = self._protected(roots)
+        # Evidence-only modules can retire from search but remain replayable
+        # while any surviving record depends on them. Their archived proof
+        # and execution dependencies are kept transitively.
+        keep = self._protected(roots, retain_evidence=True)
         return ModuleStore(tuple(r for r in self.records if r.capability.id in keep))
 
 

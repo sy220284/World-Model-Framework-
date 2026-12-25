@@ -358,29 +358,69 @@ def _finalize(seeds,current_witnesses,store,transfers):
     # Only this final evaluator requests any role='final' cases. No result
     # returns to grow_library, fit, bindings, or generation stopping logic.
     rewritten={w.source_id:w for w in current_witnesses}
+    if len(rewritten)!=len(current_witnesses):
+        raise ValueError("duplicate retained program source")
     retention=[]
+
+    def compare(task,witness,cases,evidence,before,*,entered_growth):
+        # Every historical admission, including a failed final score, remains
+        # in the denominator. Earlier growth participants must be found in
+        # the last rewritten snapshot; never silently fall back to an old
+        # program and mask a missing historical admission.
+        admitted=witness is not None
+        retained=rewritten.get(task.task_id) if admitted else None
+        if not admitted:
+            mode='not_admitted'
+        elif retained is not None:
+            mode='growth_result'
+        elif not entered_growth:
+            # The final executed transfer group has no subsequent growth
+            # round; replay its originally admitted witness in the final
+            # library without pretending it underwent another rewrite.
+            retained=witness
+            mode='carry_forward'
+        else:
+            mode='missing'
+        after=_score(retained.expr if retained else None,store.active_library,cases)
+        if mode=='missing':
+            after={**after,'status':'missing_retained_program'}
+        outputs=before['outputs']
+        same=bool(retained and len(outputs)==len(cases)
+                  and all(value is not None for value in outputs)
+                  and outputs==after['outputs'])
+        retention.append({'task_id':task.task_id,'generation':task.generation,
+                          'mechanism':task.mechanism,'domain':task.domain,'final':evidence,
+                          'admitted_before_growth':admitted,'retention_mode':mode,
+                          'retained_after_growth':retained is not None,
+                          'outputs_unchanged':same,'before':before,'after':after})
+
     for seed in seeds:
         cases=seed.task.cases('final')
-        old=seed.witness.expr if seed.witness else None
-        retained=rewritten.get(seed.task.task_id)
-        before=_score(old,{},cases); after=_score(retained.expr if retained else None,store.active_library,cases)
-        same=bool(retained and before['outputs']==after['outputs'])
-        retention.append({'task_id':seed.task.task_id,'mechanism':seed.task.mechanism,'domain':seed.task.domain,
-                          'final':_evidence_manifest(cases),'retained_after_growth':retained is not None,
-                          'outputs_unchanged':same,'before':before,'after':after})
-    for group in transfers:
+        evidence=_evidence_manifest(cases)
+        before=_score(seed.witness.expr if seed.witness else None,{},cases)
+        compare(seed.task,seed.witness,cases,evidence,before,entered_growth=True)
+    for index,group in enumerate(transfers):
+        entered_growth=index+1<len(transfers)
         for t in group:
+            # One immutable set of independent final observations is shared by
+            # cold, frozen reuse and latest-library retention checks.
             cases=t.task.cases('final')
             cold,reuse=t.comparison.cold,t.comparison.reuse
-            t.record['final']={'evidence':_evidence_manifest(cases),
+            evidence=_evidence_manifest(cases)
+            t.record['final']={'evidence':evidence,
                                'cold':_score(cold.capability.expr if t.record['verified_cold_witness'] and cold.capability else None,{},cases),
-                               'reuse':_score(reuse.capability.expr if t.record['verified_reuse_witness'] and reuse.capability else None,
-                                              t.store.active_library,cases)}
-            t.record['final']['actual_reference_pass']=bool(reuse.reference_ids and t.record['final']['reuse']['passed'])
-    return {'planned_tasks':len(seeds),'verified_seed_programs':sum(s.witness is not None for s in seeds),
-            'before_passed':sum(t['before']['passed'] for t in retention),'after_passed':sum(t['after']['passed'] for t in retention),
+                               'reuse':_score(t.witness.expr if t.witness else None,t.store.active_library,cases)}
+            original=t.record['final']['reuse']
+            t.record['final']['actual_reference_pass']=bool(reuse.reference_ids and original['passed'])
+            compare(t.task,t.witness,cases,evidence,original,entered_growth=entered_growth)
+    return {'scope':'all_executed_generations','planned_tasks':len(retention),
+            'verified_seed_programs':sum(s.witness is not None for s in seeds),
+            'verified_history_programs':sum(t['admitted_before_growth'] for t in retention),
+            'before_passed':sum(t['before']['passed'] for t in retention),
+            'after_passed':sum(t['after']['passed'] for t in retention),
             'retained_outputs_unchanged':sum(t['outputs_unchanged'] for t in retention),
-            'retained_program_regressions':sum(t['retained_after_growth'] and t['before']['passed'] and not t['after']['passed'] for t in retention),
+            'missing_admitted_programs':sum(t['admitted_before_growth'] and not t['retained_after_growth'] for t in retention),
+            'retained_program_regressions':sum(t['before']['passed'] and not t['after']['passed'] for t in retention),
             'tasks':retention}
 
 
@@ -426,19 +466,24 @@ def run_growth_demo(seed=17,budget=128,growth_budget=128,max_generations=3):
     shared_seed_cpu=sum(s.fit_cost['cpu_seconds']+s.witness_cost['cpu_seconds'] for s in seeds)
     cold_transfer_cpu=sum(g['summary']['cold_cpu_seconds'] for g in generations[1:])
     reuse_transfer_cpu=sum(g['summary']['reuse_cpu_seconds_including_pair_overhead'] for g in generations[1:])
-    cold_holdout_cpu=sum(t['before']['cost']['cpu_seconds'] for t in retention['tasks'])+sum(t.record['final']['cold']['cost']['cpu_seconds'] for group in groups for t in group)
-    reuse_holdout_cpu=sum(t['after']['cost']['cpu_seconds'] for t in retention['tasks'])+sum(t.record['final']['reuse']['cost']['cpu_seconds'] for group in groups for t in group)
+    seed_retention=[t for t in retention['tasks'] if t['generation']==0]
+    transfer_retention_cpu=sum(t['after']['cost']['cpu_seconds'] for t in retention['tasks'] if t['generation']!=0)
+    cold_holdout_cpu=sum(t['before']['cost']['cpu_seconds'] for t in seed_retention)+sum(t.record['final']['cold']['cost']['cpu_seconds'] for group in groups for t in group)
+    # Transfer before scores are the same objects as final.reuse, counted
+    # once. Evaluating their latest-library versions adds a real reuse cost.
+    reuse_holdout_cpu=sum(t['after']['cost']['cpu_seconds'] for t in seed_retention)+sum(t.record['final']['reuse']['cost']['cpu_seconds'] for group in groups for t in group)+transfer_retention_cpu
     cold_pipeline_cpu=shared_seed_cpu+cold_transfer_cpu+cold_holdout_cpu
     reuse_pipeline_cpu=shared_seed_cpu+extra_growth_cpu+reuse_transfer_cpu+reuse_holdout_cpu
     costs={'includes_growth_and_holdout':True,'shared_seed_discovery_and_witness_cpu_seconds':shared_seed_cpu,
            'structure_growth_cpu_seconds':extra_growth_cpu,'cold_transfer_cpu_seconds':cold_transfer_cpu,
            'reuse_transfer_cpu_seconds_including_pair_overhead':reuse_transfer_cpu,
            'cold_holdout_cpu_seconds':cold_holdout_cpu,'reuse_holdout_cpu_seconds':reuse_holdout_cpu,
+           'latest_library_transfer_retention_cpu_seconds':transfer_retention_cpu,
            'cold_pipeline_cpu_seconds':cold_pipeline_cpu,'reuse_pipeline_cpu_seconds':reuse_pipeline_cpu,
            'net_pipeline_cpu_saving_fraction':(cold_pipeline_cpu-reuse_pipeline_cpu)/cold_pipeline_cpu if cold_pipeline_cpu else None,
            'observed_whole_paired_run_cpu_seconds':process_time()-pipeline_cpu,
            'observed_whole_paired_run_wall_seconds':perf_counter()-pipeline_started,
-           'allocation_scope':'Per-arm allocated measured learning/verification/growth/final scoring; data preparation and report bookkeeping are additionally reflected in whole paired run timing.'}
+           'allocation_scope':'Per-arm measured learning/verification/growth/final scoring; latest-library transfer retention is charged to reuse and frozen reuse scores are not double counted. Data preparation and report bookkeeping are reflected in whole paired run timing.'}
     return {'protocol':'ywm-public-learned-growth-v1','scope':SCOPE,
             'config':{'seed':seed,'candidate_budget_per_arm':budget,'growth_candidate_budget':growth_budget,
                       'max_generations':max_generations,'row_counts_per_task':dict(_ROW_COUNTS),

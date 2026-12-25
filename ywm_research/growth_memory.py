@@ -14,7 +14,7 @@ from types import MappingProxyType
 from .backends import NumericContract
 from .memory import canonical_hash
 from .structure import Capability, Expr
-from .world import SixStage
+from .world import SixStage, DOMAINS as RESEARCH_DOMAINS
 
 
 DOMAINS = frozenset(("inventory", "knowledge"))
@@ -93,11 +93,12 @@ class SemanticBinding:
 class _Release:
     id: str
     context: str
-    contract: NumericContract
+    contract: NumericContract|None
     stage: str|None
     cap: Capability
     dependencies: tuple[str,...]
     evidence: Mapping
+    legacy: object = None
 
 
 @dataclass
@@ -123,7 +124,7 @@ def _calls(value):
         pending.extend(reversed(node.args))
 
 
-def _contract(signature):
+def _contract(signature, *, domains=DOMAINS):
     if not isinstance(signature,dict) or set(signature) not in ({"numeric_contract"},{"numeric_contract","stage"}):
         raise ReuseError("unsupported_contract","release has no supported numeric/stage observation contract")
     try:
@@ -133,16 +134,18 @@ def _contract(signature):
         raise ReuseError("invalid_contract","invalid stored numeric/stage contract") from exc
     if "stage" in signature and stage is None:
         raise ReuseError("invalid_contract","explicit stage must name a declared stage")
-    if contract.domain not in DOMAINS:
+    if contract.domain not in domains:
         raise ReuseError("unsupported_domain","persistent reuse is restricted to inventory and knowledge tables")
     return contract,stage
 
 
-def _read(memory,release_id,root):
+def _verified_record(memory, release_id, root):
+    """Integrity boundary shared by search retrieval and actual execution."""
     try:
+        _release_id(release_id)
         record=memory.get(release_id)
     except (ValueError,KeyError) as exc:
-        raise ReuseError("unknown_release","release not found") from exc
+        raise ReuseError("unknown_release","release not found or invalid identity") from exc
     required={"id","context","signature","program","dependencies","status","evidence"}
     if not isinstance(record,dict) or not required<=record.keys() or record["id"]!=release_id:
         raise ReuseError("invalid_release","invalid release record")
@@ -162,21 +165,45 @@ def _read(memory,release_id,root):
     except (TypeError,ValueError,KeyError) as exc:
         raise ReuseError("invalid_release","invalid immutable program or release content") from exc
     evidence=record["evidence"]
-    refs=evidence.get("validation") if isinstance(evidence,dict) else None
-    if not isinstance(evidence,dict) or evidence.get("passed") is not True or not isinstance(refs,list) or not refs:
-        raise ReuseError("unverified_release","release has no successful independent validation evidence")
-    seen=set()
     try:
-        for ref in refs:
-            if not isinstance(ref,dict) or set(ref)!={"source","episode","sample_id"}:
-                raise ValueError("invalid validation reference")
-            ident=(_text(ref["source"]),_text(ref["sample_id"]))
-            _text(ref["episode"])
-            if ident in seen:raise ValueError("duplicate validation reference")
-            seen.add(ident)
+        memory.verify_validation_claims(release_id,evidence)
     except (TypeError,ValueError,KeyError) as exc:
-        raise ReuseError("unverified_release","invalid independent validation references") from exc
-    contract,stage=_contract(record["signature"])
+        raise ReuseError("unverified_release","missing or unowned independent validation claims") from exc
+    return record,context,deps,cap,evidence
+
+
+def _legacy_signature(signature):
+    """Old public demo formats are readable, never semantic search roots."""
+    if isinstance(signature,str):
+        try:
+            return _release_id(signature)
+        except ValueError:
+            return None
+    if not isinstance(signature,dict) or set(signature)!={"world","features"}:
+        return None
+    try:
+        _release_id(signature["world"])
+        features=signature["features"]
+        if not isinstance(features,dict) or not features or len(set(features.values()))!=len(features):
+            raise ValueError("invalid legacy mapping")
+        for destination,source in features.items():
+            _text(destination)
+            _text(source)
+    except (TypeError,ValueError):
+        return None
+    return signature
+
+
+def _read(memory,release_id,root,*,execution=False):
+    record,context,deps,cap,evidence=_verified_record(memory,release_id,root)
+    try:
+        contract,stage=_contract(record["signature"],
+                                 domains=RESEARCH_DOMAINS if execution else DOMAINS)
+    except ReuseError:
+        legacy=_legacy_signature(record["signature"]) if execution else None
+        if legacy is None:
+            raise
+        return _Release(release_id,context,None,None,cap,deps,evidence,legacy)
     if set(cap.params)!=set(contract.feature_names):
         raise ReuseError("invalid_contract","program parameters differ from its numeric contract")
     return _Release(release_id,context,contract,stage,cap,deps,evidence)
@@ -229,9 +256,10 @@ def _merge(target_caps,target_releases,closure):
 
 
 class _Resolver:
-    def __init__(self,memory,limit):
+    def __init__(self,memory,limit,*,execution=False):
         self.memory=memory
         self.limit=limit
+        self.execution=execution
         self.memo={}
         self.encountered=set()
 
@@ -240,7 +268,7 @@ class _Resolver:
             raise ReuseError("cyclic_dependency","cyclic release dependency")
         if len(stack)>=MAX_DEPTH:
             raise ReuseError("capacity","release dependency depth exceeds bound")
-        info=_read(self.memory,release_id,root)
+        info=_read(self.memory,release_id,root,execution=self.execution)
         if release_id in self.memo:
             return self.memo[release_id]
         self.encountered.add(release_id)
@@ -259,15 +287,32 @@ class _Resolver:
                 declared[mapping.release_id]=mapping
         except (TypeError,ValueError,KeyError) as exc:
             raise ReuseError("binding_mismatch","invalid stored dependency binding evidence") from exc
+        if info.legacy is not None:
+            # Preserve the original public demo's independently accepted
+            # positional expressions. Legacy formats never authorize new
+            # typed bindings and may not mix into numeric/stage dependency trees.
+            expected = 1 if isinstance(info.legacy,dict) else 0
+            if len(info.dependencies)!=expected or declared:
+                raise ReuseError("dependency_mismatch","invalid legacy dependency structure")
         for child_id in info.dependencies:
             child=self.resolve(child_id,stack=(*stack,release_id))
             if child.root.cap.id in children:
                 raise ReuseError("ambiguous_content","duplicate content among direct dependencies")
             children[child.root.cap.id]=child.root.id
-            _binding,args=_authorize(child.root,info.contract,info.context,info.stage,declared.get(child_id))
-            allowed[child.root.cap.id]=args
+            if info.legacy is not None:
+                if (not isinstance(child.root.legacy,str) or
+                    set(info.legacy["features"])!=set(info.cap.params) or
+                    set(info.legacy["features"].values())!=set(child.root.cap.params)):
+                    raise ReuseError("binding_mismatch","invalid historical demo input interface")
+            else:
+                if child.root.legacy is not None:
+                    raise ReuseError("unsupported_contract","legacy release cannot authorize typed reuse")
+                _binding,args=_authorize(child.root,info.contract,info.context,info.stage,declared.get(child_id))
+                allowed[child.root.cap.id]=args
             _merge(caps,releases,child)
-        if _check_calls(info.cap.expr,allowed)!=set(children):
+        actual=({node.name for node in _calls(info.cap.expr)} if info.legacy is not None
+                else _check_calls(info.cap.expr,allowed))
+        if actual!=set(children):
             raise ReuseError("dependency_mismatch","actual direct references and stored dependencies differ")
         try:
             info.cap.expr.validate(caps,allowed_vars=info.cap.params)
@@ -280,6 +325,18 @@ class _Resolver:
         closure=_Closure(info,caps,releases)
         self.memo[release_id]=closure
         return closure
+
+
+def resolve_for_execution(memory, release_id):
+    """Use the same verified resolver for current releases and retained dependencies.
+
+    Existing legacy demo formats may be evaluated in their original context;
+    they are not eligible as typed stage or growth roots. The execution domain
+    matrix is independent of the narrower experimental search eligibility.
+    """
+    result = _Resolver(memory,MAX_RELEASES,execution=True).resolve(release_id,root=True)
+    return result.root.cap, {key:cap for key,cap in result.capabilities.items()
+                             if key!=result.root.cap.id}
 
 
 @dataclass(frozen=True,slots=True)

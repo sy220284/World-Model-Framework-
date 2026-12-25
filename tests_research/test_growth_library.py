@@ -197,6 +197,78 @@ class GrowthLibraryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             grow_library((first_w,invalid),max_rounds=0)
 
+    def test_evidence_only_dependency_can_retire_but_archive_must_survive_prune(self):
+        from ywm_research.growth_search import search_with_reuse
+        previous=grow_library(simple_sources(), max_rounds=1)
+        mother=previous.rounds[0].capability_id
+        a,b=v("goods"),v("changes")
+        x,y=v("paragraphs"),v("edits")
+        t,u=second(a,b),second(x,y)
+        # The first module appears in the source witness's outer context,
+        # but the new, independently supported local motif does not call it.
+        first_expr=o("add",o("add",t,t),Expr.ref(mother,a,b))
+        second_expr=o("sub",o("sub",u,o("neg",u)),Expr.ref(mother,x,y))
+        new=(
+            witness("inv-evidence","inventory-table",first_expr,("goods","changes"),500,
+                    lambda a,b:2*second_target(a,b)+first_target(a,b),previous.store.active_library),
+            witness("doc-evidence","document-table",second_expr,("paragraphs","edits"),700,
+                    lambda a,b:2*second_target(a,b)-first_target(a,b),previous.store.active_library),
+        )
+        grown=grow_library(new,store=previous.store,max_rounds=1)
+        child=grown.rounds[0].capability_id
+        record=grown.store.records[-1]
+        self.assertEqual(record.capability.id,child)
+        self.assertNotIn(mother,record.dependencies)
+        self.assertNotIn(mother,record.execution_dependencies)
+        retired=grown.store.retire(mother)
+        self.assertNotIn(mother,retired.active_library)
+        archived=retired.prune()
+        self.assertIn(mother,archived.library)
+        self.assertIn(child,archived.active_library)
+        self.assertIn(mother,record.evidence_dependencies)
+        self.assertIn(mother,record.retention_dependencies)
+        # Historical witness validation succeeds while retired modules are
+        # unavailable as new search roots. Validate through the actual search.
+        rows=[{"x":2000+i,"y":3000+i*2} for i in range(3)]
+        held=[{"x":4000+i,"y":5000+i*2} for i in range(2)]
+        targets=[second_target(r["x"],r["y"]) for r in rows]
+        labels=[second_target(r["x"],r["y"]) for r in held]
+        result=search_with_reuse(rows,targets,validation_rows=held,
+                                 validation_targets=labels,budget=12,store=archived,
+                                 bindings={child:("x","y")})
+        self.assertIn(child,result.eligible_roots)
+        with self.assertRaises(ValueError):
+            search_with_reuse(rows,targets,validation_rows=held,validation_targets=labels,
+                              budget=12,store=archived,bindings={mother:("x","y")})
+        # Transitive proof closure: a third motif needs the child's context,
+        # while the child's historical proof still needs the archived mother.
+        def third(a,b):
+            return o("add",o("mul",o("abs",a),o("abs",b)),o("max",o("sub",a,b),const(2)))
+        def third_target(a,b):
+            return abs(a)*abs(b)+max(a-b,2)
+        ta,tb=third(a,b),third(x,y)
+        next_left=o("add",o("add",ta,ta),Expr.ref(child,a,b))
+        next_right=o("sub",o("sub",tb,o("neg",tb)),Expr.ref(child,x,y))
+        third_inputs=(
+            witness("inv-proof3","inventory-table",next_left,("goods","changes"),900,
+                    lambda a,b:2*third_target(a,b)+second_target(a,b),archived.active_library),
+            witness("doc-proof3","document-table",next_right,("paragraphs","edits"),1200,
+                    lambda a,b:2*third_target(a,b)-second_target(a,b),archived.active_library),
+        )
+        third_generation=grow_library(third_inputs,store=archived,max_rounds=1)
+        descendant=third_generation.rounds[0].capability_id
+        self.assertNotIn(child,third_generation.store.records[-1].dependencies)
+        self.assertIn(child,third_generation.store.records[-1].evidence_dependencies)
+        kept=third_generation.store.retire(child).prune()
+        self.assertEqual(set(kept.library),{mother,child,descendant})
+        self.assertEqual(set(kept.active_library),{descendant})
+        self.assertEqual(ModuleStore(kept.records).records,kept.records)
+        # When no active root/evidence uses the archive, all may be pruned.
+        self.assertFalse(kept.retire(descendant).prune().records)
+        # Restoration must reject a historical proof whose referenced module is absent.
+        with self.assertRaises(ValueError):
+            ModuleStore((record,))
+
     def test_real_fit_witnesses_with_no_net_gain_do_not_manufacture_growth(self):
         trained=[]
         for names,start,family in ((("a","b"),10,"inventory"),(("u","v"),100,"knowledge")):
