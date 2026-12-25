@@ -1,6 +1,5 @@
 """Discover a path from predicted object states to a target trajectory."""
 
-import torch
 from ywm_graph import Graph, Node, Gate
 from ywm_rules import distinct
 

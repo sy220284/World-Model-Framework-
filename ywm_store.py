@@ -12,6 +12,7 @@ class Library:
         self.path = Path(path)
         self.data = {
             "schema": 1,
+            "reserved": [],
             "rules": [],
             "routes": {},
             "versions": [],

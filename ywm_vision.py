@@ -47,7 +47,7 @@ class Tracker:
         self.state = None
         self.missed = 0
 
-    def observe(self, image, depth=None):
+    def observe(self, image, depth=None, *, prior=None):
         mask = (image == F.max_pool2d(image[None, None], 3, 1, 1)[0, 0]) & (
             image > 0.35
         )
@@ -74,15 +74,19 @@ class Tracker:
             self.state = torch.cat([p, torch.zeros_like(p)], 1)
         else:
             p, v = self.state.chunk(2, -1)
-            prediction = p + v
+            prediction = p + v if prior is None else prior.chunk(2, -1)[0]
             q = prediction.clone()
             self.missed += 2 - len(detections)
             if len(detections) == 2:
                 z = torch.stack(detections)
                 if (z.flip(0) - prediction).norm() < (z - prediction).norm():
                     z = z.flip(0)
-                q = z
-            elif detections:
+                # Nearby peaks corrupt the subpixel fit. Rely on dynamics there.
+                if prior is None or (z[0, :2] - z[1, :2]).norm() > 0.135:
+                    q = z if prior is None else prediction + 0.8 * (z - prediction)
+            elif detections and (
+                prior is None or (prediction[0, :2] - prediction[1, :2]).norm() > 0.135
+            ):
                 q[(prediction - detections[0]).norm(dim=1).argmin()] = detections[0]
             self.state = torch.cat([q, q - p], 1)
         return self.state
