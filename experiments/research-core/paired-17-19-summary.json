@@ -1,0 +1,1029 @@
+{
+  "protocol": "ywm-independent-scalar-v1",
+  "config": {
+    "seed": 17,
+    "repeats": 3,
+    "generations": 5,
+    "support_size": 12,
+    "validation_size": 8,
+    "test_size": 12,
+    "limits": {
+      "candidate_limit": 100,
+      "row_evaluation_limit": 100000,
+      "coefficient_fit_limit": 10000,
+      "sample_limit": 256,
+      "cpu_seconds": 20.0,
+      "wall_seconds": 40.0,
+      "peak_python_bytes": 67108864
+    },
+    "tolerance": 1e-08
+  },
+  "setup": {
+    "wall_seconds": 0.08662255899980664,
+    "cpu_seconds": 0.08662277699999998
+  },
+  "roles": {
+    "development": [
+      "inventory/net-stock",
+      "knowledge/maximum-relative-score",
+      "puzzle/weighted-distance",
+      "tabular/bilinear-offset"
+    ],
+    "selection": [
+      "inventory/bounded-stock",
+      "knowledge/minimum-relative-score",
+      "puzzle/mean-score",
+      "tabular/difference-of-products"
+    ],
+    "blind": [
+      "inventory/bounded-quantity-factor",
+      "inventory/unfilled-plus-reserve",
+      "knowledge/quadratic-evidence",
+      "knowledge/relational-disparity",
+      "puzzle/larger-composed-score",
+      "puzzle/two-leg-distance",
+      "tabular/periodic-plus-product",
+      "tabular/saturated-difference"
+    ],
+    "retention": [
+      "inventory/net-stock",
+      "knowledge/maximum-relative-score",
+      "puzzle/weighted-distance",
+      "tabular/bilinear-offset"
+    ]
+  },
+  "arms": {
+    "A": "fixed library / fixed generator",
+    "B": "growing library / fixed generator",
+    "C": "fixed library / adapted generator",
+    "D": "growing library / adapted generator",
+    "F": "frozen D library / fixed generator",
+    "G": "frozen D library / adapted generator"
+  },
+  "summaries": {
+    "A": {
+      "all": {
+        "tasks": 108,
+        "passed": 31,
+        "success_rate": 0.28703703703703703,
+        "admitted": 31,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 8362,
+          "candidate_row_evaluations": 100344,
+          "generated_candidates": 10848,
+          "candidate_node_row_cost": 1608084,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 1933,
+          "evaluation_rows": 2532,
+          "row_evaluations": 102876,
+          "allocated_samples": 3456,
+          "cpu_seconds": 116.07807701700042,
+          "wall_seconds": 116.51685630292923,
+          "peak_python_bytes": 723372
+        }
+      },
+      "development": {
+        "tasks": 60,
+        "passed": 20,
+        "success_rate": 0.3333333333333333,
+        "admitted": 20,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 4403,
+          "candidate_row_evaluations": 52836,
+          "generated_candidates": 5706,
+          "candidate_node_row_cost": 845904,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 1005,
+          "evaluation_rows": 1440,
+          "row_evaluations": 54276,
+          "allocated_samples": 1920,
+          "cpu_seconds": 59.929545676999886,
+          "wall_seconds": 60.124139349980396,
+          "peak_python_bytes": 723372
+        }
+      },
+      "retention": {
+        "tasks": 12,
+        "passed": 3,
+        "success_rate": 0.25,
+        "admitted": 3,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 915,
+          "candidate_row_evaluations": 10980,
+          "generated_candidates": 1232,
+          "candidate_node_row_cost": 188952,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 217,
+          "evaluation_rows": 276,
+          "row_evaluations": 11256,
+          "allocated_samples": 384,
+          "cpu_seconds": 14.753413357000184,
+          "wall_seconds": 14.784869316004915,
+          "peak_python_bytes": 508919
+        }
+      },
+      "selection": {
+        "tasks": 12,
+        "passed": 5,
+        "success_rate": 0.4166666666666667,
+        "admitted": 5,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 746,
+          "candidate_row_evaluations": 8952,
+          "generated_candidates": 949,
+          "candidate_node_row_cost": 136236,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 178,
+          "evaluation_rows": 300,
+          "row_evaluations": 9252,
+          "allocated_samples": 384,
+          "cpu_seconds": 9.048878363999947,
+          "wall_seconds": 9.05537131697929,
+          "peak_python_bytes": 331205
+        }
+      },
+      "blind": {
+        "tasks": 24,
+        "passed": 3,
+        "success_rate": 0.125,
+        "admitted": 3,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 2298,
+          "candidate_row_evaluations": 27576,
+          "generated_candidates": 2961,
+          "candidate_node_row_cost": 436992,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 533,
+          "evaluation_rows": 516,
+          "row_evaluations": 28092,
+          "allocated_samples": 768,
+          "cpu_seconds": 32.346239619000414,
+          "wall_seconds": 32.552476319964626,
+          "peak_python_bytes": 455885
+        }
+      }
+    },
+    "B": {
+      "all": {
+        "tasks": 108,
+        "passed": 37,
+        "success_rate": 0.3425925925925926,
+        "admitted": 37,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 7643,
+          "candidate_row_evaluations": 91716,
+          "generated_candidates": 9964,
+          "candidate_node_row_cost": 2137776,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 1873,
+          "evaluation_rows": 2604,
+          "row_evaluations": 94320,
+          "allocated_samples": 3456,
+          "cpu_seconds": 215.8207204960007,
+          "wall_seconds": 216.72573941695737,
+          "peak_python_bytes": 634842
+        }
+      },
+      "development": {
+        "tasks": 60,
+        "passed": 26,
+        "success_rate": 0.43333333333333335,
+        "admitted": 26,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 3776,
+          "candidate_row_evaluations": 45312,
+          "generated_candidates": 4832,
+          "candidate_node_row_cost": 943260,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 850,
+          "evaluation_rows": 1512,
+          "row_evaluations": 46824,
+          "allocated_samples": 1920,
+          "cpu_seconds": 80.30779817500064,
+          "wall_seconds": 80.58768185092777,
+          "peak_python_bytes": 551394
+        }
+      },
+      "retention": {
+        "tasks": 12,
+        "passed": 6,
+        "success_rate": 0.5,
+        "admitted": 6,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 654,
+          "candidate_row_evaluations": 7848,
+          "generated_candidates": 794,
+          "candidate_node_row_cost": 197304,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 146,
+          "evaluation_rows": 312,
+          "row_evaluations": 8160,
+          "allocated_samples": 384,
+          "cpu_seconds": 25.68116953100015,
+          "wall_seconds": 25.845880195018253,
+          "peak_python_bytes": 254382
+        }
+      },
+      "selection": {
+        "tasks": 12,
+        "passed": 3,
+        "success_rate": 0.25,
+        "admitted": 3,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 882,
+          "candidate_row_evaluations": 10584,
+          "generated_candidates": 1086,
+          "candidate_node_row_cost": 283932,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 207,
+          "evaluation_rows": 276,
+          "row_evaluations": 10860,
+          "allocated_samples": 384,
+          "cpu_seconds": 34.540233008999905,
+          "wall_seconds": 34.72250000500935,
+          "peak_python_bytes": 483104
+        }
+      },
+      "blind": {
+        "tasks": 24,
+        "passed": 2,
+        "success_rate": 0.08333333333333333,
+        "admitted": 2,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 2331,
+          "candidate_row_evaluations": 27972,
+          "generated_candidates": 3252,
+          "candidate_node_row_cost": 713280,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 670,
+          "evaluation_rows": 504,
+          "row_evaluations": 28476,
+          "allocated_samples": 768,
+          "cpu_seconds": 75.29151978099998,
+          "wall_seconds": 75.569677366002,
+          "peak_python_bytes": 634842
+        }
+      }
+    },
+    "C": {
+      "all": {
+        "tasks": 108,
+        "passed": 25,
+        "success_rate": 0.23148148148148148,
+        "admitted": 25,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 8571,
+          "candidate_row_evaluations": 102852,
+          "generated_candidates": 10689,
+          "candidate_node_row_cost": 1785780,
+          "prior_trials": 1344,
+          "invalid_trials": 0,
+          "coefficient_fits": 2001,
+          "evaluation_rows": 2460,
+          "row_evaluations": 105312,
+          "allocated_samples": 3456,
+          "cpu_seconds": 166.1134806609999,
+          "wall_seconds": 166.6534480310802,
+          "peak_python_bytes": 903150
+        }
+      },
+      "development": {
+        "tasks": 60,
+        "passed": 18,
+        "success_rate": 0.3,
+        "admitted": 18,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 4471,
+          "candidate_row_evaluations": 53652,
+          "generated_candidates": 5670,
+          "candidate_node_row_cost": 923316,
+          "prior_trials": 688,
+          "invalid_trials": 0,
+          "coefficient_fits": 1018,
+          "evaluation_rows": 1416,
+          "row_evaluations": 55068,
+          "allocated_samples": 1920,
+          "cpu_seconds": 80.41201266800003,
+          "wall_seconds": 80.67530796503706,
+          "peak_python_bytes": 903150
+        }
+      },
+      "retention": {
+        "tasks": 12,
+        "passed": 3,
+        "success_rate": 0.25,
+        "admitted": 3,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 915,
+          "candidate_row_evaluations": 10980,
+          "generated_candidates": 1137,
+          "candidate_node_row_cost": 199152,
+          "prior_trials": 144,
+          "invalid_trials": 0,
+          "coefficient_fits": 211,
+          "evaluation_rows": 276,
+          "row_evaluations": 11256,
+          "allocated_samples": 384,
+          "cpu_seconds": 16.62259774799989,
+          "wall_seconds": 16.668958945025224,
+          "peak_python_bytes": 400706
+        }
+      },
+      "selection": {
+        "tasks": 12,
+        "passed": 3,
+        "success_rate": 0.25,
+        "admitted": 3,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 819,
+          "candidate_row_evaluations": 9828,
+          "generated_candidates": 1010,
+          "candidate_node_row_cost": 174516,
+          "prior_trials": 128,
+          "invalid_trials": 0,
+          "coefficient_fits": 211,
+          "evaluation_rows": 276,
+          "row_evaluations": 10104,
+          "allocated_samples": 384,
+          "cpu_seconds": 32.301907781999944,
+          "wall_seconds": 32.41192924101779,
+          "peak_python_bytes": 748074
+        }
+      },
+      "blind": {
+        "tasks": 24,
+        "passed": 1,
+        "success_rate": 0.041666666666666664,
+        "admitted": 1,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 2366,
+          "candidate_row_evaluations": 28392,
+          "generated_candidates": 2872,
+          "candidate_node_row_cost": 488796,
+          "prior_trials": 384,
+          "invalid_trials": 0,
+          "coefficient_fits": 561,
+          "evaluation_rows": 492,
+          "row_evaluations": 28884,
+          "allocated_samples": 768,
+          "cpu_seconds": 36.77696246300005,
+          "wall_seconds": 36.89725188000011,
+          "peak_python_bytes": 739566
+        }
+      }
+    },
+    "D": {
+      "all": {
+        "tasks": 108,
+        "passed": 34,
+        "success_rate": 0.3148148148148148,
+        "admitted": 34,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 7947,
+          "candidate_row_evaluations": 95364,
+          "generated_candidates": 10976,
+          "candidate_node_row_cost": 2095188,
+          "prior_trials": 1232,
+          "invalid_trials": 0,
+          "coefficient_fits": 1959,
+          "evaluation_rows": 2568,
+          "row_evaluations": 97932,
+          "allocated_samples": 3456,
+          "cpu_seconds": 208.27990188600023,
+          "wall_seconds": 209.18712620694714,
+          "peak_python_bytes": 961176
+        }
+      },
+      "development": {
+        "tasks": 60,
+        "passed": 23,
+        "success_rate": 0.38333333333333336,
+        "admitted": 23,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 4088,
+          "candidate_row_evaluations": 49056,
+          "generated_candidates": 5274,
+          "candidate_node_row_cost": 1007712,
+          "prior_trials": 624,
+          "invalid_trials": 0,
+          "coefficient_fits": 949,
+          "evaluation_rows": 1476,
+          "row_evaluations": 50532,
+          "allocated_samples": 1920,
+          "cpu_seconds": 87.82837122100025,
+          "wall_seconds": 88.2186687909998,
+          "peak_python_bytes": 732815
+        }
+      },
+      "retention": {
+        "tasks": 12,
+        "passed": 7,
+        "success_rate": 0.5833333333333334,
+        "admitted": 7,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 620,
+          "candidate_row_evaluations": 7440,
+          "generated_candidates": 767,
+          "candidate_node_row_cost": 153252,
+          "prior_trials": 96,
+          "invalid_trials": 0,
+          "coefficient_fits": 149,
+          "evaluation_rows": 324,
+          "row_evaluations": 7764,
+          "allocated_samples": 384,
+          "cpu_seconds": 15.884448484000032,
+          "wall_seconds": 15.94457371700264,
+          "peak_python_bytes": 818136
+        }
+      },
+      "selection": {
+        "tasks": 12,
+        "passed": 3,
+        "success_rate": 0.25,
+        "admitted": 3,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 874,
+          "candidate_row_evaluations": 10488,
+          "generated_candidates": 1910,
+          "candidate_node_row_cost": 240420,
+          "prior_trials": 128,
+          "invalid_trials": 0,
+          "coefficient_fits": 235,
+          "evaluation_rows": 276,
+          "row_evaluations": 10764,
+          "allocated_samples": 384,
+          "cpu_seconds": 35.318061427,
+          "wall_seconds": 35.46103318501264,
+          "peak_python_bytes": 713666
+        }
+      },
+      "blind": {
+        "tasks": 24,
+        "passed": 1,
+        "success_rate": 0.041666666666666664,
+        "admitted": 1,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 2365,
+          "candidate_row_evaluations": 28380,
+          "generated_candidates": 3025,
+          "candidate_node_row_cost": 693804,
+          "prior_trials": 384,
+          "invalid_trials": 0,
+          "coefficient_fits": 626,
+          "evaluation_rows": 492,
+          "row_evaluations": 28872,
+          "allocated_samples": 768,
+          "cpu_seconds": 69.24902075399993,
+          "wall_seconds": 69.56285051393206,
+          "peak_python_bytes": 961176
+        }
+      }
+    },
+    "F": {
+      "all": {
+        "tasks": 48,
+        "passed": 12,
+        "success_rate": 0.25,
+        "admitted": 12,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 3825,
+          "candidate_row_evaluations": 45900,
+          "generated_candidates": 5189,
+          "candidate_node_row_cost": 1001700,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 946,
+          "evaluation_rows": 1104,
+          "row_evaluations": 47004,
+          "allocated_samples": 1536,
+          "cpu_seconds": 99.91242859800002,
+          "wall_seconds": 100.32943390404398,
+          "peak_python_bytes": 687425
+        }
+      },
+      "retention": {
+        "tasks": 12,
+        "passed": 6,
+        "success_rate": 0.5,
+        "admitted": 6,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 654,
+          "candidate_row_evaluations": 7848,
+          "generated_candidates": 834,
+          "candidate_node_row_cost": 171708,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 147,
+          "evaluation_rows": 312,
+          "row_evaluations": 8160,
+          "allocated_samples": 384,
+          "cpu_seconds": 14.50645968300006,
+          "wall_seconds": 14.5498761710478,
+          "peak_python_bytes": 600015
+        }
+      },
+      "selection": {
+        "tasks": 12,
+        "passed": 3,
+        "success_rate": 0.25,
+        "admitted": 3,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 874,
+          "candidate_row_evaluations": 10488,
+          "generated_candidates": 1505,
+          "candidate_node_row_cost": 238860,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 214,
+          "evaluation_rows": 276,
+          "row_evaluations": 10764,
+          "allocated_samples": 384,
+          "cpu_seconds": 30.16597372999985,
+          "wall_seconds": 30.241284979012562,
+          "peak_python_bytes": 687425
+        }
+      },
+      "blind": {
+        "tasks": 24,
+        "passed": 3,
+        "success_rate": 0.125,
+        "admitted": 3,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 2297,
+          "candidate_row_evaluations": 27564,
+          "generated_candidates": 2850,
+          "candidate_node_row_cost": 591132,
+          "prior_trials": 0,
+          "invalid_trials": 0,
+          "coefficient_fits": 585,
+          "evaluation_rows": 516,
+          "row_evaluations": 28080,
+          "allocated_samples": 768,
+          "cpu_seconds": 55.23999518500011,
+          "wall_seconds": 55.53827275398362,
+          "peak_python_bytes": 588053
+        }
+      }
+    },
+    "G": {
+      "all": {
+        "tasks": 48,
+        "passed": 11,
+        "success_rate": 0.22916666666666666,
+        "admitted": 11,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 3859,
+          "candidate_row_evaluations": 46308,
+          "generated_candidates": 5702,
+          "candidate_node_row_cost": 1087476,
+          "prior_trials": 608,
+          "invalid_trials": 0,
+          "coefficient_fits": 1010,
+          "evaluation_rows": 1092,
+          "row_evaluations": 47400,
+          "allocated_samples": 1536,
+          "cpu_seconds": 124.60764696800003,
+          "wall_seconds": 125.04693090099317,
+          "peak_python_bytes": 854218
+        }
+      },
+      "retention": {
+        "tasks": 12,
+        "passed": 7,
+        "success_rate": 0.5833333333333334,
+        "admitted": 7,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 620,
+          "candidate_row_evaluations": 7440,
+          "generated_candidates": 767,
+          "candidate_node_row_cost": 153252,
+          "prior_trials": 96,
+          "invalid_trials": 0,
+          "coefficient_fits": 149,
+          "evaluation_rows": 324,
+          "row_evaluations": 7764,
+          "allocated_samples": 384,
+          "cpu_seconds": 19.60715023300004,
+          "wall_seconds": 19.712355045994627,
+          "peak_python_bytes": 536906
+        }
+      },
+      "selection": {
+        "tasks": 12,
+        "passed": 3,
+        "success_rate": 0.25,
+        "admitted": 3,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 874,
+          "candidate_row_evaluations": 10488,
+          "generated_candidates": 1910,
+          "candidate_node_row_cost": 240420,
+          "prior_trials": 128,
+          "invalid_trials": 0,
+          "coefficient_fits": 235,
+          "evaluation_rows": 276,
+          "row_evaluations": 10764,
+          "allocated_samples": 384,
+          "cpu_seconds": 37.07351486500005,
+          "wall_seconds": 37.222486296028364,
+          "peak_python_bytes": 482544
+        }
+      },
+      "blind": {
+        "tasks": 24,
+        "passed": 1,
+        "success_rate": 0.041666666666666664,
+        "admitted": 1,
+        "budget_failures": 0,
+        "resources": {
+          "candidate_evaluations": 2365,
+          "candidate_row_evaluations": 28380,
+          "generated_candidates": 3025,
+          "candidate_node_row_cost": 693804,
+          "prior_trials": 384,
+          "invalid_trials": 0,
+          "coefficient_fits": 626,
+          "evaluation_rows": 492,
+          "row_evaluations": 28872,
+          "allocated_samples": 768,
+          "cpu_seconds": 67.92698186999993,
+          "wall_seconds": 68.11208955897018,
+          "peak_python_bytes": 854218
+        }
+      }
+    }
+  },
+  "paired": [
+    {
+      "baseline": "A",
+      "candidate": "B",
+      "role": "retention",
+      "pairs": 12,
+      "mechanism_clusters": 4,
+      "unique_seeds": 3,
+      "delta_success": 0.25,
+      "cluster_bootstrap_95": [
+        0,
+        0.75
+      ],
+      "win_loss_tie": [
+        3,
+        0,
+        9
+      ],
+      "descriptive_sign_p": 0.25,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "A",
+      "candidate": "B",
+      "role": "selection",
+      "pairs": 12,
+      "mechanism_clusters": 4,
+      "unique_seeds": 3,
+      "delta_success": -0.16666666666666666,
+      "cluster_bootstrap_95": [
+        -0.5,
+        0
+      ],
+      "win_loss_tie": [
+        0,
+        2,
+        10
+      ],
+      "descriptive_sign_p": 0.5,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "A",
+      "candidate": "B",
+      "role": "blind",
+      "pairs": 24,
+      "mechanism_clusters": 8,
+      "unique_seeds": 3,
+      "delta_success": -0.041666666666666664,
+      "cluster_bootstrap_95": [
+        -0.20833333333333334,
+        0.125
+      ],
+      "win_loss_tie": [
+        1,
+        2,
+        21
+      ],
+      "descriptive_sign_p": 1.0,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "A",
+      "candidate": "C",
+      "role": "retention",
+      "pairs": 12,
+      "mechanism_clusters": 4,
+      "unique_seeds": 3,
+      "delta_success": 0,
+      "cluster_bootstrap_95": [
+        0,
+        0
+      ],
+      "win_loss_tie": [
+        0,
+        0,
+        12
+      ],
+      "descriptive_sign_p": 1.0,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "A",
+      "candidate": "C",
+      "role": "selection",
+      "pairs": 12,
+      "mechanism_clusters": 4,
+      "unique_seeds": 3,
+      "delta_success": -0.16666666666666666,
+      "cluster_bootstrap_95": [
+        -0.5,
+        0
+      ],
+      "win_loss_tie": [
+        0,
+        2,
+        10
+      ],
+      "descriptive_sign_p": 0.5,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "A",
+      "candidate": "C",
+      "role": "blind",
+      "pairs": 24,
+      "mechanism_clusters": 8,
+      "unique_seeds": 3,
+      "delta_success": -0.08333333333333333,
+      "cluster_bootstrap_95": [
+        -0.25,
+        0
+      ],
+      "win_loss_tie": [
+        0,
+        2,
+        22
+      ],
+      "descriptive_sign_p": 0.5,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "A",
+      "candidate": "D",
+      "role": "retention",
+      "pairs": 12,
+      "mechanism_clusters": 4,
+      "unique_seeds": 3,
+      "delta_success": 0.3333333333333333,
+      "cluster_bootstrap_95": [
+        0,
+        0.75
+      ],
+      "win_loss_tie": [
+        4,
+        0,
+        8
+      ],
+      "descriptive_sign_p": 0.125,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "A",
+      "candidate": "D",
+      "role": "selection",
+      "pairs": 12,
+      "mechanism_clusters": 4,
+      "unique_seeds": 3,
+      "delta_success": -0.16666666666666666,
+      "cluster_bootstrap_95": [
+        -0.5,
+        0
+      ],
+      "win_loss_tie": [
+        0,
+        2,
+        10
+      ],
+      "descriptive_sign_p": 0.5,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "A",
+      "candidate": "D",
+      "role": "blind",
+      "pairs": 24,
+      "mechanism_clusters": 8,
+      "unique_seeds": 3,
+      "delta_success": -0.08333333333333333,
+      "cluster_bootstrap_95": [
+        -0.25,
+        0
+      ],
+      "win_loss_tie": [
+        0,
+        2,
+        22
+      ],
+      "descriptive_sign_p": 0.5,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "B",
+      "candidate": "D",
+      "role": "retention",
+      "pairs": 12,
+      "mechanism_clusters": 4,
+      "unique_seeds": 3,
+      "delta_success": 0.08333333333333333,
+      "cluster_bootstrap_95": [
+        -0.25,
+        0.5
+      ],
+      "win_loss_tie": [
+        2,
+        1,
+        9
+      ],
+      "descriptive_sign_p": 1.0,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "B",
+      "candidate": "D",
+      "role": "selection",
+      "pairs": 12,
+      "mechanism_clusters": 4,
+      "unique_seeds": 3,
+      "delta_success": 0,
+      "cluster_bootstrap_95": [
+        0,
+        0
+      ],
+      "win_loss_tie": [
+        0,
+        0,
+        12
+      ],
+      "descriptive_sign_p": 1.0,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "B",
+      "candidate": "D",
+      "role": "blind",
+      "pairs": 24,
+      "mechanism_clusters": 8,
+      "unique_seeds": 3,
+      "delta_success": -0.041666666666666664,
+      "cluster_bootstrap_95": [
+        -0.16666666666666666,
+        0
+      ],
+      "win_loss_tie": [
+        0,
+        1,
+        23
+      ],
+      "descriptive_sign_p": 1.0,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "F",
+      "candidate": "G",
+      "role": "retention",
+      "pairs": 12,
+      "mechanism_clusters": 4,
+      "unique_seeds": 3,
+      "delta_success": 0.08333333333333333,
+      "cluster_bootstrap_95": [
+        0,
+        0.3333333333333333
+      ],
+      "win_loss_tie": [
+        1,
+        0,
+        11
+      ],
+      "descriptive_sign_p": 1.0,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "F",
+      "candidate": "G",
+      "role": "selection",
+      "pairs": 12,
+      "mechanism_clusters": 4,
+      "unique_seeds": 3,
+      "delta_success": 0,
+      "cluster_bootstrap_95": [
+        0,
+        0
+      ],
+      "win_loss_tie": [
+        0,
+        0,
+        12
+      ],
+      "descriptive_sign_p": 1.0,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    },
+    {
+      "baseline": "F",
+      "candidate": "G",
+      "role": "blind",
+      "pairs": 24,
+      "mechanism_clusters": 8,
+      "unique_seeds": 3,
+      "delta_success": -0.08333333333333333,
+      "cluster_bootstrap_95": [
+        -0.2916666666666667,
+        0
+      ],
+      "win_loss_tie": [
+        0,
+        2,
+        22
+      ],
+      "descriptive_sign_p": 0.5,
+      "uncertainty_note": "Synthetic mechanism clusters; descriptive only with small numbers of families or seeds."
+    }
+  ],
+  "acceptance_thresholds": {
+    "min_blind_delta": 0.05,
+    "min_total_cpu_saving": 0.15,
+    "max_retention_loss": 0.02,
+    "paired_confidence": 0.95,
+    "recommended_min_seeds": 20,
+    "required_no_budget_breaches": true
+  },
+  "acceptance": {
+    "observed_total_cpu_saving": -0.7943086863464857,
+    "screen_passed": false,
+    "adequately_repeated": false,
+    "conclusion": "exploratory only; independent external sealed evaluator required"
+  },
+  "limitations": [
+    "Examples are scalar synthetic tabular laws, not autonomous environment discovery.",
+    "Held-out mechanisms permit ephemeral few-shot support fitting; no blind labels or persistent updates.",
+    "Formula definitions in source are not inaccessible to hostile in-process code.",
+    "Same candidate cap and resource gates, not equal actual compute. CPU/wall and Python allocation peak are measured, not hard preemptive process limits or total RSS.",
+    "Candidate/row/fit counters rely on adapter instrumentation; evaluator prediction rows are metered separately.",
+    "Shared dataset preparation and one initial-state construction per seed are separate overhead; per-task adapter creation is included, and F/G are diagnostic runs outside A-D totals.",
+    "No threshold success alone proves autonomous primitive creation or general-purpose self-evolution."
+  ],
+  "records_files": [
+    "paired-seed17-records.json.gz",
+    "paired-seed18-records.json.gz",
+    "paired-seed19-records.json.gz"
+  ],
+  "original_full_report_sha256": "8c47e65c161aed283ae44e5c64bec9fa2695fbd5c2535689ce80854ee4fd5d6c",
+  "implementation_files": {
+    "experiment.py": "01e7da5e4c5293acbb4f0905deae7be8ba070f316c42423ed259ed1e98aeab2b",
+    "birth.py": "62293d1dc3ff3d08924e1d462c4c046401ea902ff424fbae2db7523d8d101792",
+    "structure.py": "6cf47e04a4cc09821ac3d69727f1e4ff682ac318d5c54317bf5de7b455059b69"
+  }
+}

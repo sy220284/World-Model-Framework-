@@ -1,0 +1,38 @@
+{
+  "protocol": "independent-adaptive-router-v1",
+  "seeds": [
+    238591,
+    940127,
+    583219
+  ],
+  "development_seed": 782441,
+  "counts": {
+    "train": 48,
+    "selection": 20,
+    "test": 32,
+    "retention_families": 3,
+    "blind_families": 9
+  },
+  "frozen_plan_sha256": "13023bfe3113d4e103dfc2075d3093956b1f65c06e43ad4e5147c1d714907a1a",
+  "sealed_evaluator_sha256": "f587138f844a366368cabfa806268232a02ec23e56e37e8871d1778d31ac43cf",
+  "fixed_budgets": {
+    "symbolic": 100,
+    "learned": {
+      "hidden": 8,
+      "epochs": 180,
+      "learning_rate": 0.04
+    }
+  },
+  "thresholds": {
+    "pass_nrmse": 0.2,
+    "max_success_regression": 0.02,
+    "max_mean_error_regression": 0.02,
+    "min_cpu_saving": 0.15,
+    "min_wall_saving": 0.1,
+    "min_quality_gain": 0.05,
+    "max_cpu_growth": 0.05,
+    "max_wall_growth": 0.1,
+    "invalid_error_penalty": 10.0
+  },
+  "timeout_seconds": 30
+}

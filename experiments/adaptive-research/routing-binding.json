@@ -1,0 +1,31 @@
+{
+  "protocol_binding": 1,
+  "frozen_plan_sha256": "13023bfe3113d4e103dfc2075d3093956b1f65c06e43ad4e5147c1d714907a1a",
+  "frozen_evaluator_sha256": "f587138f844a366368cabfa806268232a02ec23e56e37e8871d1778d31ac43cf",
+  "criteria": {
+    "scale": "max(population standard deviation of train labels, 1e-12)",
+    "max_mse": "(0.20 * scale)^2",
+    "max_abs_error": "sqrt(selection_rows) * 0.20 * scale",
+    "expected_predictions": "actual final input count (32)",
+    "min_selection_rows": "all selection rows (20)",
+    "max_inference_seconds_per_row": 0.001,
+    "other_time_caps": null
+  },
+  "public_development_evidence": {
+    "examples_measured": 3,
+    "median_per_row_ms": [[0.06874,0.033],[0.02962,0.02747],[0.02674,0.10451]],
+    "method_order": ["symbolic", "learned"],
+    "selected_budget_ms": 1.0
+  },
+  "fixed_symbolic_fit_tolerance": "same max_mse as route",
+  "arms": {
+    "symbolic": "fixed symbolic schedule",
+    "adaptive-symbolic": "adaptive symbolic schedule",
+    "learned": "fixed learned backend",
+    "eager": "eager route, fixed symbolic schedule",
+    "auto": "staged route, adaptive symbolic schedule",
+    "staged-fixed": "optional explicit staged route, fixed symbolic schedule"
+  },
+  "comparison": "Forced baselines record selection eligibility using the same error/time gates, but are still graded on their final predictions even when selection would reject deployment. The automatic routes may abstain. This is conservative for auto. All methods share the previously frozen final NRMSE and net-benefit gates.",
+  "hidden_labels_used_for_binding": false
+}

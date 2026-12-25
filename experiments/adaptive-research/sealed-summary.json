@@ -1,0 +1,337 @@
+{
+  "manifest": {
+    "protocol": "independent-adaptive-router-v1",
+    "seeds": [
+      238591,
+      940127,
+      583219
+    ],
+    "development_seed": 782441,
+    "counts": {
+      "train": 48,
+      "selection": 20,
+      "test": 32,
+      "retention_families": 3,
+      "blind_families": 9
+    },
+    "frozen_plan_sha256": "13023bfe3113d4e103dfc2075d3093956b1f65c06e43ad4e5147c1d714907a1a",
+    "sealed_evaluator_sha256": "f587138f844a366368cabfa806268232a02ec23e56e37e8871d1778d31ac43cf",
+    "fixed_budgets": {
+      "symbolic": 100,
+      "learned": {
+        "hidden": 8,
+        "epochs": 180,
+        "learning_rate": 0.04
+      }
+    },
+    "thresholds": {
+      "pass_nrmse": 0.2,
+      "max_success_regression": 0.02,
+      "max_mean_error_regression": 0.02,
+      "min_cpu_saving": 0.15,
+      "min_wall_saving": 0.1,
+      "min_quality_gain": 0.05,
+      "max_cpu_growth": 0.05,
+      "max_wall_growth": 0.1,
+      "invalid_error_penalty": 10.0
+    },
+    "timeout_seconds": 30
+  },
+  "repo_head": "22c0d562742c33308210eb1123904b66588dbec8",
+  "repo_dirty": false,
+  "package_sha256": "eedbaf63d7b1414f8a4ba84872f243c7368910e4eff0c089efbb437a63339642",
+  "worker_sha256": "0b1b93b377988bfad57f5a3f4fad8db63d175f4e2075af167a9405d1a6fccd1d",
+  "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "completed": true,
+  "results": {
+    "summaries": {
+      "symbolic": {
+        "all": {
+          "tasks": 36,
+          "passed": 13,
+          "pass_rate": 0.3611111111111111,
+          "mean_penalized_nrmse": 0.3219320573810536,
+          "cpu_seconds_total": 10.074634999999999,
+          "wall_seconds_total": 11.32344922296761,
+          "peak_rss_kib": 24452,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "symbolic": 36
+          }
+        },
+        "blind": {
+          "tasks": 27,
+          "passed": 4,
+          "pass_rate": 0.14814814814814814,
+          "mean_penalized_nrmse": 0.4045946745705283,
+          "cpu_seconds_total": 7.656950999999999,
+          "wall_seconds_total": 8.436849426987465,
+          "peak_rss_kib": 24452,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "symbolic": 27
+          }
+        },
+        "retention": {
+          "tasks": 9,
+          "passed": 9,
+          "pass_rate": 1,
+          "mean_penalized_nrmse": 0.07394420581262971,
+          "cpu_seconds_total": 2.417684,
+          "wall_seconds_total": 2.886599795980146,
+          "peak_rss_kib": 23808,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "symbolic": 9
+          }
+        }
+      },
+      "adaptive-symbolic": {
+        "all": {
+          "tasks": 36,
+          "passed": 11,
+          "pass_rate": 0.3055555555555556,
+          "mean_penalized_nrmse": 0.4083979112813063,
+          "cpu_seconds_total": 9.905752999999999,
+          "wall_seconds_total": 11.289888599028927,
+          "peak_rss_kib": 24580,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "symbolic": 36
+          }
+        },
+        "blind": {
+          "tasks": 27,
+          "passed": 2,
+          "pass_rate": 0.07407407407407407,
+          "mean_penalized_nrmse": 0.5198824797708651,
+          "cpu_seconds_total": 7.7925569999999995,
+          "wall_seconds_total": 8.817341074056458,
+          "peak_rss_kib": 24580,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "symbolic": 27
+          }
+        },
+        "retention": {
+          "tasks": 9,
+          "passed": 9,
+          "pass_rate": 1,
+          "mean_penalized_nrmse": 0.07394420581262971,
+          "cpu_seconds_total": 2.113196,
+          "wall_seconds_total": 2.4725475249724695,
+          "peak_rss_kib": 23808,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "symbolic": 9
+          }
+        }
+      },
+      "learned": {
+        "all": {
+          "tasks": 36,
+          "passed": 10,
+          "pass_rate": 0.2777777777777778,
+          "mean_penalized_nrmse": 0.8818132862454612,
+          "cpu_seconds_total": 16.61889,
+          "wall_seconds_total": 17.809744679936557,
+          "peak_rss_kib": 24580,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "learned": 36
+          }
+        },
+        "blind": {
+          "tasks": 27,
+          "passed": 1,
+          "pass_rate": 0.037037037037037035,
+          "mean_penalized_nrmse": 1.1521892839847032,
+          "cpu_seconds_total": 12.007435,
+          "wall_seconds_total": 12.96974941494409,
+          "peak_rss_kib": 24580,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "learned": 27
+          }
+        },
+        "retention": {
+          "tasks": 9,
+          "passed": 9,
+          "pass_rate": 1,
+          "mean_penalized_nrmse": 0.07068529302773528,
+          "cpu_seconds_total": 4.611455,
+          "wall_seconds_total": 4.839995264992467,
+          "peak_rss_kib": 23808,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "learned": 9
+          }
+        }
+      },
+      "eager": {
+        "all": {
+          "tasks": 36,
+          "passed": 13,
+          "pass_rate": 0.3611111111111111,
+          "mean_penalized_nrmse": 3.4743061039227388,
+          "cpu_seconds_total": 17.083638999999998,
+          "wall_seconds_total": 18.32820395800809,
+          "peak_rss_kib": 24452,
+          "faults": 0,
+          "abstained": 12,
+          "backend_counts": {
+            "abstained": 12,
+            "symbolic": 24
+          }
+        },
+        "blind": {
+          "tasks": 27,
+          "passed": 4,
+          "pass_rate": 0.14814814814814814,
+          "mean_penalized_nrmse": 4.607760069959442,
+          "cpu_seconds_total": 13.129586,
+          "wall_seconds_total": 14.1062588509958,
+          "peak_rss_kib": 24452,
+          "faults": 0,
+          "abstained": 12,
+          "backend_counts": {
+            "abstained": 12,
+            "symbolic": 15
+          }
+        },
+        "retention": {
+          "tasks": 9,
+          "passed": 9,
+          "pass_rate": 1,
+          "mean_penalized_nrmse": 0.07394420581262971,
+          "cpu_seconds_total": 3.954053,
+          "wall_seconds_total": 4.221945107012289,
+          "peak_rss_kib": 23808,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "symbolic": 9
+          }
+        }
+      },
+      "staged-fixed": {
+        "all": {
+          "tasks": 36,
+          "passed": 13,
+          "pass_rate": 0.3611111111111111,
+          "mean_penalized_nrmse": 3.4743061039227388,
+          "cpu_seconds_total": 16.578366,
+          "wall_seconds_total": 17.695054812036688,
+          "peak_rss_kib": 24452,
+          "faults": 0,
+          "abstained": 12,
+          "backend_counts": {
+            "abstained": 12,
+            "symbolic": 24
+          }
+        },
+        "blind": {
+          "tasks": 27,
+          "passed": 4,
+          "pass_rate": 0.14814814814814814,
+          "mean_penalized_nrmse": 4.607760069959442,
+          "cpu_seconds_total": 12.687484,
+          "wall_seconds_total": 13.60691774902807,
+          "peak_rss_kib": 24452,
+          "faults": 0,
+          "abstained": 12,
+          "backend_counts": {
+            "abstained": 12,
+            "symbolic": 15
+          }
+        },
+        "retention": {
+          "tasks": 9,
+          "passed": 9,
+          "pass_rate": 1,
+          "mean_penalized_nrmse": 0.07394420581262971,
+          "cpu_seconds_total": 3.890882,
+          "wall_seconds_total": 4.088137063008617,
+          "peak_rss_kib": 23808,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "symbolic": 9
+          }
+        }
+      },
+      "auto": {
+        "all": {
+          "tasks": 36,
+          "passed": 11,
+          "pass_rate": 0.3055555555555556,
+          "mean_penalized_nrmse": 5.1266212497928105,
+          "cpu_seconds_total": 16.085027999999998,
+          "wall_seconds_total": 17.18022002399084,
+          "peak_rss_kib": 24580,
+          "faults": 0,
+          "abstained": 18,
+          "backend_counts": {
+            "abstained": 18,
+            "symbolic": 18
+          }
+        },
+        "blind": {
+          "tasks": 27,
+          "passed": 2,
+          "pass_rate": 0.07407407407407407,
+          "mean_penalized_nrmse": 6.810846931119538,
+          "cpu_seconds_total": 12.321289,
+          "wall_seconds_total": 13.118851682986133,
+          "peak_rss_kib": 24580,
+          "faults": 0,
+          "abstained": 18,
+          "backend_counts": {
+            "abstained": 18,
+            "symbolic": 9
+          }
+        },
+        "retention": {
+          "tasks": 9,
+          "passed": 9,
+          "pass_rate": 1,
+          "mean_penalized_nrmse": 0.07394420581262971,
+          "cpu_seconds_total": 3.7637389999999997,
+          "wall_seconds_total": 4.061368341004709,
+          "peak_rss_kib": 23808,
+          "faults": 0,
+          "abstained": 0,
+          "backend_counts": {
+            "symbolic": 9
+          }
+        }
+      }
+    },
+    "best_fixed_blind": "symbolic",
+    "best_fixed_retention": "learned",
+    "quality_floor_passed": false,
+    "blind_pass_rate_gain": -0.07407407407407407,
+    "total_cpu_ratio": 1.596586675348536,
+    "total_wall_ratio": 1.5172249802775473,
+    "resource_gain": false,
+    "quality_gain_with_bounded_cost": false,
+    "net_benefit_gate_passed": false,
+    "claim": "three-seed frozen synthetic evaluation; not proof of general-purpose continual evolution"
+  },
+  "records_files": [
+    "sealed-seed-238591.json.gz",
+    "sealed-seed-583219.json.gz",
+    "sealed-seed-940127.json.gz"
+  ],
+  "original_report_sha256": "0252f7126a25b026801b62767cbdbb6de384ab01270a1d11e9b60402ae7a3fa3"
+}
