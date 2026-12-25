@@ -64,7 +64,7 @@ def main():
     task_suggest=sub.add_parser("stage-suggest",help="Read-only shortest structurally compatible verified task plan; no prediction")
     for name in ("store","goal","observations"):
         task_suggest.add_argument("--"+name,required=True,type=Path)
-    task_suggest.add_argument("--output",type=Path,help="Write a ready plan array for stage-run without overwriting")
+    task_suggest.add_argument("--output",type=Path,help="Write a release-pinned stage plan for stage-run without overwriting")
     route = sub.add_parser("route", help="Opt-in research: train and compare mixed prediction backends on disjoint data",
                            description="Experimental model comparison, not the default capability learning path.")
     route.add_argument("--train", required=True, type=Path)
@@ -157,21 +157,21 @@ def main():
         if not args.store.is_file():
             raise ValueError("research ledger does not exist")
         raw=json.loads(args.plan.read_text(encoding="utf-8"))
-        if not isinstance(raw,list):
-            raise ValueError("stage plan must be a JSON array")
-        steps=tuple(StageStep.from_record(item) for item in raw)
         world=_load_world(args.observations)
         if args.command == "stage-run":
             if args.output and args.output.exists():
                 raise FileExistsError("choose a new receipt path")
             with Memory(args.store) as memory:
-                result=run_stages(memory,steps,world)
+                result=run_stages(memory,raw,world)
             if args.output:
                 with args.output.open("x",encoding="utf-8") as f:
                     json.dump(result,f,ensure_ascii=False,allow_nan=False,indent=2)
                     f.write("\n")
         else:
             from .stage_feedback import review_stage_feedback
+            if not isinstance(raw,list):
+                raise ValueError("legacy stage feedback requires an explicit JSON step array")
+            steps=tuple(StageStep.from_record(item) for item in raw)
             if args.train_output and args.train_output.exists():
                 raise FileExistsError("choose a new training output path")
             receipt=json.loads(args.receipt.read_text(encoding="utf-8"))

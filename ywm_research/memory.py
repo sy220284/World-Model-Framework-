@@ -82,6 +82,57 @@ def _sample_ref(item):
     return {k: _text(item[k], k) for k in ("source", "episode", "sample_id")}
 
 
+def stage_label_id(identity):
+    """Stable logical observed label identity, scoped by the ledger's source.
+
+    A different predictor, input route, query ID, horizon or outcome record ID
+    does not create a new observation of the same target at the same instant.
+    """
+    keys={"domain","episode","entity","target","meaning","target_time"}
+    if not isinstance(identity,dict) or set(identity)!=keys:
+        raise ValueError("invalid stage logical label identity")
+    for name in keys-{"target_time"}:
+        _text(identity[name],name)
+    if type(identity["target_time"]) is not int or identity["target_time"]<0:
+        raise ValueError("invalid logical label time")
+    return "stage-label:v1:"+canonical_hash(identity)
+
+
+def _verify_stage_label_proof(signature,proof,train,validation):
+    """Check the durable logical-identity projection; never invent old labels."""
+    if "label_identity_version" not in proof:
+        return False
+    if type(proof["label_identity_version"]) is not int or proof["label_identity_version"]!=1:
+        raise ValueError("unsupported stage label evidence identity version")
+    numeric=signature["numeric_contract"]
+    task=signature["task_contract"]
+    horizon=task["timing"]["horizon"]
+    for role,refs in (("train",train),("validation",validation)):
+        part=proof.get(role)
+        labels=part.get("labels") if isinstance(part,dict) else None
+        if not isinstance(labels,list) or len(labels)!=len(refs):
+            raise ValueError("stage logical label evidence count mismatch")
+        for label,ref in zip(labels,refs,strict=True):
+            if not isinstance(label,dict) or set(label)!={"identity","query_id","outcome_id",
+                    "query_time","horizon","query_hash","outcome_hash"}:
+                raise ValueError("invalid stage logical label evidence")
+            identity=label["identity"]
+            if (stage_label_id(identity)!=ref["sample_id"] or identity["episode"]!=ref["episode"]
+                    or identity["domain"]!=numeric["domain"] or identity["target"]!=numeric["target"]
+                    or identity["meaning"]!=task["meaning"]
+                    or type(label["query_time"]) is not int or label["query_time"]<0
+                    or type(label["horizon"]) is not int or label["horizon"]!=horizon
+                    or identity["target_time"]!=label["query_time"]+horizon):
+                raise ValueError("stage logical label identity or timing mismatch")
+            for key in ("query_id","outcome_id"):
+                _text(label[key],key)
+            for key in ("query_hash","outcome_hash"):
+                value=label[key]
+                if not isinstance(value,str) or len(value)!=64 or any(c not in "0123456789abcdef" for c in value):
+                    raise ValueError("invalid stage source observation digest")
+    return True
+
+
 DDL = (
     "CREATE TABLE settings (name TEXT PRIMARY KEY, value INTEGER NOT NULL)",
     """CREATE TABLE sample_groups (
@@ -662,6 +713,63 @@ class Memory:
             record = self._activate(record["id"])
         return record
 
+    def _check_stage_task_exposure(self,request):
+        """Check existing logical exposure inside the admission transaction.
+
+        The existing sample primary key enforces single consumption of each new
+        logical label. Earlier task events retain only query-ID based hashes;
+        their known episodes cannot safely be reused as fresh stage evidence.
+        A downstream validation episode must also be new to its upstream chain,
+        including any later revalidation of the exact active producer.
+        """
+        source=request["proof"]["source"]
+        proposed={r["episode"] for role in ("train","validation") for r in request[role]}
+        validation={r["episode"] for r in request["validation"]}
+        producers=set(request["require_active"])
+        for row in self._db.execute("""SELECT receipt,request_hash,result FROM events
+                                      WHERE kind='stage_task_publish'"""):
+            event=json.loads(row["result"])
+            prior=event["request"]
+            if prior["proof"]["source"]!=source:
+                continue
+            old="label_identity_version" not in prior["proof"]
+            upstream=event["release"]["id"] in producers
+            if not old and not upstream:
+                continue
+            if (row["receipt"]!="stage-task:"+canonical_hash(prior)
+                    or row["request_hash"]!=canonical_hash({"kind":"stage_task_publish","request":prior})
+                    or canonical_hash(prior["content"])!=event["release"]["id"]):
+                raise ValueError("invalid historical stage exposure event")
+            exposed={ref["episode"] for role in ("train","validation") for ref in prior[role]}
+            if upstream and validation&exposed:
+                raise ValueError("downstream validation episode already exposed to an upstream producer")
+            if old and proposed&exposed:
+                raise ValueError("legacy stage evidence has no recoverable logical label identity; use fresh episodes")
+
+    def _legacy_stage_task_retry(self,request,train_samples,validation_samples):
+        """Recognize an exact pre-upgrade receipt using caller-supplied worlds.
+
+        Recompute its original identity only to look up an existing immutable
+        event; do not register a legacy sample or manufacture missing metadata.
+        """
+        legacy={**request,"proof":{k:v for k,v in request["proof"].items()
+                                   if k!="label_identity_version"}}
+        for role,samples in (("train",train_samples),("validation",validation_samples)):
+            legacy[role]=self._sample_request(
+                [{**sample,"sample_id":sample["payload"]["query_id"]} for sample in samples],role)
+            legacy["proof"][role]={k:v for k,v in request["proof"][role].items() if k!="labels"}
+            legacy["proof"][role]["projection_digest"]=canonical_hash(legacy[role])
+        receipt="stage-task:"+canonical_hash(legacy)
+        row=self._db.execute("SELECT kind,request_hash,result FROM events WHERE receipt=?",(receipt,)).fetchone()
+        if row is None:
+            return None
+        event=json.loads(row["result"])
+        if (row["kind"]!="stage_task_publish"
+                or row["request_hash"]!=canonical_hash({"kind":"stage_task_publish","request":legacy})
+                or event.get("request")!=_clean(legacy)):
+            raise ValueError("invalid legacy stage task retry event")
+        return event
+
     def _publish_stage_task(self, context, signature, program, train_samples,
                             validation_samples, proof, passed, losses, require_active=()):
         """Internal stage-task admission. Projection replay is performed before
@@ -681,11 +789,25 @@ class Memory:
         request={"content":content,"train":train,"validation":validation,
                  "proof":_clean(proof),"passed":passed,"losses":_clean(losses),
                  "require_active":required}
+        if not _verify_stage_label_proof(signature,request["proof"],train,validation):
+            raise ValueError("new stage task admission requires logical label evidence")
+        for role,samples in (("train",train_samples),("validation",validation_samples)):
+            for sample,label in zip(samples,request["proof"][role]["labels"],strict=True):
+                payload=sample["payload"]
+                if (not isinstance(payload,dict) or
+                        any(payload.get(k)!=label[k] for k in ("query_id","outcome_id","query_hash","outcome_hash"))
+                        or payload.get("outcome_time")!=label["identity"]["target_time"]):
+                    raise ValueError("stage logical label proof differs from source projection")
         receipt="stage-task:"+canonical_hash(request)
+        # Exact historical retry remains idempotent without rewriting receipts.
+        legacy=self._legacy_stage_task_retry(request,train_samples,validation_samples)
+        if legacy is not None:
+            return legacy
 
         def write():
             # All sample intake and publishing roll back together if a required
             # previously replayed producer was replaced or a role is invalid.
+            self._check_stage_task_exposure(request)
             existing=self._db.execute("SELECT * FROM capabilities WHERE id=?",
                                       (canonical_hash(content),)).fetchone()
             if existing is not None and existing["status"]=="active":
@@ -735,6 +857,7 @@ class Memory:
                     or part.get("projection_digest")!=canonical_hash(refs)
                     or any(r["source"]!=proof["source"] for r in refs)):
                 raise ValueError("task admission projection evidence does not match recorded split")
+        _verify_stage_label_proof(req["content"]["signature"],proof,req["train"],req["validation"])
         if any(evidence.get(k)!=v for k,v in req["losses"].items()):
             raise ValueError("task admission scores differ from verified receipt")
         self._verify_training_samples(req["train"])

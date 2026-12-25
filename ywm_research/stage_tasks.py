@@ -8,7 +8,7 @@ Caller-declared meanings and observation identities are not causal proof.
 from dataclasses import dataclass
 
 from .backends import NumericContract
-from .memory import Memory, canonical_hash
+from .memory import Memory, canonical_hash, stage_label_id
 from .world import SixStage, World
 
 DOMAINS=frozenset(("inventory","knowledge","puzzle"))
@@ -273,7 +273,7 @@ def _project(memory,step,query,outcomes,source,steps,receipt,split):
         if receipt is not None:
             raise ValueError("observed-only task does not take producer receipt")
         receipt_id=None
-    rows,targets,samples=[],[],[]
+    rows,targets,samples,labels=[],[],[],[]
     for q,o,target in pairs:
         features,origins={},{}
         for name,unit in step.contract.features:
@@ -303,10 +303,17 @@ def _project(memory,step,query,outcomes,source,steps,receipt,split):
                  "query_id":q.id,"outcome_id":o.id,"outcome_time":o.time,"features":features,
                  "target":target,"origins":origins,"producer_receipt":receipt_id,
                  "task_signature_hash":canonical_hash(step.signature())}
-        samples.append({"source":source,"episode":q.episode,"sample_id":q.id,"payload":payload})
+        label_identity={"domain":q.domain,"episode":q.episode,"entity":q.entity,
+                        "target":step.contract.target,"meaning":step.task_contract.meaning,
+                        "target_time":o.time}
+        samples.append({"source":source,"episode":q.episode,"sample_id":stage_label_id(label_identity),
+                        "payload":payload})
+        labels.append({"identity":label_identity,"query_id":q.id,"outcome_id":o.id,
+                       "query_time":q.time,"horizon":step.task_contract.horizon,
+                       "query_hash":payload["query_hash"],"outcome_hash":payload["outcome_hash"]})
     proof={"query_digest":query.digest(),"outcomes_digest":outcomes.digest(),
            "producer_receipt":receipt_id,"count":len(samples),
-           "projection_digest":canonical_hash(memory._sample_request(samples,split))}
+           "projection_digest":canonical_hash(memory._sample_request(samples,split)),"labels":labels}
     return rows,targets,samples,proof
 
 
@@ -318,7 +325,7 @@ def learn_stage_task(memory,step,train_query,train_outcomes,validation_query,val
     paired by exact logical time, entity and episode; the candidate search
     sees only the training input vectors and their training outcomes.
     """
-    from .stage_runtime import StageStep
+    from .stage_runtime import StageStep, _plan
     from .birth import fit
     from .runtime import _mse, _content
     if not isinstance(memory,Memory):
@@ -329,15 +336,22 @@ def learn_stage_task(memory,step,train_query,train_outcomes,validation_query,val
         raise ValueError("stage task learning requires a versioned task contract")
     revision=memory.status()["revision"]
     required,expected_steps=_closure(memory,step)
-    if not isinstance(producer_steps,(tuple,list)):
-        raise ValueError("provide explicit producer steps")
-    actual=tuple(s if isinstance(s,StageStep) else StageStep.from_record(s) for s in producer_steps)
+    if isinstance(producer_steps,dict):
+        actual,selected=_plan(producer_steps)
+        if selected!=required:
+            raise ValueError("stale producer plan: selected releases differ from exact declared closure")
+    else:
+        if not isinstance(producer_steps,(tuple,list)):
+            raise ValueError("provide explicit producer steps")
+        actual=tuple(s if isinstance(s,StageStep) else StageStep.from_record(s) for s in producer_steps)
     if actual!=expected_steps:
         raise ValueError("training producer plan must match the exact declared closure")
     x,y,train,tproof=_project(memory,step,train_query,train_outcomes,source,actual,train_receipt,"train")
     vx,vy,validation,vproof=_project(memory,step,validation_query,validation_outcomes,source,actual,validation_receipt,"validation")
+    train_ids={r["payload"][key] for r in train for key in ("query_id","outcome_id")}
+    validation_ids={r["payload"][key] for r in validation for key in ("query_id","outcome_id")}
     if ({r["episode"] for r in train}&{r["episode"] for r in validation}
-            or {r["sample_id"] for r in train}&{r["sample_id"] for r in validation}
+            or train_ids&validation_ids
             or {canonical_hash(row) for row in x}&{canonical_hash(row) for row in vx}):
         raise ValueError("task training and validation data are not independent")
     if memory.status()["revision"]!=revision:
@@ -350,7 +364,7 @@ def learn_stage_task(memory,step,train_query,train_outcomes,validation_query,val
     except (ArithmeticError,ValueError):
         loss=None
     passed=loss is not None and loss<=1e-8 and candidate.train_loss<=1e-8
-    proof={"version":VERSION,"source":source,"step_hash":canonical_hash(step.to_record()),
+    proof={"version":VERSION,"label_identity_version":1,"source":source,"step_hash":canonical_hash(step.to_record()),
            "producer_release_ids":list(required),"train":tproof,"validation":vproof}
     event=memory._publish_stage_task(step.context,step.signature(),_content(candidate.capability),
           train,validation,proof,passed,{"mse":loss,"train_mse":candidate.train_loss},require_active=required)
@@ -429,5 +443,7 @@ def suggest_plan(memory,world,goal):
                 "blockers":sorted(blockers,key=lambda x:x["release_id"]) or
                     [{"reason":"no active verified versioned task with this exact output meaning and timing"}]}
     ids,steps=min(candidates,key=lambda c:(len(c[0]),c[0]))
-    return {"status":"ready","goal":goal.to_record(),"plan":[s.to_record() for s in steps],
+    # Default execution consumes the selected versions, not dynamic routes.
+    envelope={"version":VERSION,"steps":[s.to_record() for s in steps],"release_ids":list(ids)}
+    return {"status":"ready","goal":goal.to_record(),"plan":envelope,
             "release_ids":list(ids),"scope":"typed_structure_preview_not_numeric_execution"}

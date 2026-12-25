@@ -82,6 +82,23 @@ def _steps(steps):
     return plan
 
 
+def _plan(steps):
+    """Decode a release-pinned suggestion or a legacy dynamically routed array."""
+    if not isinstance(steps,dict):
+        return _steps(steps),None
+    if (set(steps)!={"version","steps","release_ids"} or type(steps["version"]) is not int
+            or steps["version"]!=ABI or not isinstance(steps["release_ids"],list)):
+        raise ValueError("invalid versioned stage plan envelope")
+    plan=_steps(steps["steps"])
+    ids=tuple(steps["release_ids"])
+    if (not all(step.task_contract is not None for step in plan) or len(ids)!=len(plan)
+            or any(not isinstance(rid,str) or len(rid)!=64 or
+                   any(c not in "0123456789abcdef" for c in rid) for rid in ids)
+            or len(set(ids))!=len(ids)):
+        raise ValueError("stage plan must pin every selected versioned release")
+    return plan,ids
+
+
 def _resolve(memory, step):
     signature = step.signature()
     active = memory.active(context=step.context, signature=signature)
@@ -122,7 +139,7 @@ def run_stages(memory: Memory, steps, world: World):
         raise ValueError("stage execution requires Memory and an observed World")
     if not 1 <= len(world.observations) <= MAX_OBSERVATIONS:
         raise ValueError("stage execution requires a bounded nonempty world")
-    plan = _steps(steps)
+    plan,selected = _plan(steps)
     originals = {name for row in world.observations for name in row.attributes}
     for step in plan:
         if step.contract.domain != world.domain:
@@ -131,7 +148,14 @@ def run_stages(memory: Memory, steps, world: World):
             raise ValueError(f"{step.stage.value}: derived target would overwrite an original observation")
 
     revision = memory.status()["revision"]
-    resolved = tuple(_resolve(memory, step) for step in plan)
+    try:
+        resolved = tuple(_resolve(memory, step) for step in plan)
+    except ValueError as exc:
+        if selected is not None:
+            raise ValueError(f"stale or invalid selected stage plan: {exc}; request a new plan") from exc
+        raise
+    if selected is not None and tuple(r["id"] for r,_,_ in resolved)!=selected:
+        raise ValueError("stale stage plan: selected release changed; request a new plan")
     values = {row.id: {} for row in world.observations}
     provenance = {row.id: {} for row in world.observations}
     executions = []
@@ -188,6 +212,9 @@ def run_stages(memory: Memory, steps, world: World):
                "derived_values": {identity: {name: value.to_record() for name, value in fields.items()}
                                   for identity, fields in values.items()}}
     receipt_id = canonical_hash(payload)
+    if selected is not None and any(
+            r["release_id"]!=selected[i//len(world.observations)] for i,r in enumerate(executions)):
+        raise ValueError("stale stage plan: actual execution differs from selected release")
     if memory.status()["revision"] != revision:
         raise ValueError("ledger changed during stage execution; explicitly retry")
     return {**payload, "receipt_id": receipt_id, "ledger_revision": revision,

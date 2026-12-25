@@ -80,7 +80,7 @@ class StageTaskTests(unittest.TestCase):
             result=suggest_plan(m, query, TaskGoal.from_step(task))
             self.assertEqual(result["status"],"ready")
             self.assertEqual(result["release_ids"],[release,trained["release_id"]])
-            self.assertEqual(result["plan"],[self.producer.to_record(),task.to_record()])
+            self.assertEqual(result["plan"]["steps"],[self.producer.to_record(),task.to_record()])
             self.assertEqual(m.status(),before)
             receipt=run_stages(m,result["plan"],query)
             second=receipt["executions"][len(query.observations):]
@@ -236,6 +236,197 @@ class StageTaskTests(unittest.TestCase):
             self.assertTrue(a["published"])
             self.assertEqual(before,m.status())
 
+    def test_suggested_plan_pins_every_release_and_legacy_array_remains_dynamic(self):
+        with Memory(self.path) as m:
+            original=self.learn_producer(m)
+            q,_=dataset("pinned-test",EVAL,target="available",law=lambda a,b,c:a-b)
+            report=suggest_plan(m,q,TaskGoal.from_step(self.producer))
+            self.assertIsInstance(report["plan"],dict)
+            envelope=report["plan"]
+            self.assertEqual(envelope["release_ids"],[original])
+            self.assertEqual(run_stages(m,envelope,q)["executions"][0]["output"]["value"],35)
+            with self.assertRaisesRegex(ValueError,"stale|selected release"):
+                run_stages(m,{**envelope,"release_ids":["a"*64]},q)
+            with self.assertRaises(ValueError):
+                run_stages(m,{**envelope,"release_ids":[]},q)
+            replacement=self.learn_producer(m,"replacement",bias=1)
+            self.assertNotEqual(original,replacement)
+            before=m.status()
+            with self.assertRaisesRegex(ValueError,"stale|selected release"):
+                run_stages(m,envelope,q)
+            self.assertEqual(before,m.status())
+            # An old explicitly authored array opts into current routing; it
+            # never represented a frozen release decision.
+            fresh=run_stages(m,envelope["steps"],q)
+            self.assertEqual(fresh["executions"][0]["release_id"],replacement)
+            self.assertEqual(fresh["executions"][0]["output"]["value"],36)
+
+    def test_concurrent_release_change_during_execution_rejects_entire_receipt(self):
+        from unittest.mock import patch
+        from ywm_research.structure import Capability
+        with Memory(self.path) as m:
+            rid=self.learn_producer(m)
+            q,_=dataset("concurrent-eval",EVAL,target="available",law=lambda a,b,c:a-b)
+            plan=suggest_plan(m,q,TaskGoal.from_step(self.producer))["plan"]
+            original=Capability.evaluate
+            completed=[]
+            def evaluate(cap,*args,**kwargs):
+                result=original(cap,*args,**kwargs)
+                completed.append(result)
+                if len(completed)==1:
+                    with Memory(self.path) as writer:
+                        writer.retire(rid,"retire-during-stage-execution")
+                return result
+            with patch.object(Capability,"evaluate",evaluate):
+                with self.assertRaisesRegex(ValueError,"ledger changed|stale stage plan"):
+                    run_stages(m,plan,q)
+            self.assertTrue(completed)
+            self.assertEqual(m.get(rid)["status"],"retired")
+            self.assertEqual(m.status()["validation_claims"],len(VALID))
+
+    def test_original_record_id_cannot_cross_train_validation_after_identity_upgrade(self):
+        with Memory(self.path) as m:
+            t=dataset("raw-id-t",TRAIN,target="available",law=lambda a,b,c:a-b)
+            q,o=dataset("raw-id-v",VALID,target="available",law=lambda a,b,c:a-b)
+            q=World(q.domain,tuple(Observation(old.id,r.episode,r.domain,r.entity,r.time,r.attributes,r.relations)
+                   for old,r in zip(t[0].observations,q.observations)))
+            before=m.status()
+            with self.assertRaisesRegex(ValueError,"not independent"):
+                learn_stage_task(m,self.producer,*t,q,o,source=self.source)
+            self.assertEqual(before,m.status())
+
+    @staticmethod
+    def _remap(world, *, prefix="", dt=0, entity_suffix=""):
+        return World(world.domain,tuple(Observation(prefix+q.id,q.episode,q.domain,
+            q.entity+entity_suffix,q.time+dt,q.attributes,q.relations) for q in world.observations))
+
+    def test_same_logical_target_label_cannot_be_consumed_by_renaming_or_rerouting(self):
+        with Memory(self.path) as m:
+            t=dataset("same-t",TRAIN,target="available",law=lambda a,b,c:a-b)
+            v=dataset("same-v",VALID,target="available",law=lambda a,b,c:a-b)
+            v=tuple(self._remap(w,dt=5) for w in v)
+            first=learn_stage_task(m,self.producer,*t,*v,source=self.source)
+            self.assertTrue(first["published"])
+            before=m.status()
+            self.assertEqual(first,learn_stage_task(m,self.producer,*t,*v,source=self.source))
+            # Renaming both world IDs does not renew the same observed label.
+            renamed=tuple(self._remap(w,prefix="renamed:") for w in v)
+            fresh=dataset("fresh-t",TRAIN,target="available",law=lambda a,b,c:a-b)
+            with self.assertRaises(ValueError):
+                learn_stage_task(m,self.producer,*fresh,*renamed,source=self.source)
+            self.assertEqual(before,m.status())
+            # Altering the actual label and fitting a changed formula cannot
+            # silently turn this same logical observation into new evidence.
+            changed=World("inventory",tuple(Observation(r.id,r.episode,r.domain,r.entity,r.time,
+                {"available":Value("number",r.attributes["available"].value+1,"items")}) for r in v[1].observations))
+            with self.assertRaises(ValueError):
+                learn_stage_task(m,self.producer,*dataset("changed-t",TRAIN,target="available",
+                    law=lambda a,b,c:a-b,offset=1),renamed[0],changed,source=self.source)
+            self.assertEqual(before,m.status())
+            # A distinct prediction horizon/route for precisely the same
+            # observed target value still is not fresh validation evidence.
+            forecast=StageStep("理","inventory.alternate-available",self.producer.contract,
+                TaskContract(self.producer.task_contract.meaning,self.producer.task_contract.inputs,2))
+            fresh=dataset("horizon-t",TRAIN,target="available",law=lambda a,b,c:a-b,horizon=2)
+            shifted=self._remap(v[0],prefix="forecast:",dt=-2)
+            with self.assertRaises(ValueError):
+                learn_stage_task(m,forecast,*fresh,shifted,v[1],source=self.source)
+            self.assertEqual(before,m.status())
+            # Genuinely different target times at the same entity are fresh.
+            new_v=tuple(self._remap(w,dt=10) for w in v)
+            second=learn_stage_task(m,self.producer,*dataset("time-t",TRAIN,target="available",
+                law=lambda a,b,c:a-b),*new_v,source=self.source)
+            self.assertTrue(second["published"])
+            self.assertEqual(m.status()["validation_claims"],before["validation_claims"]+len(VALID))
+
+    def test_distinct_task_targets_can_share_train_facts_but_not_upstream_validation_episodes(self):
+        with Memory(self.path) as m:
+            t=dataset("shared-t",TRAIN,target="available",law=lambda a,b,c:a-b)
+            v=dataset("shared-v",VALID,target="available",law=lambda a,b,c:a-b)
+            rid=learn_stage_task(m,self.producer,*t,*v,source=self.source)["release_id"]
+            task=self.consumer(rid)
+            same_t=dataset("shared-t",TRAIN,target="projected",law=lambda a,b,c:a-b+c)
+            same_v=dataset("shared-v",VALID,target="projected",law=lambda a,b,c:a-b+c)
+            before=m.status()
+            producer_plan=suggest_plan(m,same_t[0],TaskGoal.from_step(self.producer))["plan"]
+            opts=dict(source=self.source,producer_steps=producer_plan,
+                      train_receipt=run_stages(m,producer_plan,same_t[0]),
+                      validation_receipt=run_stages(m,producer_plan,same_v[0]))
+            self.assertEqual(same_t[0],t[0])
+            with self.assertRaisesRegex(ValueError,"upstream|producer.*episode"):
+                learn_stage_task(m,task,*same_t,*same_v,**opts)
+            self.assertEqual(before,m.status())
+            fresh_v=dataset("fresh-v",VALID,target="projected",law=lambda a,b,c:a-b+c)
+            opts["validation_receipt"]=run_stages(m,(self.producer,),fresh_v[0])
+            self.assertTrue(learn_stage_task(m,task,*same_t,*fresh_v,**opts)["published"])
+
+    def test_legacy_admission_replays_without_inventing_label_identities(self):
+        from ywm_research.birth import fit
+        from ywm_research.runtime import _content, _mse
+        from ywm_research.stage_tasks import _project
+        t=dataset("legacy-t",TRAIN,target="available",law=lambda a,b,c:a-b)
+        v=dataset("legacy-v",VALID,target="available",law=lambda a,b,c:a-b)
+        # Recreate the actual pre-upgrade event shape, using real fitted
+        # candidates and raw input/outcome projections, not invented metadata.
+        with Memory(self.path) as m:
+            def old_project(pair,role):
+                x,y,samples,proof=_project(m,self.producer,*pair,self.source,(),None,role)
+                refs=m._sample_request([{**r,"sample_id":r["payload"]["query_id"]} for r in samples],role)
+                old={k:v for k,v in proof.items() if k!="labels"}
+                old["projection_digest"]=canonical_hash(refs)
+                return x,y,refs,old
+            x,y,train,tproof=old_project(t,"train")
+            vx,vy,validation,vproof=old_project(v,"validation")
+            candidate=fit(x,y,budget=100,schedule="fixed")
+            losses={"mse":_mse(candidate.capability,vx,vy),"train_mse":candidate.train_loss}
+            content=m._content(self.producer.context,self.producer.signature(),_content(candidate.capability),())
+            proof={"version":1,"source":self.source,"step_hash":canonical_hash(self.producer.to_record()),
+                   "producer_release_ids":[],"train":tproof,"validation":vproof}
+            req={"content":content,"train":train,"validation":validation,"proof":proof,
+                 "passed":True,"losses":losses,"require_active":[]}
+            receipt="stage-task:"+canonical_hash(req)
+            def write():
+                m._insert_samples(train,"train");m._insert_samples(validation,"validation")
+                ev={"passed":True,"validation":[{k:r[k] for k in ("source","episode","sample_id")} for r in validation],
+                    "stage_task_receipt":receipt,**losses}
+                return {"release":m._publish_content(content,ev,()),"request":req}
+            rid=m._mutate("stage_task_publish",receipt,req,write)["release"]["id"]
+        with Memory(self.path) as m:
+            before=m.status()
+            q,_=dataset("legacy-test",EVAL,target="available",law=lambda a,b,c:a-b)
+            plan=suggest_plan(m,q,TaskGoal.from_step(self.producer))
+            self.assertEqual(plan["release_ids"],[rid])
+            self.assertEqual(run_stages(m,plan["plan"],q)["executions"][0]["output"]["value"],35)
+            self.assertEqual(learn_stage_task(m,self.producer,*t,*v,source=self.source)["release_id"],rid)
+            self.assertEqual(before,m.status())
+            with self.assertRaisesRegex(ValueError,"legacy stage evidence"):
+                learn_stage_task(m,self.producer,*tuple(self._remap(w,prefix="renamed:") for w in t),
+                    *tuple(self._remap(w,prefix="renamed:") for w in v),source=self.source)
+            self.assertEqual(before,m.status())
+            self.assertNotIn("label_identity_version",m.receipt(receipt)["request"]["proof"])
+
+    def test_renamed_duplicate_concurrent_admissions_have_one_winner(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        with Memory(self.path):
+            pass
+        barrier=Barrier(2)
+        def attempt(prefix):
+            t=tuple(self._remap(w,prefix=prefix) for w in dataset("concurrent-t",TRAIN,
+                target="available",law=lambda a,b,c:a-b))
+            v=tuple(self._remap(w,prefix=prefix) for w in dataset("concurrent-v",VALID,
+                target="available",law=lambda a,b,c:a-b))
+            with Memory(self.path) as m:
+                barrier.wait(timeout=5)
+                try:
+                    return learn_stage_task(m,self.producer,*t,*v,source=self.source)["published"]
+                except ValueError:
+                    return False
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            self.assertCountEqual(list(workers.map(attempt,("first:","second:"))),[True,False])
+        with Memory(self.path) as m:
+            self.assertEqual(m.status()["validation_claims"],len(VALID))
+
     def test_actual_knowledge_and_puzzle_tasks_and_unsupported_domain(self):
         with Memory(self.path) as m:
             for domain in ("knowledge","puzzle"):
@@ -314,7 +505,17 @@ class StageTaskTests(unittest.TestCase):
         report=call("stage-suggest","--store",self.path,"--goal",jsonfile("goal",TaskGoal.from_step(task).to_record()),
                     "--observations",query_path,"--output",suggested)
         self.assertEqual(report["status"],"ready")
+        self.assertEqual(json.loads(suggested.read_text()),report["plan"])
+        self.assertEqual(report["plan"]["release_ids"],report["release_ids"])
         result=call("stage-run","--store",self.path,"--plan",suggested,"--observations",query_path)
         self.assertEqual(result["scope"],"offline_versioned_task_estimates")
         self.assertEqual([r["output"]["value"] for r in result["executions"][-2:]],[39,45])
         self.assertEqual([r["target_time"] for r in result["executions"][-2:]],[2,3])
+        with Memory(self.path) as m:
+            m.retire(trained["release_id"],"retire-cli-target")
+        rejected=root/"stale-receipt.json"
+        proc=subprocess.run([sys.executable,"-B","-m","ywm_research","stage-run","--store",str(self.path),
+            "--plan",str(suggested),"--observations",str(query_path),"--output",str(rejected)],
+            text=True,capture_output=True)
+        self.assertNotEqual(proc.returncode,0)
+        self.assertFalse(rejected.exists())
