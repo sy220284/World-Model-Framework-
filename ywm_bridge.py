@@ -89,11 +89,12 @@ def trial(
                     status="abstain", reason="invalid program", steps=t, success=False
                 )
         proposal = None
-        if modules and b.valid[1]:
+        pixel = None
+        if (modules or trace) and b.valid[1]:
             # Use the raw matched peak and optional metric depth. Never read
             # simulator coordinates or synthesize measurements during occlusion.
             pixel = torch.cat([tracker.pixels[1], x[1, 2:d]])
-            if sample is not None and h >= 2:
+            if modules and sample is not None and h >= 2:
                 from ywm_modules import camera_velocity
 
                 proposal = camera_velocity(modules, pixel, sample, x, t, h)
@@ -121,6 +122,7 @@ def trial(
                 dict(
                     tick=t,
                     observed=b.valid.tolist(),
+                    peak=pixel.tolist() if pixel is not None else None,
                     age=b.age.tolist(),
                     confidence=b.confidence.tolist(),
                     status=b.status(3.0),

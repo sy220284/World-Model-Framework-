@@ -153,7 +153,7 @@ def score(scene, bank):
     )
 
 
-def camera_velocity(bank, pixel, sample, x, t, h):
+def camera_sample(pixel, sample, x, t, h):
     """Translate a velocity servo proposal into the camera planner's coordinates."""
     prior, tick, speed = sample
     d = len(pixel)
@@ -174,4 +174,9 @@ def camera_velocity(bank, pixel, sample, x, t, h):
         x[0, :d].numpy()[None],
         zero,
     )
+    return sensors
+
+
+def camera_velocity(bank, pixel, sample, x, t, h):
+    sensors = camera_sample(pixel, sample, x, t, h)
     return x.new_tensor(sensors.run(bank)["用"][0]).clamp(-0.38, 0.38)

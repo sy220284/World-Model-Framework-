@@ -17,7 +17,12 @@ def enabled(lib, route, program):
     if record.get("accepted") and record["signature"] == signature(data, route):
         from ywm_v4 import slots
 
-        return slots(lib)[1]
+        baseline = slots(lib)[1]
+        if "bank" in record:
+            from ywm_practice import restore
+
+            return restore(record["bank"])
+        return baseline
     return None
 
 
@@ -38,6 +43,7 @@ def camera(path, start, count):
     if weight and lib.lineage.data["active"].get("occluded") != key:
         raise ValueError("program changed")
     program = lib.lineage.roots()[key] if weight else None
+    incumbent = enabled(lib, route, program)
     reserve(lib, start)
     rule = lib.get(name)
     alternatives = [Rule(**r) for r in route["alternatives"]]
@@ -56,7 +62,7 @@ def camera(path, start, count):
                         weight=weight,
                         modules=m,
                     )
-                    for m in (None, bank)
+                    for m in (incumbent, bank)
                 ]
                 for s in range(base, base + count)
             ]
@@ -75,7 +81,8 @@ def camera(path, start, count):
         signature=signature(data, route),
         checks=checks,
     )
-    data["camera"] = record
+    if accepted or incumbent is None:
+        data["camera"] = record
     data["events"].append(record)
     lib.save()
     return dict(**record, test=pairs(start + 500))

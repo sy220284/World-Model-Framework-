@@ -255,6 +255,7 @@ def rollback(path):
         data["slots"][k].update(deepcopy(snapshot))
     data["level"] = version["level"]
     data.pop("camera", None)
+    data.pop("practice", None)
     slots(lib)
     record = dict(event="rollback", level=data["level"])
     data["events"].append(record)
