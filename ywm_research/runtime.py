@@ -1,7 +1,9 @@
 """Demonstrate observation, gap-driven learning, validation and persistent reuse."""
 import json
 from statistics import mean
+from pathlib import Path
 
+from .backends import LearnedBackend, NumericContract, SymbolicBackend
 from .birth import PredictionTracker, fit
 from .memory import Memory
 from .structure import Capability, Expr, canonical
@@ -79,6 +81,17 @@ def _resolve_release(memory, release_id, stack=()):
     return cap, library
 
 
+def _current_publication(memory, receipt):
+    """A receipt is a historic outcome, not a new activation authorization."""
+    prior = memory.receipt(receipt)
+    if prior is None:
+        return None
+    release = memory.get(prior["id"])
+    if release["status"] != "active":
+        raise ValueError("previous demo publication is not active; use a new experiment")
+    return release
+
+
 def _transfer(memory, parent_release, parent_cap):
     # Explicitly declared semantic rebinding: opening->stock, received->delivery.
     # Separate records, same inventory conservation mechanism; not a new family.
@@ -103,8 +116,11 @@ def _transfer(memory, parent_release, parent_cap):
     register("train", train_world)
     validation_ref = register("validation", val_world)
     register("blind", blind_world)
+    previous = _current_publication(memory, "demo:transfer:publish")
     existing = memory.active(context, signature)
-    if existing:
+    if previous is not None:
+        release = previous
+    elif existing:
         release = existing[0]
     else:
         result = fit(train, labels, budget=120, validation_rows=val,
@@ -123,6 +139,45 @@ def _transfer(memory, parent_release, parent_cap):
             "dependency_release_ids": release["dependencies"],
             "reused_previous": parent_cap.id in _refs(cap.expr),
             "retention_mse": held_mse, "retention_passed": held_mse <= 1e-8}
+
+
+def _backend_study(train, holdout, capability):
+    contract = NumericContract.from_world(train, _FEATURES, _TARGET)
+    symbolic = SymbolicBackend(contract, capability)
+    learned = LearnedBackend.fit(train, _FEATURES, _TARGET, seed=17, epochs=300)
+    rows, targets = _examples(holdout)
+    # The two models share the same observation contract and are independently
+    # evaluated, not blended or selected from holdout labels.
+    return {
+        "signature": contract.signature(),
+        "learned_holdout_mse": mean((learned.predict(r)-y)**2 for r,y in zip(rows,targets)),
+        "symbolic_holdout_mse": mean((symbolic.predict(r)-y)**2 for r,y in zip(rows,targets)),
+        "learned_feature_dimension": len(learned.latent_features(rows[0])),
+    }, symbolic
+
+
+def _six_stages(world, signature, capability, predictor):
+    """Concrete six-stage example on an authored, invented inventory scenario."""
+    opening = 8.0
+    options = (0, 2, 4, 6)
+    scenarios = [{"received": n, "predicted_closing": predictor.predict(
+        {"opening": opening, "received": n})} for n in options]
+    eligible = [row for row in scenarios if row["predicted_closing"] >= 12-1e-8]
+    selected = min((row["received"] for row in eligible), default=None)
+    next_stock = opening
+    projection = []
+    for receipt in (2, 3, 1):
+        next_stock = predictor.predict({"opening": next_stock, "received": receipt})
+        projection.append(next_stock)
+    return {
+        "象": {"observations": len(world.observations), "digest": world.digest()},
+        "数": {"domain": world.domain, "signature": signature},
+        "理": {"content_id": capability.id},
+        "变": {"opening": opening, "scenarios": scenarios},
+        "势": {"conditional_stock": projection, "assumed_receipts": [2, 3, 1]},
+        "用": {"target_minimum": 12, "selected_replenishment": selected,
+              "offline_example_only": True},
+    }
 
 
 def demo(path):
@@ -152,7 +207,8 @@ def demo(path):
         for split, world in (("train", train), ("validation", validation),
                              ("blind", retention)):
             memory.record_samples(_samples(world), split, f"demo:{split}")
-        active = memory.active(context=_CONTEXT, signature=signature)
+        previous = _current_publication(memory, "demo:publication")
+        active = [previous] if previous is not None else memory.active(context=_CONTEXT, signature=signature)
         reused = bool(active)
         trials = 0
         if reused:
@@ -174,17 +230,103 @@ def demo(path):
                                     evidence=evidence, receipt="demo:publication")
         held_mse = _mse(capability, held_rows, held_labels)
         transferred = _transfer(memory, stored, capability)
+        backends, symbolic = _backend_study(train, retention, capability)
+        stages = _six_stages(train, signature, capability, symbolic)
         return {"domain": _DOMAIN, "world_digest": train.digest(),
                 "gap": {"observations": len(gap.event_ids), "context": gap.context},
                 "published": True, "reused": reused, "capability_id": stored["id"],
                 "trials": trials, "baseline_mse": baseline,
                 "validation_mse": stored["evidence"]["mse"],
                 "content_id": capability.id, "transfer": transferred,
+                "backends": backends, "six_stages": stages,
                 "retention": {"mse": held_mse, "passed": held_mse <= 1e-8}}
 
 
 def status(path):
+    path = Path(path)
     if not path.is_file():
         raise ValueError("research ledger does not exist")
     with Memory(path) as memory:
         return {"ledger": memory.status(), "active_ids": [entry["id"] for entry in memory.active()]}
+
+
+def _load_world(path):
+    path = Path(path)
+    content = path.read_text(encoding="utf-8")
+    if path.suffix.lower() == ".csv":
+        return World.from_csv(content)
+    if path.suffix.lower() in {".jsonl", ".ndjson"}:
+        return World.from_jsonl(content)
+    raise ValueError("observations must be structured CSV or JSONL")
+
+
+def learn(*, store, train_path, validation_path, features, target, source, context, budget=100):
+    """Learn from explicitly sourced, episode-disjoint table observations.
+
+    The candidate is generated only from training labels; validation comes
+    afterwards and can admit or quarantine the single chosen candidate.
+    A receipt retries that precise experiment, never resets its exposure.
+    """
+    from .memory import canonical_hash
+    train, validation = _load_world(train_path), _load_world(validation_path)
+    contract = NumericContract.from_world(train, features, target)
+    signature = {"numeric_contract": contract.to_record()}
+    if validation.task_signature(features, target) != contract.signature():
+        raise ValueError("training and validation schemas differ")
+    if set(e.episode for e in train.observations) & set(e.episode for e in validation.observations):
+        raise ValueError("training and validation episodes overlap")
+    rows, targets = _examples(train, features, target)
+    val_rows, val_targets = _examples(validation, features, target)
+    request = canonical_hash({"source": source, "context": context, "signature": signature,
+                              "train": train.digest(), "validation": validation.digest(), "budget": budget})
+    def register(memory, split, world):
+        samples = [{**item, "source": source} for item in _samples(world, features, target)]
+        receipt = canonical_hash({"source": source, "split": split, "world": world.digest()})
+        memory.record_samples(samples, split, "external:" + receipt)
+        return [{k: s[k] for k in ("source", "episode", "sample_id")} for s in samples]
+    with Memory(store) as memory:
+        prior = memory.receipt("external-result:" + request)
+        if prior is not None:
+            current = memory.get(prior["id"])
+            return {"published": current["status"] == "active", "release_id": current["id"],
+                    "status": current["status"], "replayed": True}
+        register(memory, "train", train)
+        evidence = register(memory, "validation", validation)
+        # No use of validation labels during selection.
+        candidate = fit(rows, targets, budget=budget)
+        if candidate.capability is None:
+            raise ValueError("no executable training candidate")
+        model = candidate.capability
+        try:
+            val_loss = _mse(model, val_rows, val_targets)
+        except (ArithmeticError, ValueError):
+            val_loss = None
+        passed = val_loss is not None and val_loss <= 1e-8 and candidate.train_loss <= 1e-8
+        current = memory.publish(context, signature, _content(model),
+                                 evidence={"passed": bool(passed), "validation": evidence,
+                                           "mse": val_loss, "train_mse": candidate.train_loss},
+                                 receipt="external-result:" + request)
+        return {"published": current["status"] == "active", "release_id": current["id"],
+                "status": current["status"], "validation_mse": val_loss,
+                "train_mse": candidate.train_loss, "trials": candidate.trials, "replayed": False}
+
+
+def predict(*, store, release_id, observations_path):
+    """Predict values for declared, unlabelled observations; no learning on query."""
+    world = _load_world(observations_path)
+    if not Path(store).is_file():
+        raise ValueError("research ledger does not exist")
+    with Memory(store) as memory:
+        release = memory.get(release_id)
+        if release["status"] != "active":
+            raise ValueError("release is not active")
+        signature = release["signature"]
+        if not isinstance(signature, dict) or "numeric_contract" not in signature:
+            raise ValueError("release has no external numeric observation contract")
+        contract = NumericContract.from_record(signature["numeric_contract"])
+        cap, library = _resolve_release(memory, release_id)
+        predictions = {}
+        for observation in world.observations:
+            row = contract.observed_features(observation)
+            predictions[observation.id] = cap.evaluate(tuple(row[p] for p in cap.params), library)
+        return {"release_id": release_id, "predictions": predictions}

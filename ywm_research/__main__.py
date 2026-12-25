@@ -18,6 +18,17 @@ def main():
     ):
         cmd = sub.add_parser(name, help=description)
         cmd.add_argument("--store", required=True, type=Path)
+    learn = sub.add_parser("learn", help="Learn one capability from disjoint structured data")
+    for arg in ("store", "train", "validation"):
+        learn.add_argument("--"+arg, required=True, type=Path)
+    for arg in ("source", "context", "target"):
+        learn.add_argument("--"+arg, required=True)
+    learn.add_argument("--features", required=True, nargs="+")
+    learn.add_argument("--budget", type=int, default=100)
+    predict = sub.add_parser("predict", help="Predict without training from an active release")
+    predict.add_argument("--store", required=True, type=Path)
+    predict.add_argument("--release", required=True)
+    predict.add_argument("--observations", required=True, type=Path)
     exp = sub.add_parser("experiment", help="Run the paired independent research experiment")
     exp.add_argument("--seed", type=int, default=17)
     exp.add_argument("--generations", type=int, default=5)
@@ -32,6 +43,15 @@ def main():
     elif args.command == "status":
         from .runtime import status
         result = status(args.store)
+    elif args.command == "learn":
+        from .runtime import learn
+        result = learn(store=args.store, train_path=args.train, validation_path=args.validation,
+                       features=args.features, target=args.target, source=args.source,
+                       context=args.context, budget=args.budget)
+    elif args.command == "predict":
+        from .runtime import predict
+        result = predict(store=args.store, release_id=args.release,
+                         observations_path=args.observations)
     else:
         from .experiment import run_default
         result = run_default(seed=args.seed, generations=args.generations, budget=args.budget,

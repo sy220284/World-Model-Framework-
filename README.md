@@ -18,6 +18,35 @@
 
 **V2.0 跨代生成实验**已实现技能跨进程复用、失败样本分析、生成器排序更新及独立验收。在四个受限运动学任务上，复用旧技能有明显收益。更新生成器未显示净收益，开放式能力涌现仍待验证。见[实验设计与对照结果](#growth)。
 
+## 独立通用研究内核（研究分支）
+
+`ywm_research` 在合成库存、表格数值、知识关系和抽象益智任务上验证统一语义、误差驱动的能力发现、可执行能力记忆与结构复用。新内核独立于历史实验，不依赖其模型或检查点。这里的可执行研究闭环并不等价于已经证明通用自主进化。
+
+Python 3.12，标准库即可运行：
+
+```bash
+python -m ywm_research --help
+lab=$(mktemp -d)
+python -m ywm_research demo --store "$lab/lab.sqlite"
+python -m ywm_research status --store "$lab/lab.sqlite"
+python -m unittest discover -s tests_research -v
+python -m ywm_research experiment --seed 17 --generations 5 --budget 100 --repeats 1 --output "$lab/report.json"
+```
+
+也可直接提供自己的结构化 CSV/JSONL（限定独立库存、数值、知识表格或益智领域），不用修改模型源码：
+
+```bash
+python -m ywm_research learn --store "$lab/lab.sqlite" --source inventory-ledger \
+  --context replenishment --train train.jsonl --validation validation.jsonl \
+  --features opening received --target closing --budget 100
+python -m ywm_research predict --store "$lab/lab.sqlite" \
+  --release <上一步返回的已发布 release_id> --observations query.jsonl
+```
+
+JSONL 每行由 `id, episode, domain, entity, time, attributes, relations(可选)` 组成。每个属性显式声明类型和值、数量单位；例如 `"opening":{"kind":"number","unit":"items","value":8}`。CSV 用元数据同名列及 `attr:opening:number:items` 等属性列。训练与验证的来源和事件身份必须真实且互斥；预测记录不需要目标标签。发布 ID 代表验证过的具体版本，内容 ID 则代表可执行结构本身。预测不会回写训练资料。
+
+研发验收条件、实验隔离及资源口径见 [独立研究验收协议](docs/research-acceptance.md)。示范运行只说明最小链路能运行；实验报告另行区分研究能力、测试结果与尚未证实的效益。
+
 ## 快速开始
 
 在仓库根目录执行以下命令。推荐使用 Python 3.12 的独立环境。示例使用 Bash 和 CPU，无需加载仓库中的模型权重。
