@@ -29,6 +29,11 @@ class Expr:
         elif self.op not in OPS or tuple(x.kind for x in self.args) != OPS[self.op][0]:
             raise ValueError("unknown operation or incompatible types")
 
+        object.__setattr__(self, "_hash", hash((self.op, self.args)))
+
+    def __hash__(self):
+        return self._hash
+
     @property
     def kind(self):
         return INPUTS.get(self.op, V)

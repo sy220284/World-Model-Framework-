@@ -67,12 +67,20 @@ def update_generator(lineage, start):
         for i, name in enumerate(TRAIN)
         for j in range(3)
     ]
-    proposal = propose_policy(history)
+    # Only prior search statistics are available to online updates. Neither
+    # audit losses nor rollout/test scores are training signals.
+    experience = [
+        dict(wins=e["wins"], attempts=e["attempts"], passed=e["loss"] <= 1e-8)
+        for e in d["events"]
+        if e["event"] == "capability"
+    ][-32:]
+    proposal = propose_policy(history + experience)
     accepted, checks = compare(old, proposal, start + 30)
     record = dict(
         event="generator",
         start=start,
         history=history,
+        prior_searches=len(experience),
         proposal=proposal,
         old=old,
         checks=checks,

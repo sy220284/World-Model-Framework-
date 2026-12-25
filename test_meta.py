@@ -15,7 +15,13 @@ class MetaTests(unittest.TestCase):
         ):
             path = tmp + "/model"
             lin = Library(path).lineage
-            self.assertFalse(update_generator(lin, 0)["accepted"])
+            lin.data["events"].append(
+                dict(event="capability", loss=0.0, wins={"neg": 1}, attempts={"neg": 2})
+            )
+            r = update_generator(lin, 0)
+            self.assertFalse(r["accepted"])
+            self.assertEqual(r["prior_searches"], 1)
+            self.assertGreater(r["proposal"]["neg"], 0.0)
             self.assertEqual(lin.data["policy"], {})
             self.assertTrue(update_generator(lin, 100)["accepted"])
             lin = Library(path).lineage
