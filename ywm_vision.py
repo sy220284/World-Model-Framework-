@@ -254,5 +254,10 @@ class CameraTracker(Tracker):
         # Spread a re-acquired position error over the unobserved interval.
         v = prior[:, d:] + innovation * gain[:, None] / (1 + last.age[:, None])
         self.state = torch.cat((p, v), 1)
-        self.belief = Belief.update(last, self.state, valid, variance * (1 - gain))
+        self.belief = Belief.update(
+            last,
+            self.state,
+            valid,
+            variance * (1 - gain).square() + 0.0015**2 * gain.square(),
+        )
         return self.state

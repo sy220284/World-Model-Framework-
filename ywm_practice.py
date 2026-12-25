@@ -5,6 +5,7 @@ from dataclasses import dataclass, fields
 from itertools import product
 import numpy as np
 import torch
+from ywm_normalize import normal
 from ywm_curriculum import failure_slice, focus
 from ywm_modules import STAGES, PORTS, Sensors, camera_sample
 from ywm_program import Expr, EXTENDED, V, walk, encode, decode
@@ -193,14 +194,30 @@ def propose(probe, train, bank, templates, budget, priority=()):
         rounded[rounded == 0] = 0.0
         return rounded.tobytes()
 
+    # Replace one stage at a time on identical delayed observations.
+    ablation = {
+        k: loss({n: r for n, r in bank.items() if n != k}) - before for k in STAGES
+    }
+    info["ablation_delta"] = ablation
+    info["suspect"] = (
+        min(ablation, key=ablation.get) if min(ablation.values()) < -1e-12 else None
+    )
+    pruned = Counter()
     for name in STAGES:
         (root,) = bank[name]
-        seen = {root}
+        sensor = train.observations
+        local = {"理": sensor.kick, "变": sensor.drive, "用": sensor.drift}.get(name)
+        zeros = ("offset",) if local is not None and not np.any(local) else ()
+        seen = {normal(root, zeros)}
         outputs = {key(baseline)}
         for x, source in mutations(root, name, templates, priority):
-            if x in seen or len(walk((x,))) > 128:
+            if len(walk((x,))) > 128:
                 continue
-            seen.add(x)
+            shape = normal(x, zeros)
+            if shape in seen:
+                pruned[name] += 1
+                continue
+            seen.add(shape)
             candidate = {**bank, name: (x,)}
             action = train.observations.run(candidate, prefix=prefix, changed=name)[
                 "用"
@@ -235,6 +252,7 @@ def propose(probe, train, bank, templates, budget, priority=()):
         after=best,
         evaluated=dict(evaluated),
         duplicates=dict(collisions),
+        structural_pruned=dict(pruned),
         attempts=dict(attempts),
         rewards=dict(rewards),
         priority=list(priority),

@@ -156,6 +156,7 @@ def trial(
                 dict(
                     tick=t,
                     observed=b.valid.tolist(),
+                    evidence=b.evidence(),
                     velocity_valid=b.velocity_valid.tolist(),
                     peak=pixel.tolist() if pixel is not None else None,
                     age=b.age.tolist(),

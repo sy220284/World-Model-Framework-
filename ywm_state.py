@@ -28,6 +28,12 @@ class Belief:
         )
         if variance is None:
             variance = (0.005 + 0.025 * age.float()).square()
+        if (
+            variance.shape != valid.shape
+            or not torch.isfinite(variance).all()
+            or (variance < 0).any()
+        ):
+            raise ValueError("invalid variance")
         velocity_valid = torch.zeros_like(valid) if last is None else valid & last.valid
         return cls(
             state,
@@ -39,6 +45,22 @@ class Belief:
             variance,
             velocity_valid,
         )
+
+    def evidence(self):
+        return [
+            dict(
+                position="measured" if seen else "predicted",
+                velocity="estimated"
+                if speed
+                else "unknown"
+                if not self.tick
+                else "predicted",
+                variance=float(v),
+            )
+            for seen, speed, v in zip(
+                self.valid, self.velocity_valid, self.variance, strict=True
+            )
+        ]
 
     def status(self, extent):
         xy = self.state[:, :2]
