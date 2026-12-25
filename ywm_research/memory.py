@@ -1,0 +1,461 @@
+"""Transactional evidence and immutable capability versions for benign data research.
+
+This ledger has no evaluator, model execution or legacy checkpoint adapter. It records
+sample identities and hashes, not observations or labels. Trustworthy source and episode
+identities and genuinely independent data must be supplied by the experiment owner.
+
+Every mutation requires a unique receipt. An identical retry returns the original
+result; a changed request with that receipt fails. Validation references are consumed
+once, including on failed validation. A rollback changes the active version only; it
+never releases exposure or validation claims. Retired versions remain available as
+immutable validated dependencies. Quarantined versions cannot be used or reactivated.
+"""
+
+from contextlib import contextmanager
+import hashlib
+import json
+import math
+import sqlite3
+
+
+class CapacityError(ValueError):
+    """A retention limit would be exceeded; nothing was committed."""
+
+
+SPLITS = ("train", "validation", "blind")
+STATES = ("candidate", "validated", "active", "retired", "quarantined")
+VALIDATED = ("validated", "active", "retired")
+DEFAULTS = {"max_capabilities": 256, "max_samples": 100_000,
+            "max_bytes": 64 * 1024 * 1024}
+APPLICATION_ID = 0x59574D52  # YWMR, distinct from all other stores
+SCHEMA = 1
+
+
+def _clean(value):
+    """Canonical JSON values: equal representable numeric values have equal hashes."""
+    if value is None or isinstance(value, (str, bool)):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("non-finite JSON number")
+        # Also canonicalizes both signs of zero; never round nonintegral values.
+        return int(value) if value.is_integer() else value
+    if isinstance(value, (list, tuple)):
+        return [_clean(item) for item in value]
+    if isinstance(value, dict) and all(isinstance(k, str) for k in value):
+        return {k: _clean(v) for k, v in value.items()}
+    raise ValueError("expected JSON data with string object keys")
+
+
+def _json(value):
+    try:
+        return json.dumps(_clean(value), sort_keys=True, separators=(",", ":"),
+                          ensure_ascii=False, allow_nan=False)
+    except (RecursionError, TypeError, OverflowError) as exc:
+        raise ValueError("invalid or cyclic JSON data") from exc
+
+
+def _size(value):
+    return len(_json(value).encode("utf-8"))
+
+
+def canonical_hash(value):
+    """Hash finite JSON content without conflating identity and numeric equality."""
+    return hashlib.sha256(_json(value).encode("utf-8")).hexdigest()
+
+
+def _text(value, name):
+    if not isinstance(value, str) or not value.strip() or len(value) > 256 or "\0" in value:
+        raise ValueError(f"invalid {name}")
+    return value
+
+
+def _sample_ref(item):
+    fields = {"source", "episode", "sample_id"}
+    if not isinstance(item, dict) or set(item) != fields:
+        raise ValueError("sample reference needs source, episode and sample_id")
+    return {k: _text(item[k], k) for k in ("source", "episode", "sample_id")}
+
+
+DDL = (
+    "CREATE TABLE settings (name TEXT PRIMARY KEY, value INTEGER NOT NULL)",
+    """CREATE TABLE sample_groups (
+        source TEXT NOT NULL, episode TEXT NOT NULL,
+        split TEXT NOT NULL CHECK(split IN ('train','validation','blind')),
+        PRIMARY KEY(source,episode), UNIQUE(source,episode,split))""",
+    """CREATE TABLE samples (
+        source TEXT NOT NULL, episode TEXT NOT NULL, sample_id TEXT NOT NULL,
+        split TEXT NOT NULL, payload_hash TEXT NOT NULL,
+        PRIMARY KEY(source,sample_id),
+        FOREIGN KEY(source,episode,split) REFERENCES sample_groups(source,episode,split))""",
+    """CREATE TABLE capabilities (
+        id TEXT PRIMARY KEY, context TEXT NOT NULL, sig_key TEXT NOT NULL,
+        signature TEXT NOT NULL, program TEXT NOT NULL, evidence TEXT,
+        status TEXT NOT NULL CHECK(status IN
+            ('candidate','validated','active','retired','quarantined')))""",
+    """CREATE UNIQUE INDEX one_active ON capabilities(context,sig_key)
+        WHERE status='active'""",
+    """CREATE TABLE dependencies (
+        capability_id TEXT NOT NULL REFERENCES capabilities(id),
+        parent_id TEXT NOT NULL REFERENCES capabilities(id), position INTEGER NOT NULL,
+        PRIMARY KEY(capability_id,parent_id), UNIQUE(capability_id,position))""",
+    "CREATE INDEX dependency_parent ON dependencies(parent_id)",
+    """CREATE TABLE validation_claims (
+        source TEXT NOT NULL, sample_id TEXT NOT NULL,
+        capability_id TEXT NOT NULL REFERENCES capabilities(id),
+        PRIMARY KEY(source,sample_id),
+        FOREIGN KEY(source,sample_id) REFERENCES samples(source,sample_id))""",
+    """CREATE TABLE activations (
+        seq INTEGER PRIMARY KEY, context TEXT NOT NULL, sig_key TEXT NOT NULL,
+        previous_id TEXT REFERENCES capabilities(id),
+        new_id TEXT NOT NULL REFERENCES capabilities(id),
+        popped INTEGER NOT NULL DEFAULT 0 CHECK(popped IN (0,1)))""",
+    "CREATE INDEX route_stack ON activations(context,sig_key,popped,seq)",
+    """CREATE TABLE events (
+        seq INTEGER PRIMARY KEY, receipt TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
+        request_hash TEXT NOT NULL, result TEXT NOT NULL)""",
+)
+
+
+class Memory:
+    """SQLite-backed, single-transaction mutations of a standalone research ledger.
+
+    Capacity is a persisted limit on retained sample/capability count and cumulative
+    serialized bytes charged for stored data and receipts, not an exact SQLite page
+    size. Limits fail closed; no samples or referenced versions are silently evicted.
+    Omitted limits on reopen retain their original values. A new independent database
+    is required for a different budget. Fresh validation is distinct from external blind
+    evaluation, which the learning path cannot attach as evidence.
+    """
+
+    def __init__(self, path, max_capabilities=None, max_samples=None, max_bytes=None):
+        requested = {"max_capabilities": max_capabilities, "max_samples": max_samples,
+                     "max_bytes": max_bytes}
+        if any(v is not None and (type(v) is not int or v <= 0)
+               for v in requested.values()):
+            raise ValueError("retention limits must be positive integers")
+        self._db = sqlite3.connect(str(path), timeout=10, isolation_level=None)
+        self._db.row_factory = sqlite3.Row
+        try:
+            self._db.execute("PRAGMA foreign_keys=ON")
+            with self._transaction():
+                app = self._db.execute("PRAGMA application_id").fetchone()[0]
+                schema = self._db.execute("PRAGMA user_version").fetchone()[0]
+                if app == 0 and schema == 0 and not self._db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type IN ('table','view') LIMIT 1"
+                ).fetchone():
+                    for statement in DDL:
+                        self._db.execute(statement)
+                    self._db.execute(f"PRAGMA application_id={APPLICATION_ID}")
+                    self._db.execute(f"PRAGMA user_version={SCHEMA}")
+                    settings = {k: requested[k] if requested[k] is not None else v
+                                for k, v in DEFAULTS.items()}
+                    self._db.executemany("INSERT INTO settings VALUES (?,?)",
+                                         [*settings.items(), ("charged_bytes", 0)])
+                elif app != APPLICATION_ID or schema != SCHEMA:
+                    raise ValueError("not a compatible independent research database")
+                self._limits = {k: self._setting(k) for k in DEFAULTS}
+                for key, value in requested.items():
+                    if value is not None and value != self._limits[key]:
+                        raise ValueError("retention limits are persisted and immutable")
+        except sqlite3.DatabaseError as exc:
+            self.close()
+            raise ValueError("invalid research database or concurrent open failed") from exc
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self):
+        if self._db is not None:
+            self._db.close()
+            self._db = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    @contextmanager
+    def _transaction(self):
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            yield
+            self._db.execute("COMMIT")
+        except BaseException:
+            if self._db.in_transaction:
+                self._db.execute("ROLLBACK")
+            raise
+
+    def _setting(self, name):
+        row = self._db.execute("SELECT value FROM settings WHERE name=?", (name,)).fetchone()
+        if row is None or type(row[0]) is not int:
+            raise ValueError("invalid research database settings")
+        return row[0]
+
+    def _charge(self, value):
+        amount = self._setting("charged_bytes") + _size(value)
+        if amount > self._limits["max_bytes"]:
+            raise CapacityError("serialized retention budget exceeded")
+        self._db.execute("UPDATE settings SET value=? WHERE name='charged_bytes'", (amount,))
+
+    def _mutate(self, kind, receipt, request, mutation):
+        receipt = _text(receipt, "receipt")
+        digest = canonical_hash({"kind": kind, "request": request})
+        with self._transaction():
+            previous = self._db.execute(
+                "SELECT request_hash,result FROM events WHERE receipt=?", (receipt,)
+            ).fetchone()
+            if previous is not None:
+                if previous["request_hash"] != digest:
+                    raise ValueError("receipt already used for a different request")
+                return json.loads(previous["result"])
+            result = _clean(mutation())
+            self._charge({"receipt": receipt, "kind": kind, "hash": digest, "result": result})
+            self._db.execute("INSERT INTO events(receipt,kind,request_hash,result) VALUES (?,?,?,?)",
+                             (receipt, kind, digest, _json(result)))
+            return result
+
+    def receipt(self, receipt):
+        row = self._db.execute("SELECT result FROM events WHERE receipt=?", (receipt,)).fetchone()
+        return None if row is None else json.loads(row[0])
+
+    def events(self, after=0):
+        if type(after) is not int or after < 0:
+            raise ValueError("invalid event cursor")
+        rows = self._db.execute("SELECT * FROM events WHERE seq>? ORDER BY seq", (after,))
+        return [{**dict(row), "result": json.loads(row["result"])} for row in rows]
+
+    def record_samples(self, samples, split, receipt):
+        """Register exposed event IDs and hashes. Raw data/labels are never retained."""
+        if split not in SPLITS or not isinstance(samples, (list, tuple)) or not 1 <= len(samples) <= 4096:
+            raise ValueError("invalid sample batch or split")
+        request = []
+        for item in samples:
+            if not isinstance(item, dict) or set(item) != {"source", "episode", "sample_id", "payload"}:
+                raise ValueError("invalid sample record")
+            ref = _sample_ref({k: item[k] for k in ("source", "episode", "sample_id")})
+            request.append({**ref, "payload_hash": canonical_hash(item["payload"])})
+        if len({(r["source"], r["sample_id"]) for r in request}) != len(request):
+            raise ValueError("duplicate sample in batch")
+
+        def write():
+            total = self._db.execute("SELECT count(*) FROM samples").fetchone()[0]
+            if total + len(request) > self._limits["max_samples"]:
+                raise CapacityError("sample retention capacity exceeded")
+            for ref in request:
+                source, episode, sample_id = (ref[k] for k in ("source", "episode", "sample_id"))
+                if self._db.execute("SELECT 1 FROM samples WHERE source=? AND sample_id=?",
+                                    (source, sample_id)).fetchone():
+                    raise ValueError("sample already exposed; use original receipt to resume")
+                group = self._db.execute("SELECT split FROM sample_groups WHERE source=? AND episode=?",
+                                         (source, episode)).fetchone()
+                if group is not None and group[0] != split:
+                    raise ValueError("episode cannot span immutable splits")
+                if group is None:
+                    self._db.execute("INSERT INTO sample_groups VALUES (?,?,?)", (source, episode, split))
+                    self._charge({"source": source, "episode": episode, "split": split})
+                self._db.execute("INSERT INTO samples VALUES (?,?,?,?,?)",
+                                 (source, episode, sample_id, split, ref["payload_hash"]))
+                self._charge({**ref, "split": split})
+            return {"status": "recorded", "count": len(request), "split": split, "samples": request}
+
+        return self._mutate("record_samples", receipt, {"split": split, "samples": request}, write)
+
+    def _record(self, row):
+        return {"id": row["id"], "context": row["context"],
+                "signature": json.loads(row["signature"]), "program": json.loads(row["program"]),
+                "dependencies": [r[0] for r in self._db.execute(
+                    "SELECT parent_id FROM dependencies WHERE capability_id=? ORDER BY position", (row["id"],))],
+                "status": row["status"],
+                "evidence": None if row["evidence"] is None else json.loads(row["evidence"])}
+
+    def get(self, capability_id):
+        row = self._db.execute("SELECT * FROM capabilities WHERE id=?", (capability_id,)).fetchone()
+        if row is None:
+            raise ValueError("unknown capability")
+        return self._record(row)
+
+    def active(self, context=None, signature=None):
+        query = "SELECT * FROM capabilities WHERE status='active'"
+        args = []
+        if context is not None:
+            query += " AND context=?"
+            args.append(_text(context, "context"))
+        if signature is not None:
+            query += " AND sig_key=?"
+            args.append(canonical_hash(signature))
+        return [self._record(row) for row in self._db.execute(query + " ORDER BY context,sig_key", args)]
+
+    def _content(self, context, signature, program, dependencies):
+        if signature is None or not isinstance(program, (dict, list)):
+            raise ValueError("capability needs signature and JSON program data")
+        if not isinstance(dependencies, (tuple, list)):
+            raise ValueError("dependencies must be a sequence")
+        deps = [_text(dep, "dependency") for dep in dependencies]
+        if len(set(deps)) != len(deps):
+            raise ValueError("duplicate dependency")
+        return _clean({"context": _text(context, "context"), "signature": signature,
+                       "program": program, "dependencies": deps})
+
+    def _check_dependencies(self, dependencies):
+        for dep in dependencies:
+            if self.get(dep)["status"] not in VALIDATED:
+                raise ValueError("dependency must have valid evidence and not be quarantined")
+
+    def _stage(self, content):
+        key = canonical_hash(content)
+        if self._db.execute("SELECT 1 FROM capabilities WHERE id=?", (key,)).fetchone():
+            raise ValueError("immutable version already exists")
+        self._check_dependencies(content["dependencies"])
+        count = self._db.execute("SELECT count(*) FROM capabilities").fetchone()[0]
+        if count >= self._limits["max_capabilities"]:
+            raise CapacityError("capability retention capacity exceeded")
+        self._db.execute("INSERT INTO capabilities VALUES (?,?,?,?,?,NULL,'candidate')",
+                         (key, content["context"], canonical_hash(content["signature"]),
+                          _json(content["signature"]), _json(content["program"])))
+        self._db.executemany("INSERT INTO dependencies VALUES (?,?,?)",
+                             [(key, dep, i) for i, dep in enumerate(content["dependencies"])])
+        self._charge({"id": key, **content})
+        return self.get(key)
+
+    def stage(self, context, signature, program, dependencies=(), receipt=None):
+        """Persist a new unapproved candidate; never activate it implicitly."""
+        content = self._content(context, signature, program, dependencies)
+        return self._mutate("stage", receipt, content, lambda: self._stage(content))
+
+    def _validate(self, capability_id, evidence):
+        record = self.get(capability_id)
+        if record["status"] != "candidate":
+            raise ValueError("only an unvalidated candidate accepts evidence")
+        if not isinstance(evidence, dict) or type(evidence.get("passed")) is not bool:
+            raise ValueError("evidence requires an explicit passed boolean")
+        refs = evidence.get("validation")
+        if not isinstance(refs, list) or not refs:
+            raise ValueError("nonempty independent validation references are required")
+        seen = set()
+        for item in refs:
+            ref = _sample_ref(item)
+            key = (ref["source"], ref["sample_id"])
+            row = self._db.execute("SELECT episode,split FROM samples WHERE source=? AND sample_id=?",
+                                   key).fetchone()
+            if row is None or row["split"] != "validation" or row["episode"] != ref["episode"]:
+                raise ValueError("only registered validation events can support admission")
+            if key in seen or self._db.execute(
+                    "SELECT 1 FROM validation_claims WHERE source=? AND sample_id=?", key).fetchone():
+                raise ValueError("validation event already consumed")
+            seen.add(key)
+        self._check_dependencies(record["dependencies"])
+        self._db.executemany("INSERT INTO validation_claims VALUES (?,?,?)",
+                             [(source, sample_id, capability_id) for source, sample_id in sorted(seen)])
+        status = "validated" if evidence["passed"] else "quarantined"
+        self._db.execute("UPDATE capabilities SET evidence=?,status=? WHERE id=?",
+                         (_json(evidence), status, capability_id))
+        self._charge({"id": capability_id, "evidence": evidence})
+        return self.get(capability_id)
+
+    def validate(self, capability_id, evidence, receipt):
+        """Record one independent validation decision, successful or failed."""
+        return self._mutate("validate", receipt, {"id": capability_id, "evidence": evidence},
+                            lambda: self._validate(capability_id, _clean(evidence)))
+
+    def _active_row(self, context, sig_key):
+        return self._db.execute("SELECT id FROM capabilities WHERE context=? AND sig_key=? AND status='active'",
+                                (context, sig_key)).fetchone()
+
+    def _activate(self, capability_id):
+        record = self.get(capability_id)
+        if record["status"] not in ("validated", "retired"):
+            raise ValueError("only a validated, nonactive version can be activated")
+        self._check_dependencies(record["dependencies"])
+        context, sig_key = record["context"], canonical_hash(record["signature"])
+        row = self._active_row(context, sig_key)
+        previous = None if row is None else row["id"]
+        if previous is not None:
+            self._db.execute("UPDATE capabilities SET status='retired' WHERE id=?", (previous,))
+        self._db.execute("UPDATE capabilities SET status='active' WHERE id=?", (capability_id,))
+        self._db.execute("INSERT INTO activations(context,sig_key,previous_id,new_id) VALUES (?,?,?,?)",
+                         (context, sig_key, previous, capability_id))
+        self._charge({"context": context, "signature": sig_key, "previous": previous, "id": capability_id})
+        return self.get(capability_id)
+
+    def activate(self, capability_id, receipt):
+        return self._mutate("activate", receipt, {"id": capability_id}, lambda: self._activate(capability_id))
+
+    def publish(self, context, signature, program, dependencies=(), evidence=None, receipt=None):
+        """Stage, validate and (if accepted) activate atomically under one receipt."""
+        content = self._content(context, signature, program, dependencies)
+
+        def write():
+            record = self._stage(content)
+            record = self._validate(record["id"], _clean(evidence))
+            if record["status"] == "validated":
+                record = self._activate(record["id"])
+            return record
+
+        return self._mutate("publish", receipt, {"content": content, "evidence": evidence}, write)
+
+    def retire(self, capability_id, receipt):
+        """Remove an active route without invalidating its immutable dependencies."""
+        def write():
+            if self.get(capability_id)["status"] != "active":
+                raise ValueError("only active versions can be retired")
+            self._db.execute("UPDATE capabilities SET status='retired' WHERE id=?", (capability_id,))
+            return self.get(capability_id)
+
+        return self._mutate("retire", receipt, {"id": capability_id}, write)
+
+    def quarantine(self, capability_id, receipt):
+        """Invalidate a version only after all nonquarantined dependents are handled."""
+        def write():
+            if self.get(capability_id)["status"] == "quarantined":
+                raise ValueError("already quarantined")
+            dependent = self._db.execute("""SELECT 1 FROM dependencies d JOIN capabilities c
+                ON d.capability_id=c.id WHERE d.parent_id=? AND c.status!='quarantined' LIMIT 1""",
+                                        (capability_id,)).fetchone()
+            if dependent:
+                raise ValueError("quarantine blocked by retained dependent; invalidate dependents first")
+            self._db.execute("UPDATE capabilities SET status='quarantined' WHERE id=?", (capability_id,))
+            return self.get(capability_id)
+
+        return self._mutate("quarantine", receipt, {"id": capability_id}, write)
+
+    def rollback(self, context, signature, receipt):
+        """Restore the previous activation for a route; exposure/evidence remain spent."""
+        context, sig_key = _text(context, "context"), canonical_hash(signature)
+
+        def write():
+            previous = self._db.execute("""SELECT seq,previous_id FROM activations
+                WHERE context=? AND sig_key=? AND popped=0 ORDER BY seq DESC LIMIT 1""",
+                                        (context, sig_key)).fetchone()
+            if previous is None:
+                raise ValueError("no previous activation")
+            key = previous["previous_id"]
+            if key is not None:
+                record = self.get(key)
+                if record["status"] not in VALIDATED:
+                    raise ValueError("previous version is not valid")
+                self._check_dependencies(record["dependencies"])
+            row = self._active_row(context, sig_key)
+            if row is not None:
+                self._db.execute("UPDATE capabilities SET status='retired' WHERE id=?", (row["id"],))
+            if key is not None:
+                self._db.execute("UPDATE capabilities SET status='active' WHERE id=?", (key,))
+            self._db.execute("UPDATE activations SET popped=1 WHERE seq=?", (previous["seq"],))
+            return {"id": key, "status": "active" if key is not None else "empty"}
+
+        return self._mutate("rollback", receipt, {"context": context, "signature": signature}, write)
+
+    def status(self):
+        """Count retained records, exposure by split, claims and immutable byte budget."""
+        counts = {state: 0 for state in STATES}
+        counts.update(dict(self._db.execute("SELECT status,count(*) FROM capabilities GROUP BY status")))
+        splits = {split: 0 for split in SPLITS}
+        splits.update(dict(self._db.execute("SELECT split,count(*) FROM samples GROUP BY split")))
+        return {"schema": SCHEMA, "capabilities": sum(counts.values()), "states": counts,
+                "samples": sum(splits.values()), "splits": splits,
+                "validation_claims": self._db.execute("SELECT count(*) FROM validation_claims").fetchone()[0],
+                "revision": self._db.execute("SELECT coalesce(max(seq),0) FROM events").fetchone()[0],
+                "charged_bytes": self._setting("charged_bytes"), **self._limits}
