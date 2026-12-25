@@ -1,0 +1,1148 @@
+{
+  "v5": {
+    "310000": {
+      "Scene": {
+        "total": 80,
+        "executed": 80,
+        "success": 57,
+        "ms": 160.83968202499932,
+        "mean_distance": 0.27912376435221325,
+        "final_distance": 0.00507934467823361,
+        "after_acquisition": 0.01811761342324427,
+        "misses": 14.225
+      },
+      "Drift": {
+        "total": 40,
+        "executed": 40,
+        "success": 0,
+        "ms": 194.3336694750002,
+        "mean_distance": 0.2978077605742631,
+        "final_distance": 0.11649403162300587,
+        "after_acquisition": 0.06515825862079856,
+        "misses": 14.4
+      }
+    },
+    "410000": {
+      "Scene": {
+        "total": 80,
+        "executed": 80,
+        "success": 60,
+        "ms": 191.70971026250072,
+        "mean_distance": 0.2690620435821984,
+        "final_distance": 0.004957013550301781,
+        "after_acquisition": 0.016866379321410413,
+        "misses": 14.25
+      },
+      "Drift": {
+        "total": 40,
+        "executed": 40,
+        "success": 0,
+        "ms": 176.63306999999975,
+        "mean_distance": 0.30088216171910365,
+        "final_distance": 0.11778769083321095,
+        "after_acquisition": 0.06597795844455027,
+        "misses": 14.15
+      }
+    }
+  },
+  "v6": {
+    "310000": {
+      "Scene": {
+        "total": 80,
+        "executed": 80,
+        "success": 61,
+        "ms": 69.84676803750034,
+        "mean_distance": 0.27051986863768507,
+        "final_distance": 0.001591947280394379,
+        "after_acquisition": 0.011522544135057919,
+        "misses": 10.0375,
+        "risk_steps": 7.5625
+      },
+      "Drift": {
+        "total": 40,
+        "executed": 40,
+        "success": 31,
+        "ms": 92.93175125000062,
+        "mean_distance": 0.263828640679579,
+        "final_distance": 0.005557474877423374,
+        "after_acquisition": 0.017671059377361027,
+        "misses": 7.2,
+        "risk_steps": 7.725
+      }
+    },
+    "410000": {
+      "Scene": {
+        "total": 80,
+        "executed": 80,
+        "success": 64,
+        "ms": 71.94677470000101,
+        "mean_distance": 0.2599575853226232,
+        "final_distance": 0.0013998405545862624,
+        "after_acquisition": 0.011050328452912372,
+        "misses": 10.525,
+        "risk_steps": 7.8125
+      },
+      "Drift": {
+        "total": 40,
+        "executed": 40,
+        "success": 31,
+        "ms": 60.88361569999847,
+        "mean_distance": 0.26552912169117915,
+        "final_distance": 0.0053189626116363796,
+        "after_acquisition": 0.017334363531645504,
+        "misses": 7.675,
+        "risk_steps": 7.9
+      }
+    },
+    "kernel": [
+      {
+        "d": 2,
+        "rules": 3,
+        "error": 4.2246653331190487e-07,
+        "reference_ms": 2.4010886559999562,
+        "batch_ms": 0.31986887800007935
+      },
+      {
+        "d": 3,
+        "rules": 3,
+        "error": 4.667210595776794e-07,
+        "reference_ms": 3.0334748880000006,
+        "batch_ms": 0.5464482500001395
+      }
+    ]
+  },
+  "run": [
+    {
+      "stage": "model",
+      "status": "evaluated"
+    },
+    {
+      "stage": "grow",
+      "event": "promote",
+      "level": 1
+    },
+    {
+      "stage": "grow",
+      "event": "promote",
+      "level": 2
+    },
+    {
+      "stage": "camera",
+      "accepted": true
+    },
+    {
+      "stage": "practice",
+      "event": "practice",
+      "seed": 55000,
+      "advanced": true,
+      "accepted": false,
+      "reason": "practice only",
+      "module": "势",
+      "source": "neg",
+      "expression": "add(add(position,scale(velocity,horizon)),neg(scale(offset,age)))",
+      "before": 0.00887294988390024,
+      "after": 0.007127759856834015,
+      "evaluated": {
+        "象": 43,
+        "数": 45,
+        "理": 40,
+        "变": 47,
+        "势": 128,
+        "用": 72
+      },
+      "duplicates": {
+        "象": 33,
+        "数": 31,
+        "理": 96,
+        "变": 93,
+        "势": 44,
+        "用": 115
+      }
+    },
+    {
+      "stage": "practice",
+      "event": "practice",
+      "seed": 56000,
+      "advanced": true,
+      "accepted": false,
+      "reason": "practice only",
+      "meta": {
+        "before": 0.0038857027234530358,
+        "after": 0.0038857027234530358,
+        "accepted": false,
+        "proposal": [
+          "product",
+          "softsign",
+          "neg",
+          "divide",
+          "mean",
+          "select",
+          "sub"
+        ]
+      },
+      "module": "数",
+      "source": "softsign",
+      "expression": "divide(softsign(sub(position,ego)),age)",
+      "before": 0.012542643674791553,
+      "after": 0.012222502965153165,
+      "evaluated": {
+        "象": 49,
+        "数": 53,
+        "理": 40,
+        "变": 47,
+        "势": 128,
+        "用": 78
+      },
+      "duplicates": {
+        "象": 33,
+        "数": 29,
+        "理": 96,
+        "变": 93,
+        "势": 41,
+        "用": 121
+      }
+    },
+    {
+      "stage": "practice",
+      "event": "practice",
+      "seed": 57000,
+      "advanced": false,
+      "accepted": false,
+      "reason": "delayed observation regression",
+      "meta": {
+        "before": 0.003030783405028224,
+        "after": 0.003030783405028224,
+        "accepted": false,
+        "proposal": [
+          "product",
+          "softsign",
+          "neg",
+          "divide",
+          "mean",
+          "select",
+          "sub"
+        ]
+      },
+      "module": "变",
+      "source": "select",
+      "expression": "add(add(velocity,select(offset,offset,ego)),ego)",
+      "before": 0.00671893968731513,
+      "after": 0.006690319468292497,
+      "evaluated": {
+        "象": 49,
+        "数": 73,
+        "理": 40,
+        "变": 47,
+        "势": 128,
+        "用": 78
+      },
+      "duplicates": {
+        "象": 33,
+        "数": 33,
+        "理": 96,
+        "变": 93,
+        "势": 41,
+        "用": 121
+      }
+    }
+  ],
+  "diagnostic": [
+    {
+      "seed": 310000,
+      "d": 2,
+      "initial": 1.3115718364715576,
+      "opening": -0.08775532990694046,
+      "first_two_saturated": false,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.1959571835892954,
+      "final_distance": 0.0003747211885638535
+    },
+    {
+      "seed": 310001,
+      "d": 2,
+      "initial": 1.2312923669815063,
+      "opening": -0.06293339282274246,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2207577955268789,
+      "final_distance": 0.002903764368966222
+    },
+    {
+      "seed": 310002,
+      "d": 2,
+      "initial": 1.2254276275634766,
+      "opening": -0.021770283579826355,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2383964109273317,
+      "final_distance": 0.002611585194244981
+    },
+    {
+      "seed": 310003,
+      "d": 2,
+      "initial": 1.2329798936843872,
+      "opening": -0.0023000817745923996,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.25923607334577053,
+      "final_distance": 0.000679539458360523
+    },
+    {
+      "seed": 310004,
+      "d": 2,
+      "initial": 1.3356554508209229,
+      "opening": -0.01581002026796341,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.26210154371801764,
+      "final_distance": 0.0054371473379433155
+    },
+    {
+      "seed": 310005,
+      "d": 2,
+      "initial": 1.2370681762695312,
+      "opening": 0.033389195799827576,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.26192856128424563,
+      "final_distance": 0.0014742757193744183
+    },
+    {
+      "seed": 310006,
+      "d": 2,
+      "initial": 1.3361101150512695,
+      "opening": -0.09990637004375458,
+      "first_two_saturated": false,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.21218164399518477,
+      "final_distance": 0.0017647410277277231
+    },
+    {
+      "seed": 310007,
+      "d": 2,
+      "initial": 1.2039942741394043,
+      "opening": 0.02942512370646,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.27464335452532396,
+      "final_distance": 0.0022741579450666904
+    },
+    {
+      "seed": 310008,
+      "d": 2,
+      "initial": 1.2438185214996338,
+      "opening": -0.08207425475120544,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.20132546924287453,
+      "final_distance": 0.001276946160942316
+    },
+    {
+      "seed": 310009,
+      "d": 2,
+      "initial": 1.292238473892212,
+      "opening": 0.01023866981267929,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.27468608747100615,
+      "final_distance": 0.0015465078176930547
+    },
+    {
+      "seed": 310010,
+      "d": 2,
+      "initial": 1.3148707151412964,
+      "opening": 0.0503070130944252,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.3069475166024252,
+      "final_distance": 0.0007330684456974268
+    },
+    {
+      "seed": 310011,
+      "d": 2,
+      "initial": 1.2011620998382568,
+      "opening": -0.08518000692129135,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.1961162219279989,
+      "final_distance": 0.0013122644741088152
+    },
+    {
+      "seed": 310012,
+      "d": 2,
+      "initial": 1.254325270652771,
+      "opening": 0.047790635377168655,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.29780553056146647,
+      "final_distance": 0.00025537327746860683
+    },
+    {
+      "seed": 310013,
+      "d": 2,
+      "initial": 1.3164769411087036,
+      "opening": 0.002040629042312503,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.27157655932145036,
+      "final_distance": 0.0013020240003243089
+    },
+    {
+      "seed": 310014,
+      "d": 2,
+      "initial": 1.2054383754730225,
+      "opening": -0.022559544071555138,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.22597849669788653,
+      "final_distance": 0.0034096967428922653
+    },
+    {
+      "seed": 310015,
+      "d": 2,
+      "initial": 1.2990890741348267,
+      "opening": -0.013795181177556515,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2372692215042965,
+      "final_distance": 0.0014552384382113814
+    },
+    {
+      "seed": 310016,
+      "d": 2,
+      "initial": 1.2006741762161255,
+      "opening": -0.08860770612955093,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.1914901036846762,
+      "final_distance": 0.0029412119183689356
+    },
+    {
+      "seed": 310017,
+      "d": 2,
+      "initial": 1.206047534942627,
+      "opening": -0.0552978515625,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2064596182317473,
+      "final_distance": 0.002506785560399294
+    },
+    {
+      "seed": 310018,
+      "d": 2,
+      "initial": 1.2031588554382324,
+      "opening": -0.04375097528100014,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.22498217615066096,
+      "final_distance": 0.0010797010036185384
+    },
+    {
+      "seed": 310019,
+      "d": 2,
+      "initial": 1.227078914642334,
+      "opening": -0.05186997726559639,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.21279365280497586,
+      "final_distance": 0.0008678889716975391
+    },
+    {
+      "seed": 310020,
+      "d": 2,
+      "initial": 1.246324062347412,
+      "opening": 0.061921603977680206,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.3006505863825926,
+      "final_distance": 0.0008862433023750782
+    },
+    {
+      "seed": 310021,
+      "d": 2,
+      "initial": 1.2000095844268799,
+      "opening": 0.07560791075229645,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.3158457448153058,
+      "final_distance": 0.000664667459204793
+    },
+    {
+      "seed": 310022,
+      "d": 2,
+      "initial": 1.3032563924789429,
+      "opening": 0.09271058440208435,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 7,
+      "mean_distance": 0.36923412048781756,
+      "final_distance": 0.0008581937872804701
+    },
+    {
+      "seed": 310023,
+      "d": 2,
+      "initial": 1.2105556726455688,
+      "opening": -0.013181092217564583,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2572264527783166,
+      "final_distance": 0.0006141788326203823
+    },
+    {
+      "seed": 310024,
+      "d": 2,
+      "initial": 1.2402441501617432,
+      "opening": -0.0064617423340678215,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.24769100350385997,
+      "final_distance": 0.0007363049080595374
+    },
+    {
+      "seed": 310025,
+      "d": 2,
+      "initial": 1.2008424997329712,
+      "opening": -0.008340016007423401,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2325322229444282,
+      "final_distance": 0.001100696623325348
+    },
+    {
+      "seed": 310026,
+      "d": 2,
+      "initial": 1.2010109424591064,
+      "opening": -0.036893825978040695,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.23547051310015377,
+      "final_distance": 0.0009320336976088583
+    },
+    {
+      "seed": 310027,
+      "d": 2,
+      "initial": 1.215943694114685,
+      "opening": 0.09117402881383896,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.3494186322350288,
+      "final_distance": 0.0010278321569785476
+    },
+    {
+      "seed": 310028,
+      "d": 2,
+      "initial": 1.2047827243804932,
+      "opening": -0.10328751802444458,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.1964222519697311,
+      "final_distance": 0.004405557177960873
+    },
+    {
+      "seed": 310029,
+      "d": 2,
+      "initial": 1.298014760017395,
+      "opening": -0.016023151576519012,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.22206179172887155,
+      "final_distance": 0.0006615552119910717
+    },
+    {
+      "seed": 310030,
+      "d": 2,
+      "initial": 1.2065058946609497,
+      "opening": 0.024212338030338287,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.2683418974750869,
+      "final_distance": 0.0009402792202308774
+    },
+    {
+      "seed": 310031,
+      "d": 2,
+      "initial": 1.2009795904159546,
+      "opening": 0.06018887832760811,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.2866065505537942,
+      "final_distance": 0.0005394509644247591
+    },
+    {
+      "seed": 310032,
+      "d": 2,
+      "initial": 1.3173120021820068,
+      "opening": 0.06366607546806335,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.3288546199134241,
+      "final_distance": 0.003143156412988901
+    },
+    {
+      "seed": 310033,
+      "d": 2,
+      "initial": 1.2000068426132202,
+      "opening": -0.0033750273287296295,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.26648104036576115,
+      "final_distance": 0.0026863638777285814
+    },
+    {
+      "seed": 310034,
+      "d": 2,
+      "initial": 1.25096595287323,
+      "opening": 0.011040269397199154,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.27258570087724365,
+      "final_distance": 0.0010005331132560968
+    },
+    {
+      "seed": 310035,
+      "d": 2,
+      "initial": 1.2004897594451904,
+      "opening": 0.008964872919023037,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.2661831464647548,
+      "final_distance": 0.0011554311495274305
+    },
+    {
+      "seed": 310036,
+      "d": 2,
+      "initial": 1.3570761680603027,
+      "opening": -0.006537571549415588,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.2785083704414622,
+      "final_distance": 0.0016512478468939662
+    },
+    {
+      "seed": 310037,
+      "d": 2,
+      "initial": 1.2069447040557861,
+      "opening": 0.035581864416599274,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.29400232627570705,
+      "final_distance": 0.0014518479583784938
+    },
+    {
+      "seed": 310038,
+      "d": 2,
+      "initial": 1.2000001668930054,
+      "opening": 0.06565655022859573,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.31935872738298104,
+      "final_distance": 0.0011888955486938357
+    },
+    {
+      "seed": 310039,
+      "d": 2,
+      "initial": 1.200001835823059,
+      "opening": 0.05095164477825165,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.2927780643076403,
+      "final_distance": 0.01085723377764225
+    },
+    {
+      "seed": 310000,
+      "d": 3,
+      "initial": 1.4680219888687134,
+      "opening": -0.003536321222782135,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 5,
+      "mean_distance": 0.3032064624518777,
+      "final_distance": 0.00042016382212750614
+    },
+    {
+      "seed": 310001,
+      "d": 3,
+      "initial": 1.306302547454834,
+      "opening": 0.011394775472581387,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2604570456411845,
+      "final_distance": 0.0006256132619455457
+    },
+    {
+      "seed": 310002,
+      "d": 3,
+      "initial": 1.4637421369552612,
+      "opening": -0.017323028296232224,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.28049216932655935,
+      "final_distance": 0.0011787827825173736
+    },
+    {
+      "seed": 310003,
+      "d": 3,
+      "initial": 1.2601282596588135,
+      "opening": 0.011373698711395264,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2644410329958191,
+      "final_distance": 0.0009512027609162033
+    },
+    {
+      "seed": 310004,
+      "d": 3,
+      "initial": 1.3893989324569702,
+      "opening": -0.01087195798754692,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.26595321599840344,
+      "final_distance": 0.0010781799210235476
+    },
+    {
+      "seed": 310005,
+      "d": 3,
+      "initial": 1.5220398902893066,
+      "opening": 0.027895422652363777,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.33566831281738513,
+      "final_distance": 0.0018708078423514962
+    },
+    {
+      "seed": 310006,
+      "d": 3,
+      "initial": 1.3858493566513062,
+      "opening": 0.03617597371339798,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.32146478957050323,
+      "final_distance": 0.0021239810157567263
+    },
+    {
+      "seed": 310007,
+      "d": 3,
+      "initial": 1.4512367248535156,
+      "opening": 0.049730315804481506,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.3437269887751124,
+      "final_distance": 0.0015874606324359775
+    },
+    {
+      "seed": 310008,
+      "d": 3,
+      "initial": 1.5909754037857056,
+      "opening": 0.025275222957134247,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 7,
+      "mean_distance": 0.32946060827816837,
+      "final_distance": 0.0013717724941670895
+    },
+    {
+      "seed": 310009,
+      "d": 3,
+      "initial": 1.252967119216919,
+      "opening": -0.04425510764122009,
+      "first_two_saturated": false,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.242151632749786,
+      "final_distance": 0.001477428711950779
+    },
+    {
+      "seed": 310010,
+      "d": 3,
+      "initial": 1.3263933658599854,
+      "opening": 0.04454156011343002,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.30886423315193196,
+      "final_distance": 0.0018241682555526495
+    },
+    {
+      "seed": 310011,
+      "d": 3,
+      "initial": 1.352339506149292,
+      "opening": 0.03279371187090874,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.2930543122650609,
+      "final_distance": 0.0006560320616699755
+    },
+    {
+      "seed": 310012,
+      "d": 3,
+      "initial": 1.2676619291305542,
+      "opening": -0.015694545581936836,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.25173079752130434,
+      "final_distance": 0.002708330750465393
+    },
+    {
+      "seed": 310013,
+      "d": 3,
+      "initial": 1.3282030820846558,
+      "opening": -0.024439234286546707,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2277063467578652,
+      "final_distance": 0.0017432498279958963
+    },
+    {
+      "seed": 310014,
+      "d": 3,
+      "initial": 1.360676646232605,
+      "opening": 0.042106304317712784,
+      "first_two_saturated": false,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.30752882549131755,
+      "final_distance": 0.0005187889910303056
+    },
+    {
+      "seed": 310015,
+      "d": 3,
+      "initial": 1.3917869329452515,
+      "opening": 0.01687527820467949,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2703122657452089,
+      "final_distance": 0.001528091263025999
+    },
+    {
+      "seed": 310016,
+      "d": 3,
+      "initial": 1.3536468744277954,
+      "opening": -0.0003438889980316162,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.27194507207605056,
+      "final_distance": 0.001485177781432867
+    },
+    {
+      "seed": 310017,
+      "d": 3,
+      "initial": 1.4497092962265015,
+      "opening": -0.06281531602144241,
+      "first_two_saturated": false,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.23750928937806748,
+      "final_distance": 0.0010455281008034945
+    },
+    {
+      "seed": 310018,
+      "d": 3,
+      "initial": 1.2121943235397339,
+      "opening": 0.041687242686748505,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.27365913098765304,
+      "final_distance": 0.000905394263099879
+    },
+    {
+      "seed": 310019,
+      "d": 3,
+      "initial": 1.2666043043136597,
+      "opening": -0.046358995139598846,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.221244512591511,
+      "final_distance": 0.002938558580353856
+    },
+    {
+      "seed": 310020,
+      "d": 3,
+      "initial": 1.3000080585479736,
+      "opening": 0.05510827153921127,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.2981255300571017,
+      "final_distance": 0.0014577361289411783
+    },
+    {
+      "seed": 310021,
+      "d": 3,
+      "initial": 1.3770405054092407,
+      "opening": -0.08004042506217957,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.24781304683710914,
+      "final_distance": 0.0009943732293322682
+    },
+    {
+      "seed": 310022,
+      "d": 3,
+      "initial": 1.449652075767517,
+      "opening": -0.07208116352558136,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.23202092290254464,
+      "final_distance": 0.0014571931678801775
+    },
+    {
+      "seed": 310023,
+      "d": 3,
+      "initial": 1.2241379022598267,
+      "opening": -0.0373002365231514,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.22827314981259406,
+      "final_distance": 0.003705756738781929
+    },
+    {
+      "seed": 310024,
+      "d": 3,
+      "initial": 1.3779852390289307,
+      "opening": 0.11827009916305542,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.38165271643326076,
+      "final_distance": 0.0005937725072726607
+    },
+    {
+      "seed": 310025,
+      "d": 3,
+      "initial": 1.2216136455535889,
+      "opening": -0.0037581156939268112,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.24320093364318987,
+      "final_distance": 0.0008760721539147198
+    },
+    {
+      "seed": 310026,
+      "d": 3,
+      "initial": 1.5811734199523926,
+      "opening": -0.017041290178894997,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2824606117598402,
+      "final_distance": 0.003294663969427347
+    },
+    {
+      "seed": 310027,
+      "d": 3,
+      "initial": 1.202062726020813,
+      "opening": 0.0034387297928333282,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.24797779355625002,
+      "final_distance": 0.00045171580859459937
+    },
+    {
+      "seed": 310028,
+      "d": 3,
+      "initial": 1.49149751663208,
+      "opening": 0.009569717571139336,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.28287607724147773,
+      "final_distance": 0.000529628770891577
+    },
+    {
+      "seed": 310029,
+      "d": 3,
+      "initial": 1.4839900732040405,
+      "opening": -0.06905600428581238,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.26744604413155076,
+      "final_distance": 0.0005112165817990899
+    },
+    {
+      "seed": 310030,
+      "d": 3,
+      "initial": 1.4501720666885376,
+      "opening": 0.04716619476675987,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.3267926709571232,
+      "final_distance": 0.0010811403626576066
+    },
+    {
+      "seed": 310031,
+      "d": 3,
+      "initial": 1.4862507581710815,
+      "opening": 0.04177890717983246,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.33256655986770056,
+      "final_distance": 0.0008148287306539714
+    },
+    {
+      "seed": 310032,
+      "d": 3,
+      "initial": 1.3156408071517944,
+      "opening": 0.039723046123981476,
+      "first_two_saturated": false,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.27893848124949727,
+      "final_distance": 0.0013671236811205745
+    },
+    {
+      "seed": 310033,
+      "d": 3,
+      "initial": 1.384010910987854,
+      "opening": -0.023055581375956535,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2625372520221087,
+      "final_distance": 0.002004349837079644
+    },
+    {
+      "seed": 310034,
+      "d": 3,
+      "initial": 1.3609511852264404,
+      "opening": 0.039537880569696426,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.28867923056532163,
+      "final_distance": 0.0015774185303598642
+    },
+    {
+      "seed": 310035,
+      "d": 3,
+      "initial": 1.483984351158142,
+      "opening": 0.01787807233631611,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.3175561670965787,
+      "final_distance": 0.00041011747089214623
+    },
+    {
+      "seed": 310036,
+      "d": 3,
+      "initial": 1.224061131477356,
+      "opening": -0.02436475083231926,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.24484068706563752,
+      "final_distance": 0.001631244900636375
+    },
+    {
+      "seed": 310037,
+      "d": 3,
+      "initial": 1.2360985279083252,
+      "opening": 0.02199685573577881,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 6,
+      "mean_distance": 0.2807819900432757,
+      "final_distance": 0.0012722276151180267
+    },
+    {
+      "seed": 310038,
+      "d": 3,
+      "initial": 1.2791942358016968,
+      "opening": 0.06052776798605919,
+      "first_two_saturated": true,
+      "success": false,
+      "acquisition_step": 6,
+      "mean_distance": 0.3207666871555072,
+      "final_distance": 0.0007773523102514446
+    },
+    {
+      "seed": 310039,
+      "d": 3,
+      "initial": 1.446944236755371,
+      "opening": -0.010038739070296288,
+      "first_two_saturated": true,
+      "success": true,
+      "acquisition_step": 5,
+      "mean_distance": 0.2928189089288935,
+      "final_distance": 0.001800794736482203
+    }
+  ],
+  "execution": {
+    "status": "executed",
+    "success": false,
+    "weight": 0,
+    "modules_enabled": true,
+    "modules_disabled": true,
+    "mean_distance": 0.32503186680939206,
+    "final_distance": 0.001066192053258419
+  },
+  "restart": {
+    "status": "executed",
+    "success": true,
+    "weight": 0,
+    "modules_enabled": false,
+    "mean_distance": 0.22807703305928348,
+    "final_distance": 0.002526601543650031
+  }
+}

@@ -7,7 +7,12 @@ import torch
 from ywm_env import Environment
 from ywm_graph import Gate
 from ywm_laws import LawModel
-from ywm_system import System
+from ywm_system import System as CurrentSystem
+from ywm_planning import Planner
+from functools import partial
+
+# Preserve the historical fixed horizon for the published V0.4 experiment.
+System = partial(CurrentSystem, planner=Planner(deadline=False))
 from ywm_learning import errors
 from ywm_emergence import experiment
 

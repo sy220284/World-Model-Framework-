@@ -1,0 +1,1922 @@
+{
+  "seeds": [
+    950000,
+    950001,
+    950002,
+    950003,
+    950004,
+    950005,
+    950006,
+    950007,
+    950008,
+    950009
+  ],
+  "budget": 180,
+  "arms": {
+    "A": {
+      "passed": 330,
+      "total": 360,
+      "by_seed": [
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33
+      ],
+      "generations": [
+        110,
+        110,
+        110
+      ],
+      "cost_by_generation": [
+        63.88333333333333,
+        63.90833333333333,
+        63.90833333333333
+      ],
+      "mean_cost": 63.9,
+      "abstractions": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "macro_wins": 0,
+      "reuse_wins": 0,
+      "by_task": {
+        "blend": 30,
+        "demand": 30,
+        "rate": 30,
+        "travel": 30,
+        "balance": 30,
+        "decay": 30,
+        "flux": 30,
+        "yield": 30,
+        "gate": 30,
+        "drift": 30,
+        "ratio": 30,
+        "nonlinear": 0
+      },
+      "example": [
+        {
+          "task": "decay",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 16,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "flux",
+          "generation": 0,
+          "passed": true,
+          "error": 6.283409136595401e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(velocity,horizon),divide(position,horizon))"
+        },
+        {
+          "task": "drift",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "yield",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 180,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "rate",
+          "generation": 0,
+          "passed": true,
+          "error": 2.458899083050061e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "travel",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(position,scale(velocity,horizon))"
+        },
+        {
+          "task": "demand",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 103,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "balance",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(position,scale(velocity,horizon))"
+        },
+        {
+          "task": "gate",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 116,
+          "source": "compose",
+          "candidate": "select(velocity,position,velocity)"
+        },
+        {
+          "task": "blend",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 35,
+          "source": "compose",
+          "candidate": "mean(position,velocity)"
+        },
+        {
+          "task": "ratio",
+          "generation": 0,
+          "passed": true,
+          "error": 1.0075789011218264e-33,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "add(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "travel",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(position,scale(velocity,horizon))"
+        },
+        {
+          "task": "blend",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 35,
+          "source": "compose",
+          "candidate": "mean(position,velocity)"
+        },
+        {
+          "task": "balance",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(position,scale(velocity,horizon))"
+        },
+        {
+          "task": "flux",
+          "generation": 1,
+          "passed": true,
+          "error": 1.0547240612188057e-33,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(velocity,horizon),divide(position,horizon))"
+        },
+        {
+          "task": "gate",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 116,
+          "source": "compose",
+          "candidate": "select(velocity,position,velocity)"
+        },
+        {
+          "task": "ratio",
+          "generation": 1,
+          "passed": true,
+          "error": 9.574170061997214e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "add(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "yield",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "rate",
+          "generation": 1,
+          "passed": true,
+          "error": 6.989254311119157e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "demand",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 103,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "drift",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "decay",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 16,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 179,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "drift",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(offset,scale(ego,age))"
+        },
+        {
+          "task": "travel",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(ego,scale(offset,age))"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 180,
+          "source": "compose",
+          "candidate": "add(ego,offset)"
+        },
+        {
+          "task": "flux",
+          "generation": 2,
+          "passed": true,
+          "error": 9.300229185061742e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(offset,age),divide(ego,age))"
+        },
+        {
+          "task": "blend",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 35,
+          "source": "compose",
+          "candidate": "mean(ego,offset)"
+        },
+        {
+          "task": "ratio",
+          "generation": 2,
+          "passed": true,
+          "error": 4.631380151314641e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "add(divide(ego,age),divide(offset,age))"
+        },
+        {
+          "task": "demand",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 103,
+          "source": "compose",
+          "candidate": "product(ego,offset)"
+        },
+        {
+          "task": "gate",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 116,
+          "source": "compose",
+          "candidate": "select(offset,ego,offset)"
+        },
+        {
+          "task": "yield",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(offset,scale(ego,age))"
+        },
+        {
+          "task": "balance",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(ego,scale(offset,age))"
+        },
+        {
+          "task": "decay",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 16,
+          "source": "compose",
+          "candidate": "softsign(ego)"
+        },
+        {
+          "task": "rate",
+          "generation": 2,
+          "passed": true,
+          "error": 3.2477968517739147e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(ego,age),divide(offset,age))"
+        }
+      ]
+    },
+    "B": {
+      "passed": 312,
+      "total": 360,
+      "by_seed": [
+        30,
+        32,
+        30,
+        30,
+        32,
+        32,
+        31,
+        31,
+        32,
+        32
+      ],
+      "generations": [
+        105,
+        101,
+        106
+      ],
+      "cost_by_generation": [
+        97.18333333333334,
+        89.69166666666666,
+        99.69166666666666
+      ],
+      "mean_cost": 95.52222222222223,
+      "abstractions": [
+        11,
+        11,
+        10,
+        10,
+        11,
+        10,
+        8,
+        10,
+        11,
+        11
+      ],
+      "macro_wins": 0,
+      "reuse_wins": 29,
+      "by_task": {
+        "blend": 30,
+        "demand": 30,
+        "rate": 30,
+        "travel": 30,
+        "balance": 30,
+        "decay": 30,
+        "flux": 30,
+        "yield": 30,
+        "gate": 12,
+        "drift": 30,
+        "ratio": 30,
+        "nonlinear": 0
+      },
+      "example": [
+        {
+          "task": "decay",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 16,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "flux",
+          "generation": 0,
+          "passed": true,
+          "error": 6.283409136595401e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(velocity,horizon),divide(position,horizon))"
+        },
+        {
+          "task": "drift",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 43,
+          "source": "residual",
+          "candidate": "sub(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "yield",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 177,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "rate",
+          "generation": 0,
+          "passed": true,
+          "error": 2.458899083050061e-34,
+          "spent": 48,
+          "source": "residual",
+          "candidate": "sub(sub(position,position),sub(divide(velocity,horizon),divide(position,horizon)))"
+        },
+        {
+          "task": "travel",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 140,
+          "source": "residual",
+          "candidate": "add(position,scale(velocity,horizon))"
+        },
+        {
+          "task": "demand",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 130,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "balance",
+          "generation": 0,
+          "passed": true,
+          "error": 2.0132387685327904e-31,
+          "spent": 47,
+          "source": "residual",
+          "candidate": "sub(add(position,position),add(position,scale(velocity,horizon)))"
+        },
+        {
+          "task": "gate",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 178,
+          "source": "compose",
+          "candidate": "select(position,velocity,position)"
+        },
+        {
+          "task": "blend",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 122,
+          "source": "compose",
+          "candidate": "mean(position,velocity)"
+        },
+        {
+          "task": "ratio",
+          "generation": 0,
+          "passed": true,
+          "error": 1.0075789011218264e-33,
+          "spent": 142,
+          "source": "residual",
+          "candidate": "add(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "travel",
+          "generation": 1,
+          "passed": true,
+          "error": 4.3140830754274083e-32,
+          "spent": 48,
+          "source": "residual",
+          "candidate": "sub(add(position,position),sub(add(position,position),add(position,scale(velocity,horizon))))"
+        },
+        {
+          "task": "blend",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 78,
+          "source": "reuse:6d45bb6b2c974b1097a7c07c346a4296bed955bf6218e818ac0937617905acab",
+          "candidate": "mean(position,velocity)"
+        },
+        {
+          "task": "balance",
+          "generation": 1,
+          "passed": true,
+          "error": 2.588449845256445e-31,
+          "spent": 47,
+          "source": "residual",
+          "candidate": "sub(add(position,position),sub(add(position,position),sub(add(position,position),add(position,scale(velocity,horizon)))))"
+        },
+        {
+          "task": "flux",
+          "generation": 1,
+          "passed": true,
+          "error": 1.0547240612188057e-33,
+          "spent": 140,
+          "source": "residual",
+          "candidate": "sub(divide(velocity,horizon),divide(position,horizon))"
+        },
+        {
+          "task": "gate",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 176,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "ratio",
+          "generation": 1,
+          "passed": true,
+          "error": 9.574170061997214e-34,
+          "spent": 85,
+          "source": "reuse:729a2077ad72bf14cba0afd6aa5c0e731efb83bfa929ebb998918f989d6638fd",
+          "candidate": "add(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "yield",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 43,
+          "source": "residual",
+          "candidate": "add(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "rate",
+          "generation": 1,
+          "passed": true,
+          "error": 6.989254311119157e-34,
+          "spent": 140,
+          "source": "residual",
+          "candidate": "sub(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "demand",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 131,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "drift",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 44,
+          "source": "residual",
+          "candidate": "sub(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "decay",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 31,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 177,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "drift",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(offset,scale(ego,age))"
+        },
+        {
+          "task": "travel",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(ego,scale(offset,age))"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 180,
+          "source": "compose",
+          "candidate": "add(ego,offset)"
+        },
+        {
+          "task": "flux",
+          "generation": 2,
+          "passed": true,
+          "error": 9.300229185061742e-34,
+          "spent": 134,
+          "source": "residual",
+          "candidate": "sub(divide(offset,age),divide(ego,age))"
+        },
+        {
+          "task": "blend",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 111,
+          "source": "compose",
+          "candidate": "mean(ego,offset)"
+        },
+        {
+          "task": "ratio",
+          "generation": 2,
+          "passed": true,
+          "error": 4.631380151314641e-34,
+          "spent": 141,
+          "source": "residual",
+          "candidate": "add(divide(ego,age),divide(offset,age))"
+        },
+        {
+          "task": "demand",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 124,
+          "source": "compose",
+          "candidate": "product(ego,offset)"
+        },
+        {
+          "task": "gate",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 180,
+          "source": "compose",
+          "candidate": "select(ego,offset,ego)"
+        },
+        {
+          "task": "yield",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 44,
+          "source": "residual",
+          "candidate": "add(offset,scale(ego,age))"
+        },
+        {
+          "task": "balance",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 140,
+          "source": "residual",
+          "candidate": "sub(ego,scale(offset,age))"
+        },
+        {
+          "task": "decay",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 29,
+          "source": "compose",
+          "candidate": "softsign(ego)"
+        },
+        {
+          "task": "rate",
+          "generation": 2,
+          "passed": true,
+          "error": 3.2477968517739147e-34,
+          "spent": 142,
+          "source": "residual",
+          "candidate": "sub(sub(ego,ego),sub(divide(offset,age),divide(ego,age)))"
+        }
+      ]
+    },
+    "C": {
+      "passed": 289,
+      "total": 360,
+      "by_seed": [
+        27,
+        29,
+        27,
+        29,
+        30,
+        30,
+        30,
+        29,
+        28,
+        30
+      ],
+      "generations": [
+        102,
+        95,
+        92
+      ],
+      "cost_by_generation": [
+        91.19166666666666,
+        73.89166666666667,
+        94.98333333333333
+      ],
+      "mean_cost": 86.68888888888888,
+      "abstractions": [
+        9,
+        8,
+        8,
+        8,
+        7,
+        7,
+        8,
+        9,
+        9,
+        9
+      ],
+      "macro_wins": 36,
+      "reuse_wins": 36,
+      "by_task": {
+        "blend": 29,
+        "demand": 15,
+        "rate": 30,
+        "travel": 30,
+        "balance": 30,
+        "decay": 30,
+        "flux": 30,
+        "yield": 30,
+        "gate": 5,
+        "drift": 30,
+        "ratio": 30,
+        "nonlinear": 0
+      },
+      "example": [
+        {
+          "task": "decay",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 16,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "flux",
+          "generation": 0,
+          "passed": true,
+          "error": 6.283409136595401e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(velocity,horizon),divide(position,horizon))"
+        },
+        {
+          "task": "drift",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 43,
+          "source": "residual",
+          "candidate": "sub(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "yield",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 177,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "rate",
+          "generation": 0,
+          "passed": true,
+          "error": 2.458899083050061e-34,
+          "spent": 48,
+          "source": "residual",
+          "candidate": "sub(sub(position,position),sub(divide(velocity,horizon),divide(position,horizon)))"
+        },
+        {
+          "task": "travel",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 141,
+          "source": "residual",
+          "candidate": "add(position,scale(velocity,horizon))"
+        },
+        {
+          "task": "demand",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 180,
+          "source": "compose",
+          "candidate": "softsign(divide(position,horizon))"
+        },
+        {
+          "task": "balance",
+          "generation": 0,
+          "passed": true,
+          "error": 2.0132387685327904e-31,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(add(position,position),add(position,scale(velocity,horizon)))"
+        },
+        {
+          "task": "gate",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 179,
+          "source": "compose",
+          "candidate": "mean(position,velocity)"
+        },
+        {
+          "task": "blend",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 136,
+          "source": "compose",
+          "candidate": "mean(position,velocity)"
+        },
+        {
+          "task": "ratio",
+          "generation": 0,
+          "passed": true,
+          "error": 1.0075789011218264e-33,
+          "spent": 44,
+          "source": "residual",
+          "candidate": "add(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "travel",
+          "generation": 1,
+          "passed": true,
+          "error": 4.3140830754274083e-32,
+          "spent": 47,
+          "source": "residual",
+          "candidate": "sub(add(position,position),sub(add(position,position),add(position,scale(velocity,horizon))))"
+        },
+        {
+          "task": "blend",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 79,
+          "source": "reuse:6d45bb6b2c974b1097a7c07c346a4296bed955bf6218e818ac0937617905acab",
+          "candidate": "mean(position,velocity)"
+        },
+        {
+          "task": "balance",
+          "generation": 1,
+          "passed": true,
+          "error": 2.588449845256445e-31,
+          "spent": 48,
+          "source": "residual",
+          "candidate": "sub(add(position,position),sub(add(position,position),sub(add(position,position),add(position,scale(velocity,horizon)))))"
+        },
+        {
+          "task": "flux",
+          "generation": 1,
+          "passed": true,
+          "error": 1.0547240612188057e-33,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(velocity,horizon),divide(position,horizon))"
+        },
+        {
+          "task": "gate",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 180,
+          "source": "compose",
+          "candidate": "mean(softsign(position),position)"
+        },
+        {
+          "task": "ratio",
+          "generation": 1,
+          "passed": true,
+          "error": 9.574170061997214e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "add(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "yield",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "rate",
+          "generation": 1,
+          "passed": true,
+          "error": 6.989254311119157e-34,
+          "spent": 31,
+          "source": "macro:6441715c56946b3ea3546a0a0bfb475128a9bc64d9776b66ef12d6321e33fff9",
+          "candidate": "sub(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "demand",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 178,
+          "source": "compose",
+          "candidate": "softsign(divide(velocity,horizon))"
+        },
+        {
+          "task": "drift",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 43,
+          "source": "residual",
+          "candidate": "sub(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "decay",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 120,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 175,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "drift",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 44,
+          "source": "residual",
+          "candidate": "sub(offset,scale(ego,age))"
+        },
+        {
+          "task": "travel",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 101,
+          "source": "macro:eb13a0483c3adcdc557c49059cc5045a7055a161eacf08130ceec67137f64db6",
+          "candidate": "add(ego,scale(offset,age))"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 177,
+          "source": "compose",
+          "candidate": "add(ego,offset)"
+        },
+        {
+          "task": "flux",
+          "generation": 2,
+          "passed": true,
+          "error": 9.300229185061742e-34,
+          "spent": 30,
+          "source": "macro:6441715c56946b3ea3546a0a0bfb475128a9bc64d9776b66ef12d6321e33fff9",
+          "candidate": "sub(divide(offset,age),divide(ego,age))"
+        },
+        {
+          "task": "blend",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 133,
+          "source": "compose",
+          "candidate": "mean(ego,offset)"
+        },
+        {
+          "task": "ratio",
+          "generation": 2,
+          "passed": true,
+          "error": 4.631380151314641e-34,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(divide(ego,age),divide(offset,age))"
+        },
+        {
+          "task": "demand",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 176,
+          "source": "compose",
+          "candidate": "sub(ego,ego)"
+        },
+        {
+          "task": "gate",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 180,
+          "source": "reuse:38f9a0ef8c855cf4cfb689379a14648ffa8c1c0d1e436bde5ebe863cd741541f",
+          "candidate": "mean(ego,offset)"
+        },
+        {
+          "task": "yield",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 43,
+          "source": "residual",
+          "candidate": "add(offset,scale(ego,age))"
+        },
+        {
+          "task": "balance",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 115,
+          "source": "macro:61738d34fe7365f6d770c488fcf4f16fcba0ae894a3e46c4f94f7cabbd19e5b3",
+          "candidate": "sub(ego,scale(offset,age))"
+        },
+        {
+          "task": "decay",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 122,
+          "source": "compose",
+          "candidate": "softsign(ego)"
+        },
+        {
+          "task": "rate",
+          "generation": 2,
+          "passed": true,
+          "error": 3.2477968517739147e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(ego,age),divide(offset,age))"
+        }
+      ]
+    },
+    "D": {
+      "passed": 284,
+      "total": 360,
+      "by_seed": [
+        25,
+        28,
+        27,
+        29,
+        30,
+        30,
+        30,
+        29,
+        29,
+        27
+      ],
+      "generations": [
+        97,
+        94,
+        93
+      ],
+      "cost_by_generation": [
+        96.08333333333333,
+        77.24166666666666,
+        96.46666666666667
+      ],
+      "mean_cost": 89.93055555555556,
+      "abstractions": [
+        8,
+        7,
+        8,
+        8,
+        7,
+        7,
+        8,
+        9,
+        7,
+        8
+      ],
+      "macro_wins": 38,
+      "reuse_wins": 35,
+      "by_task": {
+        "blend": 24,
+        "demand": 17,
+        "rate": 30,
+        "travel": 29,
+        "balance": 29,
+        "decay": 30,
+        "flux": 30,
+        "yield": 30,
+        "gate": 7,
+        "drift": 30,
+        "ratio": 28,
+        "nonlinear": 0
+      },
+      "example": [
+        {
+          "task": "decay",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 16,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "flux",
+          "generation": 0,
+          "passed": true,
+          "error": 6.283409136595401e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(velocity,horizon),divide(position,horizon))"
+        },
+        {
+          "task": "drift",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "yield",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 44,
+          "source": "residual",
+          "candidate": "add(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 180,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "rate",
+          "generation": 0,
+          "passed": true,
+          "error": 2.458899083050061e-34,
+          "spent": 48,
+          "source": "residual",
+          "candidate": "sub(sub(position,position),sub(divide(velocity,horizon),divide(position,horizon)))"
+        },
+        {
+          "task": "travel",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 141,
+          "source": "residual",
+          "candidate": "add(position,scale(velocity,horizon))"
+        },
+        {
+          "task": "demand",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 178,
+          "source": "compose",
+          "candidate": "softsign(softsign(divide(position,horizon)))"
+        },
+        {
+          "task": "balance",
+          "generation": 0,
+          "passed": true,
+          "error": 2.0132387685327904e-31,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(add(position,position),add(position,scale(velocity,horizon)))"
+        },
+        {
+          "task": "gate",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 178,
+          "source": "compose",
+          "candidate": "divide(divide(velocity,horizon),horizon)"
+        },
+        {
+          "task": "blend",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 179,
+          "source": "compose",
+          "candidate": "mean(softsign(velocity),position)"
+        },
+        {
+          "task": "ratio",
+          "generation": 0,
+          "passed": true,
+          "error": 1.0075789011218264e-33,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "travel",
+          "generation": 1,
+          "passed": true,
+          "error": 4.3140830754274083e-32,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(add(position,position),sub(add(position,position),add(position,scale(velocity,horizon))))"
+        },
+        {
+          "task": "blend",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 180,
+          "source": "compose",
+          "candidate": "sub(position,softsign(position))"
+        },
+        {
+          "task": "balance",
+          "generation": 1,
+          "passed": true,
+          "error": 2.588449845256445e-31,
+          "spent": 48,
+          "source": "residual",
+          "candidate": "sub(add(position,position),sub(add(position,position),sub(add(position,position),add(position,scale(velocity,horizon)))))"
+        },
+        {
+          "task": "flux",
+          "generation": 1,
+          "passed": true,
+          "error": 1.0547240612188057e-33,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(divide(velocity,horizon),divide(position,horizon))"
+        },
+        {
+          "task": "gate",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 177,
+          "source": "compose",
+          "candidate": "mean(softsign(position),position)"
+        },
+        {
+          "task": "ratio",
+          "generation": 1,
+          "passed": true,
+          "error": 9.574170061997214e-34,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "yield",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 140,
+          "source": "residual",
+          "candidate": "add(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "rate",
+          "generation": 1,
+          "passed": true,
+          "error": 6.989254311119157e-34,
+          "spent": 31,
+          "source": "macro:6441715c56946b3ea3546a0a0bfb475128a9bc64d9776b66ef12d6321e33fff9",
+          "candidate": "sub(divide(position,horizon),divide(velocity,horizon))"
+        },
+        {
+          "task": "demand",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 180,
+          "source": "compose",
+          "candidate": "softsign(divide(velocity,horizon))"
+        },
+        {
+          "task": "drift",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "sub(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "decay",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 35,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 179,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "drift",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 44,
+          "source": "residual",
+          "candidate": "sub(offset,scale(ego,age))"
+        },
+        {
+          "task": "travel",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 101,
+          "source": "macro:eb13a0483c3adcdc557c49059cc5045a7055a161eacf08130ceec67137f64db6",
+          "candidate": "add(ego,scale(offset,age))"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 177,
+          "source": "compose",
+          "candidate": "add(ego,offset)"
+        },
+        {
+          "task": "flux",
+          "generation": 2,
+          "passed": true,
+          "error": 9.300229185061742e-34,
+          "spent": 30,
+          "source": "macro:6441715c56946b3ea3546a0a0bfb475128a9bc64d9776b66ef12d6321e33fff9",
+          "candidate": "sub(divide(offset,age),divide(ego,age))"
+        },
+        {
+          "task": "blend",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 133,
+          "source": "compose",
+          "candidate": "mean(ego,offset)"
+        },
+        {
+          "task": "ratio",
+          "generation": 2,
+          "passed": true,
+          "error": 4.631380151314641e-34,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(divide(ego,age),divide(offset,age))"
+        },
+        {
+          "task": "demand",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 177,
+          "source": "compose",
+          "candidate": "sub(ego,ego)"
+        },
+        {
+          "task": "gate",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 179,
+          "source": "reuse:38f9a0ef8c855cf4cfb689379a14648ffa8c1c0d1e436bde5ebe863cd741541f",
+          "candidate": "mean(ego,offset)"
+        },
+        {
+          "task": "yield",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 43,
+          "source": "residual",
+          "candidate": "add(offset,scale(ego,age))"
+        },
+        {
+          "task": "balance",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 115,
+          "source": "macro:61738d34fe7365f6d770c488fcf4f16fcba0ae894a3e46c4f94f7cabbd19e5b3",
+          "candidate": "sub(ego,scale(offset,age))"
+        },
+        {
+          "task": "decay",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 123,
+          "source": "compose",
+          "candidate": "softsign(ego)"
+        },
+        {
+          "task": "rate",
+          "generation": 2,
+          "passed": true,
+          "error": 3.2477968517739147e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(ego,age),divide(offset,age))"
+        }
+      ]
+    },
+    "E": {
+      "passed": 330,
+      "total": 360,
+      "by_seed": [
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33,
+        33
+      ],
+      "generations": [
+        110,
+        110,
+        110
+      ],
+      "cost_by_generation": [
+        85.0,
+        30.525,
+        81.69166666666666
+      ],
+      "mean_cost": 65.7388888888889,
+      "abstractions": [
+        8,
+        9,
+        10,
+        9,
+        9,
+        8,
+        9,
+        8,
+        8,
+        9
+      ],
+      "macro_wins": 20,
+      "reuse_wins": 100,
+      "by_task": {
+        "blend": 30,
+        "demand": 30,
+        "rate": 30,
+        "travel": 30,
+        "balance": 30,
+        "decay": 30,
+        "flux": 30,
+        "yield": 30,
+        "gate": 30,
+        "drift": 30,
+        "ratio": 30,
+        "nonlinear": 0
+      },
+      "example": [
+        {
+          "task": "decay",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 16,
+          "source": "compose",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "flux",
+          "generation": 0,
+          "passed": true,
+          "error": 6.283409136595401e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(divide(velocity,horizon),divide(position,horizon))"
+        },
+        {
+          "task": "drift",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 44,
+          "source": "residual",
+          "candidate": "sub(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "yield",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 44,
+          "source": "residual",
+          "candidate": "add(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 0,
+          "passed": false,
+          "error": null,
+          "spent": 180,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "rate",
+          "generation": 0,
+          "passed": true,
+          "error": 2.458899083050061e-34,
+          "spent": 46,
+          "source": "residual",
+          "candidate": "sub(sub(position,position),sub(divide(velocity,horizon),divide(position,horizon)))"
+        },
+        {
+          "task": "travel",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 124,
+          "source": "residual",
+          "candidate": "add(position,scale(velocity,horizon))"
+        },
+        {
+          "task": "demand",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 102,
+          "source": "compose",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "balance",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 123,
+          "source": "residual",
+          "candidate": "sub(position,scale(velocity,horizon))"
+        },
+        {
+          "task": "gate",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 115,
+          "source": "compose",
+          "candidate": "select(velocity,position,velocity)"
+        },
+        {
+          "task": "blend",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 93,
+          "source": "compose",
+          "candidate": "mean(position,velocity)"
+        },
+        {
+          "task": "ratio",
+          "generation": 0,
+          "passed": true,
+          "error": 0.0,
+          "spent": 57,
+          "source": "residual",
+          "candidate": "add(divide(mean(position,velocity),horizon),divide(mean(position,velocity),horizon))"
+        },
+        {
+          "task": "travel",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 7,
+          "source": "reuse:eb13a0483c3adcdc557c49059cc5045a7055a161eacf08130ceec67137f64db6",
+          "candidate": "add(position,scale(velocity,horizon))"
+        },
+        {
+          "task": "blend",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 5,
+          "source": "reuse:6d45bb6b2c974b1097a7c07c346a4296bed955bf6218e818ac0937617905acab",
+          "candidate": "mean(position,velocity)"
+        },
+        {
+          "task": "balance",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 7,
+          "source": "reuse:61738d34fe7365f6d770c488fcf4f16fcba0ae894a3e46c4f94f7cabbd19e5b3",
+          "candidate": "sub(position,scale(velocity,horizon))"
+        },
+        {
+          "task": "flux",
+          "generation": 1,
+          "passed": true,
+          "error": 1.0547240612188057e-33,
+          "spent": 8,
+          "source": "reuse:cd18c83bb3c0fa8b887460ff49217aa9803acc34a9925b1e8588d6059d1f555d",
+          "candidate": "sub(divide(velocity,horizon),divide(position,horizon))"
+        },
+        {
+          "task": "gate",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 11,
+          "source": "reuse:d35f6996fa4c1d917492fb427dc343d53ef3928ed97b40fcd93dd515248e2302",
+          "candidate": "select(velocity,position,velocity)"
+        },
+        {
+          "task": "ratio",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 11,
+          "source": "reuse:42045bee547c18b047d20ab3d0dfb7c53435f7239a0b7f3838527becb651aa5b",
+          "candidate": "add(divide(mean(position,velocity),horizon),divide(mean(position,velocity),horizon))"
+        },
+        {
+          "task": "yield",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 7,
+          "source": "reuse:0148a40094f5e6265b3f1041169018a1507405f7c9c4d9b6bc409782499863f1",
+          "candidate": "add(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "rate",
+          "generation": 1,
+          "passed": true,
+          "error": 6.989254311119157e-34,
+          "spent": 10,
+          "source": "reuse:34cbe2f75cd3cd13f4f8518b85e201b7a56043f9619341fc5a2d2793a06875bb",
+          "candidate": "sub(sub(position,position),sub(divide(velocity,horizon),divide(position,horizon)))"
+        },
+        {
+          "task": "demand",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 13,
+          "source": "reuse:a0a81626f49203e5a92229c9815356c23d3c176d4c33969975d976675ed36e90",
+          "candidate": "product(position,velocity)"
+        },
+        {
+          "task": "drift",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 7,
+          "source": "reuse:da7008cbcb316fadc84541bf94c23bd03e3b802f29195e271bf55d939ecea460",
+          "candidate": "sub(velocity,scale(position,horizon))"
+        },
+        {
+          "task": "decay",
+          "generation": 1,
+          "passed": true,
+          "error": 0.0,
+          "spent": 4,
+          "source": "reuse:4113a8a2821a1ba383995fdee0e099154785a3fee662a0b3893aea57d929326a",
+          "candidate": "softsign(position)"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 1,
+          "passed": false,
+          "error": null,
+          "spent": 178,
+          "source": "compose",
+          "candidate": "add(position,velocity)"
+        },
+        {
+          "task": "drift",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 44,
+          "source": "residual",
+          "candidate": "sub(offset,scale(ego,age))"
+        },
+        {
+          "task": "travel",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 124,
+          "source": "residual",
+          "candidate": "add(ego,scale(offset,age))"
+        },
+        {
+          "task": "nonlinear",
+          "generation": 2,
+          "passed": false,
+          "error": null,
+          "spent": 178,
+          "source": "compose",
+          "candidate": "add(ego,offset)"
+        },
+        {
+          "task": "flux",
+          "generation": 2,
+          "passed": true,
+          "error": 9.300229185061742e-34,
+          "spent": 44,
+          "source": "residual",
+          "candidate": "sub(divide(offset,age),divide(ego,age))"
+        },
+        {
+          "task": "blend",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 93,
+          "source": "compose",
+          "candidate": "mean(ego,offset)"
+        },
+        {
+          "task": "ratio",
+          "generation": 2,
+          "passed": true,
+          "error": 4.631380151314641e-34,
+          "spent": 45,
+          "source": "residual",
+          "candidate": "add(divide(ego,age),divide(offset,age))"
+        },
+        {
+          "task": "demand",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 102,
+          "source": "compose",
+          "candidate": "product(ego,offset)"
+        },
+        {
+          "task": "gate",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 115,
+          "source": "compose",
+          "candidate": "select(offset,ego,offset)"
+        },
+        {
+          "task": "yield",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 43,
+          "source": "residual",
+          "candidate": "add(offset,scale(ego,age))"
+        },
+        {
+          "task": "balance",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 124,
+          "source": "residual",
+          "candidate": "sub(ego,scale(offset,age))"
+        },
+        {
+          "task": "decay",
+          "generation": 2,
+          "passed": true,
+          "error": 0.0,
+          "spent": 75,
+          "source": "compose",
+          "candidate": "softsign(ego)"
+        },
+        {
+          "task": "rate",
+          "generation": 2,
+          "passed": true,
+          "error": 3.2477968517739147e-34,
+          "spent": 19,
+          "source": "macro:6441715c56946b3ea3546a0a0bfb475128a9bc64d9776b66ef12d6321e33fff9",
+          "candidate": "sub(divide(ego,age),divide(offset,age))"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,3409 @@
+{
+  "first": {
+    "event": "promote",
+    "seed": 100000,
+    "level": 1,
+    "modules": {
+      "象": {
+        "event": "proposal",
+        "expression": "sub(position,offset)",
+        "search": {
+          "loss": 1.6988307051115743e-34,
+          "cost": 61,
+          "evaluated": 7,
+          "duplicates": 11,
+          "wins": {
+            "sub": 1
+          },
+          "attempts": {
+            "add": 3,
+            "sub": 2
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "offset",
+          "above": true,
+          "threshold": 0.18584312613441106,
+          "contrast": 0.03904817444240054,
+          "support": 24,
+          "before": 0.056726209727060835
+        },
+        "prior": 0.03766352636865001,
+        "policy_checks": [
+          [
+            61,
+            15
+          ],
+          [
+            61,
+            15
+          ]
+        ],
+        "policy_improved": true,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 0.03093281893059713,
+            "after": 1.2839532962581572e-34,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 0.0478265781071629,
+            "after": 1.6049416203226966e-34,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "d6a8d39473a82d9692002323dc655a2c509defe64a68cfd306836ef6c2457ccb",
+        "parents": []
+      },
+      "数": {
+        "event": "proposal",
+        "expression": "sub(position,ego)",
+        "search": {
+          "loss": 1.3150385913132355e-34,
+          "cost": 61,
+          "evaluated": 7,
+          "duplicates": 11,
+          "wins": {
+            "sub": 1
+          },
+          "attempts": {
+            "add": 3,
+            "sub": 2
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "ego",
+          "above": false,
+          "threshold": 0.2791465301218854,
+          "contrast": 0.0003116291061422444,
+          "support": 24,
+          "before": 0.0014222441427846095
+        },
+        "prior": 0.0012102820862119085,
+        "policy_checks": [
+          [
+            61,
+            15
+          ],
+          [
+            61,
+            15
+          ]
+        ],
+        "policy_improved": true,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 0.001280601711658696,
+            "after": 2.1679250480765176e-34,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 0.0016558525461493033,
+            "after": 2.2730926093300846e-34,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "30135153542c99f5288804c0f16b7ba7116800f7eded0c3cec823d90276252d6",
+        "parents": []
+      },
+      "理": {
+        "event": "proposal",
+        "expression": "sub(velocity,ego)",
+        "search": {
+          "loss": 4.317982582020536e-36,
+          "cost": 32,
+          "evaluated": 8,
+          "duplicates": 6,
+          "wins": {
+            "sub": 1
+          },
+          "attempts": {
+            "add": 3,
+            "sub": 2
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "velocity",
+          "above": true,
+          "threshold": 0.035367519574479964,
+          "contrast": 2.06073163624657e-05,
+          "support": 24,
+          "before": 9.728360964622537e-05
+        },
+        "prior": 9.64264162769124e-05,
+        "policy_checks": [
+          [
+            32,
+            8
+          ],
+          [
+            32,
+            8
+          ]
+        ],
+        "policy_improved": true,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 8.263388481960412e-05,
+            "after": 2.0218502834143345e-36,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 0.00015641299775240913,
+            "after": 4.607937855223367e-36,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "28ea145dddd1db91aa5703a0025fd8e974cf3c9feccd96a6a66f53ccc5b3ff5d",
+        "parents": []
+      },
+      "变": {
+        "event": "proposal",
+        "expression": "add(velocity,offset)",
+        "search": {
+          "loss": 0.0,
+          "cost": 11,
+          "evaluated": 5,
+          "duplicates": 1,
+          "wins": {
+            "add": 1
+          },
+          "attempts": {
+            "add": 2
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "offset",
+          "above": true,
+          "threshold": 0.009418651128647202,
+          "contrast": 9.064382344368984e-05,
+          "support": 24,
+          "before": 0.00013604076349251563
+        },
+        "prior": 9.900761456565604e-05,
+        "policy_checks": [
+          [
+            11,
+            11
+          ],
+          [
+            11,
+            11
+          ]
+        ],
+        "policy_improved": false,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 9.444482163037197e-05,
+            "after": 0.0,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 0.00014875477934077507,
+            "after": 0.0,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "d0af8af50875266446a28ae48d2404f9bcdd6e1325c41ceacaed6ab71fddd08d",
+        "parents": []
+      },
+      "势": {
+        "event": "proposal",
+        "expression": "add(position,scale(velocity,horizon))",
+        "search": {
+          "loss": 5.888194988374939e-33,
+          "cost": 1816,
+          "evaluated": 143,
+          "duplicates": 224,
+          "wins": {
+            "scale": 1,
+            "add": 1
+          },
+          "attempts": {
+            "add": 29,
+            "scale": 36,
+            "divide": 40,
+            "sub": 28,
+            "neg": 7
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "velocity",
+          "above": true,
+          "threshold": 0.03363246649415905,
+          "contrast": 0.03378838728935062,
+          "support": 24,
+          "before": 0.04984056682701777
+        },
+        "prior": 0.030867619314974126,
+        "policy_checks": [
+          [
+            1810,
+            1417
+          ],
+          [
+            1845,
+            1441
+          ]
+        ],
+        "policy_improved": true,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 0.03545042520935195,
+            "after": 4.936449343133169e-33,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 0.07933924579264345,
+            "after": 6.897738157593139e-33,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "eb13a0483c3adcdc557c49059cc5045a7055a161eacf08130ceec67137f64db6",
+        "parents": []
+      },
+      "用": {
+        "event": "proposal",
+        "expression": "divide(sub(position,ego),horizon)",
+        "search": {
+          "loss": 3.261556230834429e-33,
+          "cost": 134,
+          "evaluated": 20,
+          "duplicates": 16,
+          "wins": {
+            "sub": 1,
+            "divide": 1
+          },
+          "attempts": {
+            "add": 3,
+            "scale": 6,
+            "divide": 6,
+            "sub": 2
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "position",
+          "above": true,
+          "threshold": 0.2902704274782717,
+          "contrast": 0.011367426347511958,
+          "support": 24,
+          "before": 0.013986632356998202
+        },
+        "prior": 0.009813058470697725,
+        "policy_checks": [
+          [
+            134,
+            21
+          ],
+          [
+            134,
+            21
+          ]
+        ],
+        "policy_improved": true,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 0.00928175669373407,
+            "after": 5.3961146540787165e-33,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 0.011989953027125274,
+            "after": 3.631055029916013e-33,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "48d8e481d3520a398eaeb45b7ffbd0af5cb16b2e9a2ba7b39b745353cd5012b5",
+        "parents": []
+      }
+    },
+    "checks": [
+      {
+        "level": 1,
+        "d": 2,
+        "before": {
+          "mse": 0.11326423737837736,
+          "worst": 0.4173830871780543,
+          "success": 0.0
+        },
+        "after": {
+          "mse": 1.1186369429336543e-31,
+          "worst": 1.1655728023431551e-30,
+          "success": 1.0
+        },
+        "passed": true
+      },
+      {
+        "level": 1,
+        "d": 3,
+        "before": {
+          "mse": 0.13009652208567743,
+          "worst": 0.4644748100971221,
+          "success": 0.0
+        },
+        "after": {
+          "mse": 1.9395769636025423e-31,
+          "worst": 1.7849518724580902e-30,
+          "success": 1.0
+        },
+        "passed": true
+      }
+    ],
+    "test": [
+      {
+        "d": 2,
+        "seed": 100702,
+        "active": {
+          "mse": 9.740757447975902e-32,
+          "worst": 1.195617309475596e-30,
+          "success": 1.0
+        },
+        "without": {
+          "象": {
+            "mse": 0.04046433856042603,
+            "worst": 0.10425440464373892,
+            "success": 0.0
+          },
+          "数": {
+            "mse": 0.15088766628272482,
+            "worst": 0.6157342568734827,
+            "success": 0.0
+          },
+          "理": {
+            "mse": 0.003713850665762232,
+            "worst": 0.016110318176774184,
+            "success": 0.0
+          },
+          "变": {
+            "mse": 0.003713850665762232,
+            "worst": 0.016110318176774184,
+            "success": 0.0
+          },
+          "势": {
+            "mse": 0.03410046599646012,
+            "worst": 0.17058973984191173,
+            "success": 0.0
+          },
+          "用": {
+            "mse": 0.010711248487957806,
+            "worst": 0.06863264477563234,
+            "success": 0.1796875
+          }
+        }
+      },
+      {
+        "d": 3,
+        "seed": 100703,
+        "active": {
+          "mse": 1.3906859890566994e-31,
+          "worst": 1.1156912167835257e-30,
+          "success": 1.0
+        },
+        "without": {
+          "象": {
+            "mse": 0.05882853000919833,
+            "worst": 0.13051549059171139,
+            "success": 0.0
+          },
+          "数": {
+            "mse": 0.24619193301756337,
+            "worst": 0.8231629527760443,
+            "success": 0.0
+          },
+          "理": {
+            "mse": 0.00530613657528862,
+            "worst": 0.023079338789805778,
+            "success": 0.0
+          },
+          "变": {
+            "mse": 0.00530613657528862,
+            "worst": 0.023079338789805778,
+            "success": 0.0
+          },
+          "势": {
+            "mse": 0.054351244691617014,
+            "worst": 0.2290242444336072,
+            "success": 0.0
+          },
+          "用": {
+            "mse": 0.014533409910604565,
+            "worst": 0.11134529565063245,
+            "success": 0.2109375
+          }
+        }
+      }
+    ]
+  },
+  "second": {
+    "event": "promote",
+    "seed": 101000,
+    "level": 2,
+    "modules": {
+      "象": {
+        "event": "proposal",
+        "expression": "divide(sub(position,offset),age)",
+        "search": {
+          "loss": 5.1937379297354565e-34,
+          "cost": 89,
+          "evaluated": 14,
+          "duplicates": 6,
+          "wins": {
+            "sub": 1,
+            "divide": 1
+          },
+          "attempts": {
+            "sub": 4,
+            "scale": 4,
+            "divide": 4
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "age",
+          "above": true,
+          "threshold": 1.13640456905968,
+          "contrast": 0.0169921506228831,
+          "support": 24,
+          "before": 0.018476686367555003
+        },
+        "prior": 0.008670678689475513,
+        "policy_checks": [
+          [
+            89,
+            84
+          ],
+          [
+            89,
+            84
+          ]
+        ],
+        "policy_improved": true,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 1.8055593228630336e-34,
+            "after": 1.8055593228630336e-34,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 2.929018457088921e-34,
+            "after": 2.929018457088921e-34,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 2,
+            "before": 0.01084614946893927,
+            "after": 3.774904191940639e-34,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 3,
+            "before": 0.012727603366924198,
+            "after": 8.307150006757308e-34,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "c8a0f55a0aa8d6f10e3623c7cca8835e5706e21383b1d16848cad475ec76ecda",
+        "parents": [
+          "d6a8d39473a82d9692002323dc655a2c509defe64a68cfd306836ef6c2457ccb"
+        ]
+      },
+      "数": {
+        "event": "proposal",
+        "expression": "divide(sub(position,ego),age)",
+        "search": {
+          "loss": 3.91012650314148e-35,
+          "cost": 89,
+          "evaluated": 14,
+          "duplicates": 6,
+          "wins": {
+            "sub": 1,
+            "divide": 1
+          },
+          "attempts": {
+            "sub": 4,
+            "scale": 4,
+            "divide": 4
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "age",
+          "above": true,
+          "threshold": 2.0,
+          "contrast": 0.010842099593762086,
+          "support": 14,
+          "before": 0.011490261593159341
+        },
+        "prior": 0.0040470480385766385,
+        "policy_checks": [
+          [
+            89,
+            84
+          ],
+          [
+            89,
+            84
+          ]
+        ],
+        "policy_improved": true,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 1.5565112530688184e-34,
+            "after": 1.5565112530688184e-34,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 2.634047741322582e-34,
+            "after": 2.634047741322582e-34,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 2,
+            "before": 0.00424645060091288,
+            "after": 6.686211867477171e-35,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 3,
+            "before": 0.006747122746906683,
+            "after": 7.200577889683272e-35,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "e73161e7046b2e2042b87246a1c47947e888bab84d3dcf0d072caad796af9e55",
+        "parents": [
+          "30135153542c99f5288804c0f16b7ba7116800f7eded0c3cec823d90276252d6"
+        ]
+      },
+      "理": {
+        "event": "proposal",
+        "expression": "sub(sub(velocity,ego),offset)",
+        "search": {
+          "loss": 4.888012161419286e-36,
+          "cost": 23,
+          "evaluated": 8,
+          "duplicates": 0,
+          "wins": {
+            "sub": 2
+          },
+          "attempts": {
+            "sub": 5
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "offset",
+          "above": true,
+          "threshold": 0.015697108017795648,
+          "contrast": 0.0002640954150910837,
+          "support": 24,
+          "before": 0.000390644432301236
+        },
+        "prior": 0.00026736441891817724,
+        "policy_checks": [
+          [
+            23,
+            23
+          ],
+          [
+            23,
+            23
+          ]
+        ],
+        "policy_improved": false,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 2.727146893907707e-36,
+            "after": 2.727146893907707e-36,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 4.7803436933439694e-36,
+            "after": 4.7803436933439694e-36,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 2,
+            "before": 0.00023181686787978887,
+            "after": 5.3132344657167395e-36,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 3,
+            "before": 0.00040054689533902096,
+            "after": 9.419628064589264e-36,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "b0f439c92ac401f7bf3de4d9a6cc9dca98ea88806ff86cf9e288059c5cdc42bc",
+        "parents": [
+          "28ea145dddd1db91aa5703a0025fd8e974cf3c9feccd96a6a66f53ccc5b3ff5d"
+        ]
+      },
+      "变": {
+        "event": "proposal",
+        "expression": "add(add(velocity,offset),ego)",
+        "search": {
+          "loss": 1.3725990817394775e-35,
+          "cost": 19,
+          "evaluated": 7,
+          "duplicates": 0,
+          "wins": {
+            "add": 2
+          },
+          "attempts": {
+            "add": 4
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "ego",
+          "above": true,
+          "threshold": 0.00777006226336408,
+          "contrast": 7.013736849268073e-05,
+          "support": 24,
+          "before": 9.784985528336242e-05
+        },
+        "prior": 6.427413045573392e-05,
+        "policy_checks": [
+          [
+            19,
+            19
+          ],
+          [
+            19,
+            19
+          ]
+        ],
+        "policy_improved": false,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 0.0,
+            "after": 0.0,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 0.0,
+            "after": 0.0,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 2,
+            "before": 7.004009889036823e-05,
+            "after": 8.494905841942397e-36,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 3,
+            "before": 9.276881331604485e-05,
+            "after": 1.573595104300769e-35,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "322c2fb46a6fc84bb04da4dead45295452b7c86d35365601cba1d8d4d7143912",
+        "parents": [
+          "d0af8af50875266446a28ae48d2404f9bcdd6e1325c41ceacaed6ab71fddd08d"
+        ]
+      },
+      "势": {
+        "event": "proposal",
+        "expression": "add(add(position,scale(velocity,horizon)),scale(offset,age))",
+        "search": {
+          "loss": 1.6383878706640008e-32,
+          "cost": 1773,
+          "evaluated": 211,
+          "duplicates": 100,
+          "wins": {
+            "scale": 2,
+            "add": 2
+          },
+          "attempts": {
+            "add": 40,
+            "scale": 73,
+            "divide": 79,
+            "sub": 12,
+            "neg": 4
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "horizon",
+          "above": true,
+          "threshold": 6.0,
+          "contrast": 0.0915535270564613,
+          "support": 21,
+          "before": 0.11072020029519453
+        },
+        "prior": 0.061114805783534926,
+        "policy_checks": [
+          [
+            1773,
+            1773
+          ],
+          [
+            1810,
+            1810
+          ]
+        ],
+        "policy_improved": false,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 5.62757732838463e-33,
+            "after": 5.62757732838463e-33,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 7.4542015100144e-33,
+            "after": 7.4542015100144e-33,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 2,
+            "before": 0.06428684041047682,
+            "after": 7.342858685104513e-33,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 3,
+            "before": 0.07418952096759866,
+            "after": 8.7938262187275e-33,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "2ceadf8dc110ff48c8fd0c7fb1b7570fc5bcb31e12fe4b121f49176643ed0032",
+        "parents": [
+          "eb13a0483c3adcdc557c49059cc5045a7055a161eacf08130ceec67137f64db6"
+        ]
+      },
+      "用": {
+        "event": "proposal",
+        "expression": "sub(divide(sub(position,ego),horizon),offset)",
+        "search": {
+          "loss": 9.82542643208913e-33,
+          "cost": 75,
+          "evaluated": 12,
+          "duplicates": 2,
+          "wins": {
+            "sub": 2,
+            "divide": 1
+          },
+          "attempts": {
+            "divide": 3,
+            "sub": 4,
+            "scale": 2
+          },
+          "passed": true
+        },
+        "focus": {
+          "feature": "horizon",
+          "above": true,
+          "threshold": 6.0,
+          "contrast": 0.09138881193626924,
+          "support": 21,
+          "before": 0.14001999677308088
+        },
+        "prior": 0.08739512289051854,
+        "policy_checks": [
+          [
+            75,
+            75
+          ],
+          [
+            75,
+            75
+          ]
+        ],
+        "policy_improved": false,
+        "audit": [
+          {
+            "level": 1,
+            "d": 2,
+            "before": 3.3666158207550314e-33,
+            "after": 3.3666158207550314e-33,
+            "passed": true
+          },
+          {
+            "level": 1,
+            "d": 3,
+            "before": 3.5714966494743504e-33,
+            "after": 3.5714966494743504e-33,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 2,
+            "before": 0.07795723164395772,
+            "after": 9.023157329943923e-33,
+            "passed": true
+          },
+          {
+            "level": 2,
+            "d": 3,
+            "before": 0.1122734413171939,
+            "after": 9.03807827157036e-33,
+            "passed": true
+          }
+        ],
+        "accepted": true,
+        "key": "dd424569d787f37e82e6fe101aa2b833b25d07e95c04c017ed032b8d58003ded",
+        "parents": [
+          "48d8e481d3520a398eaeb45b7ffbd0af5cb16b2e9a2ba7b39b745353cd5012b5"
+        ]
+      }
+    },
+    "checks": [
+      {
+        "level": 1,
+        "d": 2,
+        "before": {
+          "mse": 6.436518059452904e-32,
+          "worst": 1.020742870525235e-30,
+          "success": 1.0
+        },
+        "after": {
+          "mse": 6.436518059452904e-32,
+          "worst": 1.020742870525235e-30,
+          "success": 1.0
+        },
+        "passed": true
+      },
+      {
+        "level": 1,
+        "d": 3,
+        "before": {
+          "mse": 1.4598097588624532e-31,
+          "worst": 8.920907502401676e-31,
+          "success": 1.0
+        },
+        "after": {
+          "mse": 1.4598097588624532e-31,
+          "worst": 8.920907502401676e-31,
+          "success": 1.0
+        },
+        "passed": true
+      },
+      {
+        "level": 2,
+        "d": 2,
+        "before": {
+          "mse": 1.5954633364686117,
+          "worst": 9.790806912811071,
+          "success": 0.0
+        },
+        "after": {
+          "mse": 3.0256961279431096e-31,
+          "worst": 2.7733391199176196e-30,
+          "success": 1.0
+        },
+        "passed": true
+      },
+      {
+        "level": 2,
+        "d": 3,
+        "before": {
+          "mse": 2.2857580122462298,
+          "worst": 12.716800900937574,
+          "success": 0.0
+        },
+        "after": {
+          "mse": 7.459556121881265e-31,
+          "worst": 1.723553225831025e-29,
+          "success": 1.0
+        },
+        "passed": true
+      }
+    ],
+    "test": [
+      {
+        "d": 2,
+        "seed": 101702,
+        "active": {
+          "mse": 2.210340567469818e-31,
+          "worst": 4.681947731867523e-30,
+          "success": 1.0
+        },
+        "without": {
+          "象": {
+            "mse": 0.24545835389878132,
+            "worst": 2.8844974355792177,
+            "success": 0.0
+          },
+          "数": {
+            "mse": 1.0886640560680498,
+            "worst": 8.235470459557739,
+            "success": 0.0
+          },
+          "理": {
+            "mse": 0.0430032394434299,
+            "worst": 0.19065203838282213,
+            "success": 0.0
+          },
+          "变": {
+            "mse": 0.07245393829185424,
+            "worst": 0.5015777453682013,
+            "success": 0.0
+          },
+          "势": {
+            "mse": 0.10446972055639547,
+            "worst": 0.964005086236416,
+            "success": 0.0
+          },
+          "用": {
+            "mse": 0.08203578263128235,
+            "worst": 0.3607693197230421,
+            "success": 0.0
+          }
+        }
+      },
+      {
+        "d": 3,
+        "seed": 101703,
+        "active": {
+          "mse": 4.221855963326441e-31,
+          "worst": 3.6269112712700426e-30,
+          "success": 1.0
+        },
+        "without": {
+          "象": {
+            "mse": 0.41528521667634066,
+            "worst": 5.848819595643904,
+            "success": 0.0
+          },
+          "数": {
+            "mse": 2.1686312683746096,
+            "worst": 9.68290195766158,
+            "success": 0.0
+          },
+          "理": {
+            "mse": 0.0857139101775975,
+            "worst": 0.3526067153471285,
+            "success": 0.0
+          },
+          "变": {
+            "mse": 0.12041191572949841,
+            "worst": 0.8515455634536463,
+            "success": 0.0
+          },
+          "势": {
+            "mse": 0.21220429127948756,
+            "worst": 1.4386520457748964,
+            "success": 0.0
+          },
+          "用": {
+            "mse": 0.1411707854724368,
+            "worst": 0.6837958246013954,
+            "success": 0.0
+          }
+        }
+      }
+    ]
+  },
+  "reuse": {
+    "event": "reuse",
+    "seed": 102000,
+    "level": 2,
+    "modules": {
+      "象": {
+        "event": "reuse",
+        "accepted": false
+      },
+      "数": {
+        "event": "reuse",
+        "accepted": false
+      },
+      "理": {
+        "event": "reuse",
+        "accepted": false
+      },
+      "变": {
+        "event": "reuse",
+        "accepted": false
+      },
+      "势": {
+        "event": "reuse",
+        "accepted": false
+      },
+      "用": {
+        "event": "reuse",
+        "accepted": false
+      }
+    },
+    "checks": [
+      {
+        "level": 1,
+        "d": 2,
+        "before": {
+          "mse": 1.1994180118502227e-31,
+          "worst": 1.6424330565734347e-30,
+          "success": 1.0
+        },
+        "after": {
+          "mse": 1.1994180118502227e-31,
+          "worst": 1.6424330565734347e-30,
+          "success": 1.0
+        },
+        "passed": true
+      },
+      {
+        "level": 1,
+        "d": 3,
+        "before": {
+          "mse": 1.4804610003502793e-31,
+          "worst": 1.1278245754331653e-30,
+          "success": 1.0
+        },
+        "after": {
+          "mse": 1.4804610003502793e-31,
+          "worst": 1.1278245754331653e-30,
+          "success": 1.0
+        },
+        "passed": true
+      },
+      {
+        "level": 2,
+        "d": 2,
+        "before": {
+          "mse": 3.590961582063327e-31,
+          "worst": 4.597002184257893e-30,
+          "success": 1.0
+        },
+        "after": {
+          "mse": 3.590961582063327e-31,
+          "worst": 4.597002184257893e-30,
+          "success": 1.0
+        },
+        "passed": true
+      },
+      {
+        "level": 2,
+        "d": 3,
+        "before": {
+          "mse": 5.793752106050394e-31,
+          "worst": 1.0047383926873771e-29,
+          "success": 1.0
+        },
+        "after": {
+          "mse": 5.793752106050394e-31,
+          "worst": 1.0047383926873771e-29,
+          "success": 1.0
+        },
+        "passed": true
+      }
+    ],
+    "test": [
+      {
+        "d": 2,
+        "seed": 102702,
+        "active": {
+          "mse": 4.581560761161113e-31,
+          "worst": 1.9290114322982554e-29,
+          "success": 1.0
+        },
+        "without": {
+          "象": {
+            "mse": 0.24769321517801668,
+            "worst": 3.0008387107041945,
+            "success": 0.0
+          },
+          "数": {
+            "mse": 1.4918206889160106,
+            "worst": 11.110423418646064,
+            "success": 0.0
+          },
+          "理": {
+            "mse": 0.05664480160093746,
+            "worst": 0.21605111377178418,
+            "success": 0.0
+          },
+          "变": {
+            "mse": 0.09286836172420565,
+            "worst": 0.5025066083662532,
+            "success": 0.0
+          },
+          "势": {
+            "mse": 0.16673501300024654,
+            "worst": 0.9057587869331272,
+            "success": 0.0
+          },
+          "用": {
+            "mse": 0.10570758655915587,
+            "worst": 0.6456972213713279,
+            "success": 0.0
+          }
+        }
+      },
+      {
+        "d": 3,
+        "seed": 102703,
+        "active": {
+          "mse": 5.999841656427518e-31,
+          "worst": 1.1546335202590356e-29,
+          "success": 1.0
+        },
+        "without": {
+          "象": {
+            "mse": 0.3152836203430983,
+            "worst": 2.1888614620218303,
+            "success": 0.0
+          },
+          "数": {
+            "mse": 1.9207500079011068,
+            "worst": 8.421965434279748,
+            "success": 0.0
+          },
+          "理": {
+            "mse": 0.09056145194993784,
+            "worst": 0.4673421954664061,
+            "success": 0.0
+          },
+          "变": {
+            "mse": 0.1384491715260876,
+            "worst": 0.897999719062314,
+            "success": 0.0
+          },
+          "势": {
+            "mse": 0.2072527856361242,
+            "worst": 1.4018157916696896,
+            "success": 0.0
+          },
+          "用": {
+            "mse": 0.12743213920397256,
+            "worst": 0.49397085332500656,
+            "success": 0.0
+          }
+        }
+      }
+    ]
+  },
+  "deployment": {
+    "event": "deploy",
+    "level": 2,
+    "seed": 103000,
+    "test": [
+      {
+        "d": 2,
+        "seed": 103002,
+        "active": {
+          "mse": 5.063791037989198e-31,
+          "worst": 1.647055288439964e-29,
+          "success": 1.0
+        },
+        "without": {
+          "象": {
+            "mse": 0.22571077788176785,
+            "worst": 2.0831647989149213,
+            "success": 0.0
+          },
+          "数": {
+            "mse": 1.1841465015034505,
+            "worst": 7.647079400491627,
+            "success": 0.0
+          },
+          "理": {
+            "mse": 0.053045280346272164,
+            "worst": 0.2424578946238392,
+            "success": 0.0
+          },
+          "变": {
+            "mse": 0.09162001707905335,
+            "worst": 0.7867058448410391,
+            "success": 0.0
+          },
+          "势": {
+            "mse": 0.1307573248766049,
+            "worst": 0.9274724603108614,
+            "success": 0.0
+          },
+          "用": {
+            "mse": 0.09661701629895869,
+            "worst": 0.5207916831910323,
+            "success": 0.0
+          }
+        }
+      },
+      {
+        "d": 3,
+        "seed": 103003,
+        "active": {
+          "mse": 6.990157325879459e-31,
+          "worst": 1.2400677725920534e-29,
+          "success": 1.0
+        },
+        "without": {
+          "象": {
+            "mse": 0.3788800105384068,
+            "worst": 4.4170518030073715,
+            "success": 0.0
+          },
+          "数": {
+            "mse": 1.6422684331839914,
+            "worst": 9.786050427827117,
+            "success": 0.0
+          },
+          "理": {
+            "mse": 0.07711233301773009,
+            "worst": 0.3372911742709079,
+            "success": 0.0
+          },
+          "变": {
+            "mse": 0.13896889576224247,
+            "worst": 0.7081230106777618,
+            "success": 0.0
+          },
+          "势": {
+            "mse": 0.21579402408335885,
+            "worst": 1.3006869922912037,
+            "success": 0.0
+          },
+          "用": {
+            "mse": 0.14780590041467823,
+            "worst": 0.6927094582072293,
+            "success": 0.0
+          }
+        }
+      }
+    ]
+  },
+  "camera": {
+    "event": "camera",
+    "seed": 104000,
+    "count": 10,
+    "accepted": false,
+    "signature": {
+      "keys": {
+        "象": "c8a0f55a0aa8d6f10e3623c7cca8835e5706e21383b1d16848cad475ec76ecda",
+        "数": "e73161e7046b2e2042b87246a1c47947e888bab84d3dcf0d072caad796af9e55",
+        "理": "b0f439c92ac401f7bf3de4d9a6cc9dca98ea88806ff86cf9e288059c5cdc42bc",
+        "变": "322c2fb46a6fc84bb04da4dead45295452b7c86d35365601cba1d8d4d7143912",
+        "势": "2ceadf8dc110ff48c8fd0c7fb1b7570fc5bcb31e12fe4b121f49176643ed0032",
+        "用": "dd424569d787f37e82e6fe101aa2b833b25d07e95c04c017ed032b8d58003ded"
+      },
+      "route": {
+        "regime": "dynamic",
+        "rule_id": 0,
+        "key": "1d2393bfcc4b9e8f11ed04158309fd4ade03cbc72c217e78ed1bd1917a79226a",
+        "alternatives": [
+          {
+            "radius": 16,
+            "scale": 9,
+            "local": false,
+            "weights": [
+              0.9805542318928739,
+              0.9991034421937007,
+              0.04239428829112,
+              0.0002701270754866202,
+              0.018020177738718904
+            ],
+            "frequency": 0.6
+          },
+          {
+            "radius": 4,
+            "scale": 9,
+            "local": false,
+            "weights": [
+              0.9794863581327337,
+              1.0006118774402815,
+              0.010694548501162094,
+              -0.00030460420214788576,
+              0.018091700748481758
+            ],
+            "frequency": 0.6
+          }
+        ],
+        "accepted": false,
+        "incumbent": 0.0,
+        "weight": 1.0,
+        "active_weight": 0.0,
+        "seed": 50000,
+        "count": 5
+      }
+    },
+    "checks": {
+      "2": [
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.08569815009832382,
+            "pursuit_ticks": 4,
+            "final_distance": 0.004338453523814678,
+            "mean_distance": 0.24153988744365051,
+            "tail_max": 0.004338453523814678,
+            "speed": 0.028682103380560875,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.014493479227115,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.08508868515491486,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0027556789573282003,
+            "mean_distance": 0.24123331913142465,
+            "tail_max": 0.003908996004611254,
+            "speed": 0.02986725978553295,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.01405101178014385,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.109207384288311,
+            "pursuit_ticks": 4,
+            "final_distance": 0.004122632555663586,
+            "mean_distance": 0.25170376303140074,
+            "tail_max": 0.005798967555165291,
+            "speed": 0.019497010856866837,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.02691969502484426,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.10378745198249817,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0046470086090266705,
+            "mean_distance": 0.24919162527658045,
+            "tail_max": 0.0060416716150939465,
+            "speed": 0.022355198860168457,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.010470241707350527,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.11380480229854584,
+            "pursuit_ticks": 5,
+            "final_distance": 0.0032591905910521746,
+            "mean_distance": 0.3399853481484267,
+            "tail_max": 0.0038362450432032347,
+            "speed": 0.023541990667581558,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.006463938431503872,
+            "success": false
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.12206413596868515,
+            "pursuit_ticks": 5,
+            "final_distance": 0.004690139554440975,
+            "mean_distance": 0.3380548520362936,
+            "tail_max": 0.004690139554440975,
+            "speed": 0.02545757032930851,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.01865288631857506,
+            "success": false
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.13673891127109528,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0018618784379214048,
+            "mean_distance": 0.3169044433525414,
+            "tail_max": 0.0026859899517148733,
+            "speed": 0.00797154288738966,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.012655507835526285,
+            "success": false
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.14306113123893738,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0031080550979822874,
+            "mean_distance": 0.3200703401719996,
+            "tail_max": 0.004264380782842636,
+            "speed": 0.0065261851996183395,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.015441122115589678,
+            "success": false
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.09961611032485962,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0017657008720561862,
+            "mean_distance": 0.2619562500913162,
+            "tail_max": 0.003704182570800185,
+            "speed": 0.023375043645501137,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.008486595187735344,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.1016886755824089,
+            "pursuit_ticks": 4,
+            "final_distance": 0.001748588401824236,
+            "mean_distance": 0.2621808264909002,
+            "tail_max": 0.003469054587185383,
+            "speed": 0.023118989542126656,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.008884035350222672,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.09501849114894867,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0048906682059168816,
+            "mean_distance": 0.24077602087830505,
+            "tail_max": 0.004943788517266512,
+            "speed": 0.017011919990181923,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.019262309884652495,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.10726532340049744,
+            "pursuit_ticks": 4,
+            "final_distance": 0.003750585252419114,
+            "mean_distance": 0.23634096916066483,
+            "tail_max": 0.004499285947531462,
+            "speed": 0.01651673950254917,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.0135587518743705,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.09731359779834747,
+            "pursuit_ticks": 4,
+            "final_distance": 0.004402711056172848,
+            "mean_distance": 0.24652257292958288,
+            "tail_max": 0.004555098246783018,
+            "speed": 0.03022461012005806,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.019121702454867773,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.0857400968670845,
+            "pursuit_ticks": 4,
+            "final_distance": 0.002589143579825759,
+            "mean_distance": 0.2459556094254367,
+            "tail_max": 0.002679028082638979,
+            "speed": 0.02905302681028843,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.018271257198648527,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.10598629713058472,
+            "pursuit_ticks": 4,
+            "final_distance": 0.002732754684984684,
+            "mean_distance": 0.2885446561073574,
+            "tail_max": 0.002732754684984684,
+            "speed": 0.015721924602985382,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.014646042703783937,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.10523702949285507,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0018702640663832426,
+            "mean_distance": 0.29450842070703703,
+            "tail_max": 0.0018702640663832426,
+            "speed": 0.016701847314834595,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.015719087262238775,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.07712262123823166,
+            "pursuit_ticks": 3,
+            "final_distance": 0.004631611052900553,
+            "mean_distance": 0.21428381650669812,
+            "tail_max": 0.004631611052900553,
+            "speed": 0.0713062509894371,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.013136273235431872,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.0777740553021431,
+            "pursuit_ticks": 3,
+            "final_distance": 0.0040775625966489315,
+            "mean_distance": 0.21500497683882713,
+            "tail_max": 0.005159070249646902,
+            "speed": 0.06912726908922195,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.014218013733625412,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.08262965828180313,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0027492910157889128,
+            "mean_distance": 0.29176831868244335,
+            "tail_max": 0.00407281331717968,
+            "speed": 0.03627908229827881,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.014655519842303224,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.09536189585924149,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0022788008209317923,
+            "mean_distance": 0.29299130744766444,
+            "tail_max": 0.0031807872001081705,
+            "speed": 0.03454238176345825,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.016752072011253664,
+            "success": true
+          }
+        ]
+      ],
+      "3": [
+        [
+          {
+            "status": "executed",
+            "misses": 11,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.1436035931110382,
+            "pursuit_ticks": 6,
+            "final_distance": 0.004719661083072424,
+            "mean_distance": 0.4192429801914841,
+            "tail_max": 0.005096056032925844,
+            "speed": 0.07123397290706635,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.020312437632431585,
+            "success": false
+          },
+          {
+            "status": "executed",
+            "misses": 11,
+            "proposals": 5,
+            "frames": [],
+            "energy": 0.13540375232696533,
+            "pursuit_ticks": 5,
+            "final_distance": 0.007468593772500753,
+            "mean_distance": 0.4111607698141597,
+            "tail_max": 0.007468593772500753,
+            "speed": 0.06821446120738983,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.014969818798514703,
+            "success": false
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.08891956508159637,
+            "pursuit_ticks": 4,
+            "final_distance": 0.009136195294559002,
+            "mean_distance": 0.3114278137994309,
+            "tail_max": 0.009993614628911018,
+            "speed": 0.06723435968160629,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.020645702789936746,
+            "success": false
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.09374897181987762,
+            "pursuit_ticks": 4,
+            "final_distance": 0.006089932285249233,
+            "mean_distance": 0.309203689917922,
+            "tail_max": 0.006089932285249233,
+            "speed": 0.06371056288480759,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.01836291274854115,
+            "success": false
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.13857342302799225,
+            "pursuit_ticks": 4,
+            "final_distance": 0.003602326614782214,
+            "mean_distance": 0.2676514317960634,
+            "tail_max": 0.00547970924526453,
+            "speed": 0.02499942108988762,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.00597978794082467,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.13721278309822083,
+            "pursuit_ticks": 4,
+            "final_distance": 0.006523638963699341,
+            "mean_distance": 0.28571285497552407,
+            "tail_max": 0.006523638963699341,
+            "speed": 0.024033335968852043,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.048685154935810715,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.14254476130008698,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0017744256183505058,
+            "mean_distance": 0.2968055971044426,
+            "tail_max": 0.004883710760623217,
+            "speed": 0.03915392607450485,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.00779820532937135,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.15896770358085632,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0028920674230903387,
+            "mean_distance": 0.29889765855235356,
+            "tail_max": 0.0028920674230903387,
+            "speed": 0.03672342374920845,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.007985964018319334,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.13949967920780182,
+            "pursuit_ticks": 4,
+            "final_distance": 0.005020170472562313,
+            "mean_distance": 0.28458419574114185,
+            "tail_max": 0.00949633028358221,
+            "speed": 0.07102359086275101,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.008686091906080643,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 11,
+            "proposals": 5,
+            "frames": [],
+            "energy": 0.13279873132705688,
+            "pursuit_ticks": 4,
+            "final_distance": 0.005853224080055952,
+            "mean_distance": 0.2932900971500203,
+            "tail_max": 0.005853224080055952,
+            "speed": 0.06990253925323486,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.012838033105557164,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.12139303237199783,
+            "pursuit_ticks": 4,
+            "final_distance": 0.005179502069950104,
+            "mean_distance": 0.27690989514424774,
+            "tail_max": 0.007980691269040108,
+            "speed": 0.04734645038843155,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.008227618510967918,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.13342022895812988,
+            "pursuit_ticks": 4,
+            "final_distance": 0.004031511954963207,
+            "mean_distance": 0.2783224228866554,
+            "tail_max": 0.004107137676328421,
+            "speed": 0.046183548867702484,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.010409850111630346,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.13601410388946533,
+            "pursuit_ticks": 5,
+            "final_distance": 0.008589791133999825,
+            "mean_distance": 0.3346392245342334,
+            "tail_max": 0.009515832178294659,
+            "speed": 0.08035940676927567,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.03276905311005456,
+            "success": false
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.14185386896133423,
+            "pursuit_ticks": 5,
+            "final_distance": 0.010439648292958736,
+            "mean_distance": 0.33695368325182545,
+            "tail_max": 0.010439648292958736,
+            "speed": 0.07421614974737167,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.014439567535494765,
+            "success": false
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.15620148181915283,
+            "pursuit_ticks": 4,
+            "final_distance": 0.005775316618382931,
+            "mean_distance": 0.31340128334704787,
+            "tail_max": 0.00861366931349039,
+            "speed": 0.02970960922539234,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.014533190256250756,
+            "success": false
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.15194308757781982,
+            "pursuit_ticks": 4,
+            "final_distance": 0.007009953260421753,
+            "mean_distance": 0.31322822366685915,
+            "tail_max": 0.008126690052449703,
+            "speed": 0.02958904579281807,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.014236516518784421,
+            "success": false
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.16147656738758087,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0031147405970841646,
+            "mean_distance": 0.22725911762487763,
+            "tail_max": 0.005872232839465141,
+            "speed": 0.02827087789773941,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.014031895640073344,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.16147656738758087,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0031147405970841646,
+            "mean_distance": 0.22725911762487763,
+            "tail_max": 0.005872232839465141,
+            "speed": 0.02827087789773941,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.014031895640073344,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.10764887928962708,
+            "pursuit_ticks": 4,
+            "final_distance": 0.007247467990964651,
+            "mean_distance": 0.2734501130374459,
+            "tail_max": 0.007247467990964651,
+            "speed": 0.03841399773955345,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.013999490566285593,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.13348805904388428,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0013809583615511656,
+            "mean_distance": 0.27122761571081355,
+            "tail_max": 0.0034080392215400934,
+            "speed": 0.035425081849098206,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.010574277191023742,
+            "success": true
+          }
+        ]
+      ]
+    },
+    "test": {
+      "2": [
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.10029260814189911,
+            "pursuit_ticks": 4,
+            "final_distance": 0.006982046645134687,
+            "mean_distance": 0.30578028787082684,
+            "tail_max": 0.006982046645134687,
+            "speed": 0.03711690753698349,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.012790088929856816,
+            "success": false
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.10008232295513153,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0054154531098902225,
+            "mean_distance": 0.3014526130088295,
+            "tail_max": 0.0054154531098902225,
+            "speed": 0.03598012775182724,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.020061149993645295,
+            "success": false
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.1148286759853363,
+            "pursuit_ticks": 4,
+            "final_distance": 0.005633712280541658,
+            "mean_distance": 0.2774596062954515,
+            "tail_max": 0.006289897486567497,
+            "speed": 0.016346236690878868,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.017878440474825247,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.1070951595902443,
+            "pursuit_ticks": 4,
+            "final_distance": 0.005313753616064787,
+            "mean_distance": 0.2729337718337774,
+            "tail_max": 0.005313753616064787,
+            "speed": 0.015253120101988316,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.012359883104051863,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.08212484419345856,
+            "pursuit_ticks": 4,
+            "final_distance": 0.006409151945263147,
+            "mean_distance": 0.2666865096737941,
+            "tail_max": 0.006705334410071373,
+            "speed": 0.02967258356511593,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.012160972825118474,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.08277863264083862,
+            "pursuit_ticks": 4,
+            "final_distance": 0.006370579823851585,
+            "mean_distance": 0.2664011115557514,
+            "tail_max": 0.007021776400506496,
+            "speed": 0.029129983857274055,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.011593341993700181,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.11416248977184296,
+            "pursuit_ticks": 4,
+            "final_distance": 0.004534699488431215,
+            "mean_distance": 0.24311780446441844,
+            "tail_max": 0.004534699488431215,
+            "speed": 0.05509697645902634,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.01624337417888455,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.11409837007522583,
+            "pursuit_ticks": 4,
+            "final_distance": 0.003300704760476947,
+            "mean_distance": 0.24302072120675197,
+            "tail_max": 0.003300704760476947,
+            "speed": 0.05551688000559807,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.016097749292384833,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.09602054953575134,
+            "pursuit_ticks": 5,
+            "final_distance": 0.007615366019308567,
+            "mean_distance": 0.3267152525950223,
+            "tail_max": 0.007615366019308567,
+            "speed": 0.07330633699893951,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.007558505826940139,
+            "success": false
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.09421642124652863,
+            "pursuit_ticks": 5,
+            "final_distance": 0.008603392168879509,
+            "mean_distance": 0.32757593792242307,
+            "tail_max": 0.008603392168879509,
+            "speed": 0.0723862275481224,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.021101642533072403,
+            "success": false
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.0835355818271637,
+            "pursuit_ticks": 3,
+            "final_distance": 0.005871737841516733,
+            "mean_distance": 0.20465052469323078,
+            "tail_max": 0.0067789689637720585,
+            "speed": 0.034324806183576584,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.01695300219580531,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.08500652015209198,
+            "pursuit_ticks": 3,
+            "final_distance": 0.005432749632745981,
+            "mean_distance": 0.20242035066864142,
+            "tail_max": 0.0060989735648036,
+            "speed": 0.03714767470955849,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.013607741158921272,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.08333899080753326,
+            "pursuit_ticks": 4,
+            "final_distance": 0.001563259051181376,
+            "mean_distance": 0.298242872794314,
+            "tail_max": 0.001563259051181376,
+            "speed": 0.020530255511403084,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.013050212757661939,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.07785118371248245,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0008761946810409427,
+            "mean_distance": 0.29887919464575435,
+            "tail_max": 0.003538518911227584,
+            "speed": 0.021506961435079575,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.013857964343125266,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.08864331990480423,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0016536862822249532,
+            "mean_distance": 0.29774700333170284,
+            "tail_max": 0.001998304156586528,
+            "speed": 0.01606121100485325,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.01667925254774413,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.08827932178974152,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0015387930907309055,
+            "mean_distance": 0.29830443764997955,
+            "tail_max": 0.002433257643133402,
+            "speed": 0.015811095014214516,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.017669358939331557,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.11703033000230789,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0047962479293346405,
+            "mean_distance": 0.24064568181832632,
+            "tail_max": 0.0047962479293346405,
+            "speed": 0.015438222326338291,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.017142653465270996,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.1175307035446167,
+            "pursuit_ticks": 4,
+            "final_distance": 0.003415288170799613,
+            "mean_distance": 0.2389215901202988,
+            "tail_max": 0.003415288170799613,
+            "speed": 0.018956651911139488,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.014556515918229707,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.10567604750394821,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0007976438500918448,
+            "mean_distance": 0.23718776918152193,
+            "tail_max": 0.0021445401944220066,
+            "speed": 0.03861560672521591,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.025281784932303708,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.08643536269664764,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0005981642170809209,
+            "mean_distance": 0.23297418011255408,
+            "tail_max": 0.0026272691320627928,
+            "speed": 0.04077984392642975,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.018961401328851935,
+            "success": true
+          }
+        ]
+      ],
+      "3": [
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.12515822052955627,
+            "pursuit_ticks": 4,
+            "final_distance": 0.004449312575161457,
+            "mean_distance": 0.2799364737778281,
+            "tail_max": 0.00498192198574543,
+            "speed": 0.027215102687478065,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.00878668250516057,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.1282452940940857,
+            "pursuit_ticks": 4,
+            "final_distance": 0.003928469493985176,
+            "mean_distance": 0.28067288753421354,
+            "tail_max": 0.0054990672506392,
+            "speed": 0.027854440733790398,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.009924358887864011,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.13910265266895294,
+            "pursuit_ticks": 4,
+            "final_distance": 0.004597543738782406,
+            "mean_distance": 0.288959686702583,
+            "tail_max": 0.004849754273891449,
+            "speed": 0.021153124049305916,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.01385885220952332,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.14261272549629211,
+            "pursuit_ticks": 4,
+            "final_distance": 0.00401404220610857,
+            "mean_distance": 0.2829439553897828,
+            "tail_max": 0.0050892638973891735,
+            "speed": 0.022051237523555756,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.01876611460465938,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 11,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.16627952456474304,
+            "pursuit_ticks": 5,
+            "final_distance": 0.007589863147586584,
+            "mean_distance": 0.37166518640394014,
+            "tail_max": 0.007589863147586584,
+            "speed": 0.04872293397784233,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.01062987589587768,
+            "success": false
+          },
+          {
+            "status": "executed",
+            "misses": 11,
+            "proposals": 5,
+            "frames": [],
+            "energy": 0.16705450415611267,
+            "pursuit_ticks": 5,
+            "final_distance": 0.00538228452205658,
+            "mean_distance": 0.3750805760889004,
+            "tail_max": 0.0055475858971476555,
+            "speed": 0.046271517872810364,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.01753860820705692,
+            "success": false
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.12936627864837646,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0017245764611288905,
+            "mean_distance": 0.2703355214228698,
+            "tail_max": 0.007693907245993614,
+            "speed": 0.08746465295553207,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.018374958817730658,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.13240806758403778,
+            "pursuit_ticks": 4,
+            "final_distance": 0.004621766973286867,
+            "mean_distance": 0.27135437878314406,
+            "tail_max": 0.007247450295835733,
+            "speed": 0.0839233547449112,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.01990324485814199,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.10443909466266632,
+            "pursuit_ticks": 4,
+            "final_distance": 0.012254945002496243,
+            "mean_distance": 0.25257495771317434,
+            "tail_max": 0.012254945002496243,
+            "speed": 0.05622296407818794,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.02912073553306982,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.10787135362625122,
+            "pursuit_ticks": 4,
+            "final_distance": 0.010354384779930115,
+            "mean_distance": 0.2482351619595041,
+            "tail_max": 0.012928838841617107,
+            "speed": 0.048021525144577026,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.022611041902564466,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.11505641043186188,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0036718437913805246,
+            "mean_distance": 0.24679596095423526,
+            "tail_max": 0.003905371529981494,
+            "speed": 0.03426634520292282,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.018338089721510187,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.11508151888847351,
+            "pursuit_ticks": 4,
+            "final_distance": 0.003525622421875596,
+            "mean_distance": 0.24689731143492585,
+            "tail_max": 0.00383160263299942,
+            "speed": 0.03390882909297943,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.018490115442546085,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.150582417845726,
+            "pursuit_ticks": 5,
+            "final_distance": 0.008818615227937698,
+            "mean_distance": 0.3833124254597351,
+            "tail_max": 0.008818615227937698,
+            "speed": 0.03455249220132828,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.01880212912025551,
+            "success": false
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.16055090725421906,
+            "pursuit_ticks": 5,
+            "final_distance": 0.00816271174699068,
+            "mean_distance": 0.3745226009826486,
+            "tail_max": 0.009519205428659916,
+            "speed": 0.04090903326869011,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.012363985258465012,
+            "success": false
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.14587292075157166,
+            "pursuit_ticks": 4,
+            "final_distance": 0.009437424130737782,
+            "mean_distance": 0.29107571179823327,
+            "tail_max": 0.00952035840600729,
+            "speed": 0.0596868097782135,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.016243754287383387,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.14470228552818298,
+            "pursuit_ticks": 4,
+            "final_distance": 0.008991706185042858,
+            "mean_distance": 0.289815370439707,
+            "tail_max": 0.008991706185042858,
+            "speed": 0.05533886328339577,
+            "contacts": 0,
+            "acquisition_step": 6,
+            "after_acquisition": 0.013806363002264075,
+            "success": true
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.16474780440330505,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0046403189189732075,
+            "mean_distance": 0.3118876357912086,
+            "tail_max": 0.0046403189189732075,
+            "speed": 0.05125625059008598,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.0117778336086,
+            "success": false
+          },
+          {
+            "status": "executed",
+            "misses": 13,
+            "proposals": 4,
+            "frames": [],
+            "energy": 0.1683749407529831,
+            "pursuit_ticks": 4,
+            "final_distance": 0.007582996040582657,
+            "mean_distance": 0.3127266315471691,
+            "tail_max": 0.007582996040582657,
+            "speed": 0.0474652424454689,
+            "contacts": 0,
+            "acquisition_step": 7,
+            "after_acquisition": 0.016025694281173248,
+            "success": false
+          }
+        ],
+        [
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 0,
+            "frames": [],
+            "energy": 0.11958979815244675,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0027167180087417364,
+            "mean_distance": 0.22666742104532508,
+            "tail_max": 0.002879277104511857,
+            "speed": 0.02897423692047596,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.012683249238762073,
+            "success": true
+          },
+          {
+            "status": "executed",
+            "misses": 15,
+            "proposals": 3,
+            "frames": [],
+            "energy": 0.12326091527938843,
+            "pursuit_ticks": 4,
+            "final_distance": 0.0029179600533097982,
+            "mean_distance": 0.22608589708882695,
+            "tail_max": 0.004332202952355146,
+            "speed": 0.031167620792984962,
+            "contacts": 0,
+            "acquisition_step": 5,
+            "after_acquisition": 0.011810963304014876,
+            "success": true
+          }
+        ]
+      ]
+    }
+  },
+  "action": {
+    "status": "executed",
+    "misses": 13,
+    "proposals": 0,
+    "frames": [
+      {
+        "tick": 0,
+        "observed": [
+          true,
+          true
+        ],
+        "age": [
+          0,
+          0
+        ],
+        "confidence": [
+          1.0,
+          1.0
+        ],
+        "status": [
+          "visible",
+          "visible"
+        ],
+        "state": [
+          [
+            -0.6000292301177979,
+            -0.48387256264686584,
+            -0.30915236473083496,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.6003328561782837,
+            -0.010954559780657291,
+            -0.24600750207901,
+            0.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "horizon": 5,
+        "spread": 0.003440158674493432,
+        "innovation": 0.0,
+        "phase": "move",
+        "target": [
+          0.6003543734550476,
+          -0.010987748391926289,
+          -0.2460525780916214
+        ],
+        "action": [
+          0.10000000149011612,
+          0.10000000149011612,
+          0.07299678027629852
+        ],
+        "proposal": null
+      },
+      {
+        "tick": 1,
+        "observed": [
+          true,
+          true
+        ],
+        "age": [
+          0,
+          0
+        ],
+        "confidence": [
+          1.0,
+          1.0
+        ],
+        "status": [
+          "visible",
+          "visible"
+        ],
+        "state": [
+          [
+            -0.5294511914253235,
+            -0.3406289517879486,
+            -0.23171021044254303,
+            0.07057803869247437,
+            0.14324361085891724,
+            0.07744215428829193
+          ],
+          [
+            0.6063838005065918,
+            0.017758682370185852,
+            -0.21184439957141876,
+            0.0060509443283081055,
+            0.02871324121952057,
+            0.03416310250759125
+          ]
+        ],
+        "horizon": 5,
+        "spread": 0.0024750670418143272,
+        "innovation": 0.0,
+        "phase": "move",
+        "target": [
+          0.6470794677734375,
+          0.16312293708324432,
+          -0.04953901097178459
+        ],
+        "action": [
+          0.10000000149011612,
+          0.10000000149011612,
+          -0.012698665261268616
+        ],
+        "proposal": null
+      },
+      {
+        "tick": 2,
+        "observed": [
+          true,
+          true
+        ],
+        "age": [
+          0,
+          0
+        ],
+        "confidence": [
+          1.0,
+          1.0
+        ],
+        "status": [
+          "visible",
+          "visible"
+        ],
+        "state": [
+          [
+            -0.3625991642475128,
+            -0.06999001652002335,
+            -0.15895964205265045,
+            0.16685202717781067,
+            0.27063894271850586,
+            0.07275056838989258
+          ],
+          [
+            0.6202680468559265,
+            0.06207805871963501,
+            -0.1638142168521881,
+            0.013884246349334717,
+            0.04431937634944916,
+            0.04803018271923065
+          ]
+        ],
+        "horizon": 5,
+        "spread": 0.003771130694076419,
+        "innovation": 0.02084742672741413,
+        "phase": "move",
+        "target": [
+          0.6549398303031921,
+          0.24701185524463654,
+          0.05643463507294655
+        ],
+        "action": [
+          0.10000000149011612,
+          -0.10000000149011612,
+          -0.033783845603466034
+        ],
+        "proposal": null
+      },
+      {
+        "tick": 3,
+        "observed": [
+          true,
+          false
+        ],
+        "age": [
+          0,
+          1
+        ],
+        "confidence": [
+          1.0,
+          0.5
+        ],
+        "status": [
+          "visible",
+          "occluded"
+        ],
+        "state": [
+          [
+            -0.09434489905834198,
+            0.10101038962602615,
+            -0.11589840054512024,
+            0.26825428009033203,
+            0.1710004061460495,
+            0.04306124150753021
+          ],
+          [
+            0.6365212798118591,
+            0.10798169672489166,
+            -0.11593377590179443,
+            0.016253232955932617,
+            0.04590363800525665,
+            0.04788044095039368
+          ]
+        ],
+        "horizon": 5,
+        "spread": 0.005264058709144592,
+        "innovation": 0.0012291537132114172,
+        "phase": "move",
+        "target": [
+          0.6386799812316895,
+          0.28160324692726135,
+          0.09584907442331314
+        ],
+        "action": [
+          0.08120453357696533,
+          -0.10000000149011612,
+          0.0031949952244758606
+        ],
+        "proposal": null
+      },
+      {
+        "tick": 4,
+        "observed": [
+          true,
+          true
+        ],
+        "age": [
+          0,
+          0
+        ],
+        "confidence": [
+          1.0,
+          1.0
+        ],
+        "status": [
+          "visible",
+          "visible"
+        ],
+        "state": [
+          [
+            0.251339316368103,
+            0.16086189448833466,
+            -0.07491010427474976,
+            0.3456842303276062,
+            0.0598515048623085,
+            0.04098829627037048
+          ],
+          [
+            0.6501909494400024,
+            0.1481337696313858,
+            -0.07480837404727936,
+            0.01366966962814331,
+            0.04015207290649414,
+            0.041125401854515076
+          ]
+        ],
+        "horizon": 5,
+        "spread": 0.004467932507395744,
+        "innovation": 0.006134822964668274,
+        "phase": "track",
+        "target": [
+          0.6430241465568542,
+          0.2829786241054535,
+          0.10507357120513916
+        ],
+        "action": [
+          -0.09439219534397125,
+          -0.02806277573108673,
+          -0.020638369023799896
+        ],
+        "proposal": null
+      },
+      {
+        "tick": 5,
+        "observed": [
+          true,
+          true
+        ],
+        "age": [
+          0,
+          0
+        ],
+        "confidence": [
+          1.0,
+          1.0
+        ],
+        "status": [
+          "visible",
+          "visible"
+        ],
+        "state": [
+          [
+            0.4946402907371521,
+            0.18317076563835144,
+            -0.06868816912174225,
+            0.24330097436904907,
+            0.022308871150016785,
+            0.006221935153007507
+          ],
+          [
+            0.6558813452720642,
+            0.18171414732933044,
+            -0.03690527006983757,
+            0.005690395832061768,
+            0.03358037769794464,
+            0.03790310397744179
+          ]
+        ],
+        "horizon": 5,
+        "spread": 0.008219714276492596,
+        "innovation": 0.001856614020653069,
+        "phase": "track",
+        "target": [
+          0.6325845718383789,
+          0.2957473695278168,
+          0.1266746073961258
+        ],
+        "action": [
+          -0.10000000149011612,
+          -0.00013970979489386082,
+          0.05464068055152893
+        ],
+        "proposal": null
+      },
+      {
+        "tick": 6,
+        "observed": [
+          false,
+          false
+        ],
+        "age": [
+          1,
+          1
+        ],
+        "confidence": [
+          0.5,
+          0.5
+        ],
+        "status": [
+          "occluded",
+          "occluded"
+        ],
+        "state": [
+          [
+            0.635326087474823,
+            0.20133385062217712,
+            -0.024688564240932465,
+            0.1406857967376709,
+            0.018163084983825684,
+            0.043999604880809784
+          ],
+          [
+            0.652356743812561,
+            0.20942486822605133,
+            -0.00131220743060112,
+            -0.003524601459503174,
+            0.027710720896720886,
+            0.03559306263923645
+          ]
+        ],
+        "horizon": 5,
+        "spread": 0.00969348568469286,
+        "innovation": 0.0,
+        "phase": "track",
+        "target": [
+          0.6374494433403015,
+          0.3186216652393341,
+          0.1628679782152176
+        ],
+        "action": [
+          -0.10000000149011612,
+          0.019008655101060867,
+          0.025499917566776276
+        ],
+        "proposal": null
+      },
+      {
+        "tick": 7,
+        "observed": [
+          false,
+          false
+        ],
+        "age": [
+          2,
+          2
+        ],
+        "confidence": [
+          0.3333333432674408,
+          0.3333333432674408
+        ],
+        "status": [
+          "occluded",
+          "occluded"
+        ],
+        "state": [
+          [
+            0.6675432324409485,
+            0.23572775721549988,
+            0.03074626997113228,
+            0.03221714496612549,
+            0.034393906593322754,
+            0.05543483421206474
+          ],
+          [
+            0.64347904920578,
+            0.23243632912635803,
+            0.03350065276026726,
+            -0.008877694606781006,
+            0.0230114609003067,
+            0.03481286019086838
+          ]
+        ],
+        "horizon": 1,
+        "spread": 0.01714804582297802,
+        "innovation": 0.0,
+        "phase": "track",
+        "target": [
+          0.6327247619628906,
+          0.2532699406147003,
+          0.06825196743011475
+        ],
+        "action": [
+          -0.06348402798175812,
+          -0.010828312486410141,
+          -0.01600641757249832
+        ],
+        "proposal": null
+      },
+      {
+        "tick": 8,
+        "observed": [
+          false,
+          false
+        ],
+        "age": [
+          3,
+          3
+        ],
+        "confidence": [
+          0.25,
+          0.25
+        ],
+        "status": [
+          "occluded",
+          "occluded"
+        ],
+        "state": [
+          [
+            0.6309627890586853,
+            0.25587597489356995,
+            0.06664514541625977,
+            -0.036580443382263184,
+            0.02014821767807007,
+            0.03589887544512749
+          ],
+          [
+            0.6326997876167297,
+            0.2532675266265869,
+            0.0682523101568222,
+            -0.010779261589050293,
+            0.020831197500228882,
+            0.03475165739655495
+          ]
+        ],
+        "horizon": 1,
+        "spread": 0.005763267166912556,
+        "innovation": 0.0,
+        "phase": "track",
+        "target": [
+          0.6225761771202087,
+          0.2740456461906433,
+          0.10211572796106339
+        ],
+        "action": [
+          0.027773603796958923,
+          -0.0017649645451456308,
+          0.001543461810797453
+        ],
+        "proposal": null
+      },
+      {
+        "tick": 9,
+        "observed": [
+          false,
+          false
+        ],
+        "age": [
+          4,
+          4
+        ],
+        "confidence": [
+          0.20000000298023224,
+          0.20000000298023224
+        ],
+        "status": [
+          "occluded",
+          "occluded"
+        ],
+        "state": [
+          [
+            0.6234228610992432,
+            0.2740735709667206,
+            0.10290911793708801,
+            -0.007539927959442139,
+            0.018197596073150635,
+            0.03626397252082825
+          ],
+          [
+            0.6225698590278625,
+            0.2740391790866852,
+            0.10211644321680069,
+            -0.010129928588867188,
+            0.020771652460098267,
+            0.033864133059978485
+          ]
+        ],
+        "horizon": 1,
+        "spread": 0.001550841610878706,
+        "innovation": 0.0,
+        "phase": "track",
+        "target": [
+          0.6160567402839661,
+          0.2965153157711029,
+          0.13428471982479095
+        ],
+        "action": [
+          -0.0038272524252533913,
+          0.0027819285169243813,
+          -0.0028243560809642076
+        ],
+        "proposal": null
+      },
+      {
+        "tick": 10,
+        "observed": [
+          false,
+          false
+        ],
+        "age": [
+          5,
+          5
+        ],
+        "confidence": [
+          0.1666666716337204,
+          0.1666666716337204
+        ],
+        "status": [
+          "lost",
+          "lost"
+        ],
+        "state": [
+          [
+            0.6157868504524231,
+            0.29654282331466675,
+            0.1348295658826828,
+            -0.007636010646820068,
+            0.022469252347946167,
+            0.03192044794559479
+          ],
+          [
+            0.6160418391227722,
+            0.29650747776031494,
+            0.13428442180156708,
+            -0.006528019905090332,
+            0.02246829867362976,
+            0.03216797858476639
+          ]
+        ],
+        "horizon": 1,
+        "spread": 0.0006809398182667792,
+        "innovation": 0.0,
+        "phase": "track",
+        "target": [
+          0.61452317237854,
+          0.32198619842529297,
+          0.16480885446071625
+        ],
+        "action": [
+          0.0008394811302423477,
+          0.00026234437245875597,
+          -0.00015373656060546637
+        ],
+        "proposal": null
+      },
+      {
+        "tick": 11,
+        "observed": [
+          false,
+          false
+        ],
+        "age": [
+          6,
+          6
+        ],
+        "confidence": [
+          0.1428571492433548,
+          0.1428571492433548
+        ],
+        "status": [
+          "lost",
+          "lost"
+        ],
+        "state": [
+          [
+            0.6139823198318481,
+            0.32227230072021484,
+            0.1647583395242691,
+            -0.0018045306205749512,
+            0.025729477405548096,
+            0.029928773641586304
+          ],
+          [
+            0.6145063638687134,
+            0.32197532057762146,
+            0.16480842232704163,
+            -0.0015354752540588379,
+            0.02546784281730652,
+            0.03052400052547455
+          ]
+        ],
+        "horizon": 1,
+        "spread": 0.00022344733588397503,
+        "innovation": 0.0,
+        "phase": "track",
+        "target": [
+          0.6175885200500488,
+          0.3508068025112152,
+          0.1944860965013504
+        ],
+        "action": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "proposal": null
+      }
+    ],
+    "energy": 0.12256778031587601,
+    "pursuit_ticks": 4,
+    "final_distance": 0.005387116223573685,
+    "mean_distance": 0.2970725860601912,
+    "tail_max": 0.005387116223573685,
+    "speed": 0.04190288111567497,
+    "contacts": 0,
+    "acquisition_step": 6,
+    "after_acquisition": 0.010969792758779866,
+    "success": true,
+    "modules_enabled": false,
+    "weight": 0,
+    "controller": "physics"
+  }
+}

@@ -1,17 +1,24 @@
 """Integrated research prototype: perception, dynamics, planning, replay."""
 
 from collections import deque
+from dataclasses import replace
+from ywm_planning import Planner
+from ywm_clock import advance, roll
 from copy import deepcopy
 import math
 import torch
 from ywm_env import Environment, Perception, parse_goal
 from ywm_memory import Replay
 from ywm_graph import Graph, Node, Gate
-from ywm_learning import learn, Episode
+from ywm_learning import learn
+from ywm_state import result
 
 
 class System:
-    def __init__(self, model, env=None, seed=7):
+    def __init__(self, model, env=None, seed=7, *, planner=Planner(), alternatives=()):
+        self.tick = 0
+        self.planner = planner
+        self.alternatives = tuple(alternatives)
         self.model = model
         self.env = env or Environment()
         self.perception = Perception()
@@ -31,7 +38,7 @@ class System:
                 "变.transition",
                 "transition_input",
                 "state",
-                lambda pair: self.model(*pair)[0],
+                lambda pair: advance(self.model, *pair, self.tick)[0],
             )
         )
         self.graph.register(
@@ -39,7 +46,7 @@ class System:
                 "势.rollout",
                 "rollout_input",
                 "future",
-                lambda pair: self.model.rollout(*pair)[0],
+                lambda pair: roll(self.model, *pair, self.tick)[0],
             )
         )
         self.graph.register(
@@ -107,11 +114,18 @@ class System:
             self.used_audits.update(ids)
 
             def evaluate(model):
-                return [
-                    System(model, deepcopy(self.env), seed).run(
-                        command, steps=10, seed=seed
-                    )["final_distance"]
+                outcomes = [
+                    System(
+                        model,
+                        deepcopy(self.env),
+                        seed,
+                        planner=self.planner,
+                        alternatives=self.alternatives,
+                    ).run(command, steps=10, seed=seed)
                     for seed in control_cases
+                ]
+                return [
+                    r["final_distance"] + 1000 * r.get("contacts", 0) for r in outcomes
                 ]
 
             old, new = evaluate(self.model), evaluate(candidate)
@@ -136,23 +150,40 @@ class System:
         self.audit.append({"reason": "rollback", "policy": self.policy})
 
     @torch.no_grad()
-    def action(self, x, goal, horizon=5, candidates=128):
-        if candidates < 2 or horizon < 1:
-            raise ValueError("invalid planning budget")
+    def action(self, x, goal, horizon=None, candidates=None):
         if hasattr(self, "evaluation_state"):
             self.rng.set_state(self.evaluation_state)
-        a = torch.zeros(candidates, horizon, len(x), 2)
-        a[:, :, 0] = torch.randn(candidates, horizon, 2, generator=self.rng) * 0.08
-        a[0] = 0
-        a[1, :, 0] = (goal - x[0, :2] - x[0, 2:] * horizon).clamp(-0.1, 0.1) / horizon
-        a = a.clamp(-0.1, 0.1)
-        y = self.graph.execute("势.rollout", (x[None].expand(candidates, -1, -1), a))
-        cost = (y[:, -1, 0, :2] - goal).square().sum(-1) + 0.01 * a.square().sum(
-            (1, 2, 3)
+        planner = replace(
+            self.planner,
+            horizon=self.planner.horizon if horizon is None else horizon,
+            candidates=self.planner.candidates if candidates is None else candidates,
         )
-        return a[cost.argmin(), 0]
+        if isinstance(goal, tuple):
+            mode, targets = goal
+        else:
+            mode, targets = "move", goal.expand(planner.horizon, 2)
+        return planner.choose(
+            lambda pair: self.graph.execute("势.rollout", pair),
+            self.rng,
+            x,
+            targets,
+            mode,
+            self.alternatives,
+            tick=self.tick,
+            obstacle=getattr(self.env, "obstacle_radius", None),
+        )
 
-    def run(self, command, steps=20, control=True, *, seed=None, explore=False):
+    def run(
+        self,
+        command,
+        steps=20,
+        control=True,
+        *,
+        seed=None,
+        explore=False,
+        mode="move",
+        velocity=(0.0, 0.0),
+    ):
         if steps < 1:
             raise ValueError("invalid steps")
         if seed is not None:
@@ -160,36 +191,70 @@ class System:
         if f"env:{self.env.seed}" in self.used_audits:
             raise ValueError("audit seed cannot enter replay")
         goal = self.graph.execute("用.goal", command)
+        speed = torch.as_tensor(velocity, dtype=goal.dtype)
+        if (
+            mode not in ("move", "hold", "track")
+            or speed.shape != (2,)
+            or not torch.isfinite(speed).all()
+            or (mode != "track" and speed.any())
+        ):
+            raise ValueError("invalid target")
+        targets = (
+            goal + torch.arange(1, steps + self.planner.horizon + 1)[:, None] * speed
+        )
+        distances = []
+        invalid_frames = 0
         self.env.reset()
         self.perception.reset()
         x = self.graph.execute("象.observe", self.env.render())
         states = [x]
         actions = []
         initial = float((self.env.state[0, :2] - goal).norm())
-        for _ in range(steps):
+        for t in range(steps):
+            self.tick = t
+            h = (
+                min(self.planner.horizon, steps - t)
+                if self.planner.deadline
+                else self.planner.horizon
+            )
+            objective = (mode, targets[t : t + h]) if self.policy == "用.plan" else goal
+            if self.policy != "用.plan" and mode != "move":
+                raise ValueError("custom policy only supports move")
             if explore:
                 a = torch.empty(len(x), 2).uniform_(-0.08, 0.08, generator=self.rng)
             else:
                 a = (
-                    self.graph.execute(self.policy, (x, goal))
+                    self.graph.execute(self.policy, (x, objective))
                     if control
                     else torch.zeros(len(x), 2)
                 )
+            with torch.no_grad():
+                self.perception.prior = roll(self.model, x[None], a[None, None], t)[0][
+                    0, 0
+                ]
             self.env.step(a)
+            self.tick = t + 1
+            distances.append(float((self.env.state[0, :2] - targets[t]).norm()))
             x = self.graph.execute("象.observe", self.env.render())
+            invalid_frames += int(not self.perception.belief.valid.all())
             states.append(x)
             actions.append(a)
         trajectory = torch.stack(states)
         controls = torch.stack(actions)
-        self.replay.add(trajectory[None], controls[None])
-        # Velocity becomes observable after the first pair of frames.
-        if steps >= 2:
-            key = f"env:{self.env.seed}"
-            self.exposed.add(key)
-            self.replay.episodes[key] = Episode(key, trajectory[1:], controls[1:])
-            if len(self.replay.episodes) > self.replay.capacity:
-                del self.replay.episodes[next(iter(self.replay.episodes))]
+        key = f"env:{self.env.seed}"
+        self.exposed.add(key)
+        self.replay.add(
+            trajectory[None], controls[None], key=key, skip=1, valid=not invalid_frames
+        )
         return dict(
             initial_distance=initial,
-            final_distance=float((self.env.state[0, :2] - goal).norm()),
+            invalid_frames=invalid_frames,
+            energy=float(controls.square().sum()),
+            jitter=float(controls.diff(dim=0).square().sum()),
+            **result(
+                distances,
+                float(self.env.state[0, 2:].norm()),
+                getattr(self.env, "contacts", 0),
+                mode,
+            ),
         )
