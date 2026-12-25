@@ -59,11 +59,24 @@ def discover(obs, score, bank, policy, limit=160, *, shuffle=None, dual=False):
         pool = list(dict.fromkeys(top[:1] + library + base + top[1:] + atoms))
         # Only expand the best few candidates, but allow both operand orders.
         options = []
+        # Preserve the best simple subexpressions, even after a deep chain
+        # temporarily fits the training examples more closely.
+        simple = [
+            r[0]
+            for _, r in sorted(ranked, key=lambda pair: pair[0])
+            if len(walk((r[0],))) <= 3 and r[0].args
+        ][:4]
         for op, (types, _) in OPS.items():
             args = [pool if k == V else times for k in types]
             for parents in product(*args):
                 if round_id and not any(
                     x in top or x in base or x in library for x in parents
+                ):
+                    continue
+                if (
+                    len(parents) == 2
+                    and parents[0] not in top + base + library
+                    and parents[1] not in top + base + library
                 ):
                     continue
                 x = Expr(op, parents)
@@ -81,6 +94,13 @@ def discover(obs, score, bank, policy, limit=160, *, shuffle=None, dual=False):
                     ):
                         priority -= 5
 
+                    if (
+                        not library
+                        and len(parents) == 2
+                        and parents[0] in base
+                        and parents[1] in simple
+                    ):
+                        priority -= 5
                     options.append((priority - policy.get(op, 0), x))
         options.sort(key=lambda row: row[0])
         if shuffle is not None:
