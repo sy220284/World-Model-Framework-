@@ -17,6 +17,20 @@ OPS = {
 }
 
 
+# Keep V2's search alphabet fixed for reproducible historical budgets.
+def choose_positive(condition, left, right):
+    return (condition > 0) * left + (condition <= 0) * right
+
+
+EXTENDED = {
+    **OPS,
+    "mean": ((V, V), lambda x, y: (x + y) * 0.5),
+    "softsign": ((V,), lambda x: x / (1 + abs(x))),
+    "select": ((V, V, V), choose_positive),
+    "product": ((V, V), operator.mul),
+}
+
+
 @dataclass(frozen=True)
 class Expr:
     op: str
@@ -26,7 +40,10 @@ class Expr:
         if self.op in INPUTS:
             if self.args:
                 raise ValueError("input has parents")
-        elif self.op not in OPS or tuple(x.kind for x in self.args) != OPS[self.op][0]:
+        elif (
+            self.op not in EXTENDED
+            or tuple(x.kind for x in self.args) != EXTENDED[self.op][0]
+        ):
             raise ValueError("unknown operation or incompatible types")
 
         object.__setattr__(self, "_hash", hash((self.op, self.args)))
@@ -43,7 +60,9 @@ class Expr:
             cache[self] = (
                 inputs[self.op]
                 if not self.args
-                else OPS[self.op][1](*(x.compute(inputs, cache) for x in self.args))
+                else EXTENDED[self.op][1](
+                    *(x.compute(inputs, cache) for x in self.args)
+                )
             )
         return cache[self]
 

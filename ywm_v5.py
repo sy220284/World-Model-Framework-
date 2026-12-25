@@ -6,7 +6,7 @@ import json
 import torch
 from ywm_bridge import gate, trial
 from ywm_curriculum import focus
-from ywm_practice import exercises, mine, pack, propose, restore
+from ywm_practice import exercises, mine, pack, propose, restore, ranking
 from ywm_rules import Rule
 from ywm_store import Library
 from ywm_transfer import enabled, signature
@@ -86,7 +86,32 @@ def improve(path, start, count=5, budget=128):
     # Mine once per release, counting a given stage/program only once.
     sources = [base, bank] + [restore(v["champion"]) for v in lab["history"][-4:]]
     templates = mine(sources)
-    candidate, search = propose(probe, train, bank, templates, budget)
+    # Compare the proposed order on fresh training episodes before using it
+    # for the next mutation round. Neither audit nor deployment updates it.
+    history = lab.setdefault("training", [])
+    order = lab.get("priority", [])
+    suggestion = ranking(history)
+    if suggestion != order:
+        tuning = collect(50, 2)
+        if tuning is not None:
+            pair = [
+                propose(probe, tuning, bank, templates, budget, p)[1]
+                for p in (order, suggestion)
+            ]
+            if all("after" in a for a in pair):
+                accepted = pair[1]["after"] + 1e-12 < pair[0]["after"]
+                report["meta"] = dict(
+                    before=pair[0]["after"],
+                    after=pair[1]["after"],
+                    accepted=accepted,
+                    proposal=suggestion,
+                )
+                if accepted:
+                    order = suggestion
+                    lab["priority"] = order
+    candidate, search = propose(probe, train, bank, templates, budget, order)
+    history.append({k: search[k] for k in ("attempts", "rewards") if k in search})
+    del history[:-16]
     report["search"] = search
     if candidate is bank:
         return finish(search.get("reason", "no improvement"))

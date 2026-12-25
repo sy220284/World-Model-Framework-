@@ -13,11 +13,17 @@ def sample(env, seed, steps=8, policy=None):
     g = torch.Generator().manual_seed(seed + 1000000)
     states = [x]
     actions = []
-    for _ in range(steps):
+    for tick in range(steps):
         u = torch.empty(12 if policy else 1, len(x), 2).uniform_(
             -0.08, 0.08, generator=g
         )
-        a = policy(x, u) if policy else u[0]
+        a = (
+            policy.at(x, u, tick)
+            if hasattr(policy, "at")
+            else policy(x, u)
+            if policy
+            else u[0]
+        )
         x = env.step(a)
         states.append(x)
         actions.append(a)
@@ -178,18 +184,44 @@ def search(train, selection, *, temporal=False):
     _, best = min(candidates, key=lambda t: t[0])
     if best.frequency and loss(best, selection) > 1e-12:
         # Refine off-grid frequency while fitting phase via linear quadratures.
-        lo = max(0.001, best.frequency - 0.1)
-        hi = min(2.0, best.frequency + 0.1)
-        for _ in range(30):
-            left, right = (2 * lo + hi) / 3, (lo + 2 * hi) / 3
-            values = []
-            for freq in (left, right):
-                rule = fit(train, best.radius, best.scale, best.local, freq)
-                value = loss(rule, selection)
-                candidates.append((value + 2e-8, rule))
-                values.append(value)
-            if values[0] < values[1]:
-                hi = right
-            else:
-                lo = left
+        # The best coarse scale can change as frequency converges. Profile
+        # each structure on training data before comparing validation rollouts.
+        x = torch.cat([e.states[:-1] for e in train]).double()
+        a = torch.cat([e.actions for e in train]).double()
+        y = torch.cat([e.states[1:, :, 2:] for e in train]).double().flatten()
+        ticks = torch.cat(
+            [torch.arange(len(e.actions)) + e.tick for e in train]
+        ).double()
+        for radius in (2, 4, 8, 16):
+            for scale in (3, 6, 9, 12):
+                seeds = [
+                    (v, r.frequency)
+                    for v, r in candidates
+                    if r.frequency and r.radius == radius and r.scale == scale
+                ]
+                if not seeds:
+                    continue
+                freq = min(seeds)[1]
+                lo = max(0.001, freq - 0.1)
+                hi = min(2.0, freq + 0.1)
+                fixed = features(x, a, radius, scale, False).reshape(len(y), -1)
+
+                def residual(f):
+                    angle = (ticks * f).repeat_interleave(x.size(1) * 2)
+                    basis = torch.stack((angle.cos(), angle.sin()), 1)
+                    design = torch.cat((fixed[:, :4], fixed[:, 4:5] * basis), 1)
+                    w = torch.linalg.lstsq(design, y).solution
+                    return (design @ w - y).square().mean()
+
+                for _ in range(30):
+                    left, right = (2 * lo + hi) / 3, (lo + 2 * hi) / 3
+                    if residual(left) < residual(right):
+                        hi = right
+                    else:
+                        lo = left
+                try:
+                    rule = fit(train, radius, scale, False, (lo + hi) / 2)
+                except ValueError:
+                    continue
+                candidates.append((loss(rule, selection) + 2e-8, rule))
     return min(candidates, key=lambda t: t[0])[1], len(candidates)

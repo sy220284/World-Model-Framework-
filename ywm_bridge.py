@@ -54,6 +54,7 @@ def trial(
     phases = []
     sample = None
     proposals = 0
+    noise_floor = 0.0025
     for t in range(steps):
         frame = scene.frame(hide=t == 3)
         x = tracker.observe(*frame, prior=prior)
@@ -63,6 +64,10 @@ def trial(
         if t > 1 and b.valid.any():
             errors = (prior[b.valid, :d] - x[b.valid, :d]).norm(dim=1)
             residual = float(errors.max())
+            # Update the innovation scale on observed coordinates only.
+            noise_floor = 0.9 * noise_floor + 0.1 * min(
+                0.04, float(errors.mean()) / d**0.5
+            )
             # A missed detection cannot confirm or clear an earlier innovation.
             failures[b.valid] = (failures[b.valid] + 1) * (errors > 0.08)
         drift = bool((failures >= 2).any())
@@ -81,15 +86,19 @@ def trial(
             recovery.append(t - lost_at)
             lost_at = None
         uncertain = bool(alternatives) and (
-            t < 2 or residual > 0.012 or not b.valid.all()
+            t < 2 or residual > max(0.008, 3 * noise_floor) or not b.valid.all()
         )
         risk_steps += int(uncertain)
-        window = min(5, steps - t)
+        window = min(7 if (x[0, :d] - x[1, :d]).norm() > 0.45 else 4, steps - t)
         paths = engine.predict(
             x.numpy()[None].astype(float), np.zeros((1, window, 2, d)), t, uncertain
         )[:, 0, :, :, :d]
         spread = np.sqrt(
-            (paths.var(0) + b.variance.numpy()[None, :, None]).sum(-1)
+            (
+                paths.var(0)
+                + b.variance.numpy()[None, :, None]
+                + noise_floor**2 * np.arange(1, window + 1)[:, None, None]
+            ).sum(-1)
         ).max(1)
         h = max(1, int(np.cumprod(spread < 0.08).sum()))
         target = x.new_tensor(paths[0, :h, 1])
@@ -116,7 +125,23 @@ def trial(
                 proposals += 1
             sample = (pixel, t, x[1, d:].clone(), bool(b.velocity_valid[1]))
         phases.append(phase)
-        a = engine.plan(x, target, t, rng, uncertain, proposal)
+        # In the capture region the first-step acceleration enters linearly.
+        # Restrict exact one-step interception to small gaps to limit braking demand.
+        adjustment = target[0].numpy() - paths[0, 0, 0]
+        if (
+            phase == "track"
+            and abs(rule.weights[1]) > 1e-6
+            and np.max(abs(adjustment / rule.weights[1])) <= 0.1
+            and np.max(abs(x[1, :d].numpy() - x[0, :d].numpy())) <= 0.075
+        ):
+            a = x.new_zeros(2, d)
+            a[0] = x.new_tensor(adjustment / rule.weights[1])
+            engine.warm = None
+            if proposal is not None:
+                proposals -= 1
+                proposal = None
+        else:
+            a = engine.plan(x, target, t, rng, uncertain, proposal)
         prior = x.new_tensor(
             engine.predict(
                 x.numpy()[None].astype(float), a.numpy()[None, None], t, False
@@ -140,6 +165,7 @@ def trial(
                     horizon=h,
                     spread=float(spread.max()),
                     innovation=residual,
+                    noise_floor=noise_floor,
                     phase=phase,
                     target=target[-1].tolist(),
                     action=a[0].tolist(),
@@ -159,15 +185,31 @@ def trial(
     )
 
 
-def paired(rule, alternatives, regime, program, seeds, weight=1.0, incumbent=0.0):
+def paired(
+    rule,
+    alternatives,
+    regime,
+    program,
+    seeds,
+    weight=1.0,
+    incumbent=0.0,
+    incumbent_modules=None,
+):
     seeds = tuple(seeds)
     return {
         str(d): [
             [
                 trial(
-                    rule, alternatives, regime, s, d, program if w else None, weight=w
+                    rule,
+                    alternatives,
+                    regime,
+                    s,
+                    d,
+                    program if w else None,
+                    weight=w,
+                    modules=incumbent_modules if arm == 0 else None,
                 )
-                for w in (incumbent, weight)
+                for arm, w in enumerate((incumbent, weight))
             ]
             for s in seeds
         ]

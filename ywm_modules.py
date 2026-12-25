@@ -52,18 +52,30 @@ class Sensors:
     drift: np.ndarray
     speed_known: np.ndarray | None = None
 
-    def run(self, bank):
-        """Each program consumes live upstream outputs, never its training labels."""
-        p = apply(bank, "象", self.frame, self.origin, self.zoom)
-        q = apply(bank, "象", self.previous, self.origin, self.zoom)
-        v = apply(bank, "数", p, q, self.gap)
-        field = apply(bank, "理", v, self.initial_speed, self.kick)
-        if self.speed_known is not None:
-            field = np.where(self.speed_known, field, 0.0)
-        nxt = apply(bank, "变", v, field, self.drive)
+    def run(self, bank, *, prefix=None, changed=None):
+        """Replay only the suffix downstream of a single changed program."""
+        start = 0 if prefix is None else STAGES.index(changed)
+        if start == 0:
+            p = apply(bank, "象", self.frame, self.origin, self.zoom)
+        else:
+            p = prefix["象"]
+        if start <= 1:
+            q = apply(bank, "象", self.previous, self.origin, self.zoom)
+            v = apply(bank, "数", p, q, self.gap)
+        else:
+            v = prefix["数"]
+        if start <= 2:
+            field = apply(bank, "理", v, self.initial_speed, self.kick)
+            if self.speed_known is not None:
+                field = np.where(self.speed_known, field, 0.0)
+        else:
+            field = prefix["理"]
+        nxt = apply(bank, "变", v, field, self.drive) if start <= 3 else prefix["变"]
         h = self.horizon
-        forecast = apply(
-            bank, "势", p, nxt, h, (nxt - v) * self.repeat, h * (h - 1) / 2
+        forecast = (
+            apply(bank, "势", p, nxt, h, (nxt - v) * self.repeat, h * (h - 1) / 2)
+            if start <= 4
+            else prefix["势"]
         )
         command = apply(bank, "用", forecast, self.ego, h, self.drift)
         return dict(zip(STAGES, (p, v, field, nxt, forecast, command), strict=True))

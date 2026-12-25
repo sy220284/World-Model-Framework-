@@ -1,6 +1,7 @@
 """CPU two-body engine. Model, candidate and coordinate axes are independent."""
 
 import numpy as np
+from functools import lru_cache
 import torch
 
 
@@ -46,6 +47,13 @@ class PairEngine:
             out.append(np.concatenate((p, v), axis=-1))
         return np.stack(out, 2)
 
+    @staticmethod
+    @lru_cache(maxsize=8)
+    def response(h):
+        t = np.arange(h)
+        H = np.maximum(0, t[:, None] - t + 1.0)
+        return np.linalg.solve(H.T @ H + 0.04 * np.eye(h), H.T)
+
     def plan(self, x, target, tick, rng, uncertain, proposal):
         """Bounded interception, then feedback tracking. Retain the incumbent sequence."""
         h, d = target.shape
@@ -77,19 +85,61 @@ class PairEngine:
             pos = pos + vel
             prev = point
         chase = np.stack(chase, 1)
+        # Refine the feed-forward plan by correcting errors over the entire
+        # trajectory rather than correcting only its first point.
         count = 48 if uncertain else 32
-        mean = chase[2]
+        # Account for damping and drift in the stopping envelope.
+        # Estimate the natural accelerations on a first pass, then solve
+        # forward with those accelerations as feed-forward offsets.
+        pilot = np.zeros((len(chase), h, 2, d))
+        pilot[:, :, 0] = chase
+        paths = self.predict(state[None], pilot, tick, False)[0]
+        velocities = np.concatenate(
+            (np.broadcast_to(state[0, d:], (len(chase), 1, d)), paths[:, :, 0, d:]), 1
+        )
+        forces = np.diff(velocities, axis=1) - chase
+        refined = []
+        p0, v0 = np.split(state[0], 2)
+        limits = np.array([0.092, 0.096, 0.100, 0.104, 0.108, 0.112])[:, None]
+        for j in range(h):
+            future = goal[j:]
+            natural = np.cumsum(np.cumsum(forces[:, j:], axis=1), axis=1)
+            periods = np.arange(1, len(future) + 1)[None, :, None]
+            slopes = (
+                (future - p0[:, None, :] - natural) / periods
+                if p0.ndim == 2
+                else (future - p0 - natural) / periods
+            )
+            high = (slopes + limits[:, None, :] * (periods - 1) / 2).min(1)
+            low = (slopes - limits[:, None, :] * (periods - 1) / 2).max(1)
+            speed = np.clip(slopes[:, 0], low, high)
+            u = np.clip(speed - v0, -0.1, 0.1)
+            refined.append(u)
+            v0 = v0 + u + forces[:, j]
+            p0 = p0 + v0
+        refined = np.stack(refined, axis=1)
+        mean = refined[2]
         scale = 0.055
         best = mean
+        best_error = None
         for i in range(2):
             a = np.zeros((count, h, 2, d))
             u = a[:, :, 0]
             u[:] = mean + scale * rng.standard_normal(u.shape)
             u[: len(chase)] = chase
+            u[17:23] = refined
             u[6] = best
             if self.warm is not None:
                 length = min(h, len(self.warm))
                 u[7, :length] = self.warm[:length]
+            if best_error is not None:
+                # Lower-triangular acceleration response gives one projected
+                # correction to the best trajectory per spatial coordinate.
+                response = self.response(h)
+                correction = -(response @ best_error)
+                u[13:17] = (
+                    best + np.array([0.25, 0.5, 0.85, 1.0])[:, None, None] * correction
+                )
             if proposal is not None:
                 u[8] = chase[-1]
                 u[8, 0] = proposal.numpy() - state[0, d:]
@@ -104,7 +154,9 @@ class PairEngine:
             score = cost.mean(0) + 0.25 * cost.std(0) if uncertain else cost[0]
             if not np.isfinite(score).all():
                 raise ValueError("invalid forecast")
-            best = u[score.argmin()].copy()
+            idx = score.argmin()
+            best = u[idx].copy()
+            best_error = err[0, idx]
             elite = u[np.argpartition(score, 5)[:5]]
             mean = elite.mean(0)
             scale = np.maximum(elite.std(0), 0.004)

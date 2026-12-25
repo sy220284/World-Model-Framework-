@@ -67,6 +67,8 @@ jobs:
           python ywm_v5.py practice v3.json --seed 120000 --count 4 > practice.json
           python ywm_v5.py practice v3.json --seed 121000 --count 4 > practice-restart.json
           python ywm_v3.py deploy v3.json --seed 123000 > practice-action.json
+          python ywm_runtime.py status v3.json > status6.json
+          python ywm_runtime.py run v3.json --seed 130000 --count 3 > runtime6.json
           python ywm_v4.py rollback v3.json > rollback.json
           python - <<'PYTHON'
           import json
@@ -78,6 +80,9 @@ jobs:
           assert all(a["modules"][k]["key"] in b["modules"][k]["parents"] for k in "象数理变势用")
           assert all(r["active"]["success"]==1 for r in read("restart-six")["test"])
           assert read("action-six")["modules_enabled"]==read("camera")["accepted"]
+          assert read("status6")["version"]=="6.0" and read("status6")["level"]==2
+          assert read("runtime6")["status"]=="executed"
+          assert any(s["stage"]=="practice" for s in read("runtime6")["steps"])
           assert read("rollback")["level"]==1
           for key in ("practice","practice-restart"):
               r=read(key)
@@ -107,4 +112,6 @@ jobs:
             practice.json
             practice-restart.json
             practice-action.json
+            status6.json
+            runtime6.json
             evolution/report.json

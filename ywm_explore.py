@@ -12,12 +12,15 @@ class Probe:
         self.scores = []
 
     def __call__(self, x, actions):
+        return self.at(x, actions, 0)
+
+    def at(self, x, actions, tick):
         batch = x.expand(len(actions), -1, -1)
         # Two steps: the first action changes velocity, exposing nonlinear effects.
         future = []
         for m in self.models:
-            y = m(batch, actions)[0]
-            future.append(m(y, torch.zeros_like(actions))[0])
+            y = m(batch, actions, tick=tick)[0]
+            future.append(m(y, torch.zeros_like(actions), tick=tick + 1)[0])
         utility = torch.stack(future).var(0, unbiased=False).mean((1, 2))
         if not torch.isfinite(utility).all():
             raise ValueError("invalid forecast")
@@ -28,6 +31,9 @@ class Probe:
 def explore(env, start, active=True, *, temporal=False):
     pilot = sample(env, start)
     hypotheses = [fit([pilot], radius) for radius in (2, 8, 16)]
+    if temporal:
+        # Competing frequencies force interventions to expose phase dependence.
+        hypotheses.extend(fit([pilot], 8, 9, False, f) for f in (0.3, 0.9, 1.5))
     probe = Probe(hypotheses)
     train = [pilot] + [
         sample(env, start + i, policy=probe if active else None) for i in (1, 2)

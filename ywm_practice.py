@@ -7,7 +7,7 @@ import numpy as np
 import torch
 from ywm_curriculum import failure_slice, focus
 from ywm_modules import STAGES, PORTS, Sensors, camera_sample
-from ywm_program import Expr, OPS, V, walk, encode, decode
+from ywm_program import Expr, EXTENDED, V, walk, encode, decode
 
 
 def pack(bank):
@@ -129,7 +129,7 @@ def mine(banks):
     return [samples[k] for k, count in counts.most_common() if count >= 2]
 
 
-def mutations(root, name, templates):
+def mutations(root, name, templates, priority=()):
     ports = [Expr(k) for k in PORTS[name]]
     nodes = list(walk((root,)))
     vectors = [x for x in ports if x.kind == V]
@@ -144,16 +144,18 @@ def mutations(root, name, templates):
         args = [vectors if x.kind == V else times for x in leaves]
         for values in product(*args):
             yield rewrite(tree, dict(zip(leaves, values))), tree.describe()
+    order = list(dict.fromkeys([*priority, *EXTENDED]))
     for x in reversed(nodes):
         if x.kind != V:
             continue
-        for op, (types, _) in OPS.items():
+        for op in order:
+            types, _ = EXTENDED[op]
             args = [vectors if k == V else times for k in types[1:]]
             for rest in product(*args):
-                yield rewrite(root, {x: Expr(op, (x, *rest))}), "compose"
+                yield rewrite(root, {x: Expr(op, (x, *rest))}), op
 
 
-def propose(probe, train, bank, templates, budget):
+def propose(probe, train, bank, templates, budget, priority=()):
     gap = failure_slice(probe.features(), probe.errors(bank))
     if not gap:
         return bank, dict(reason="no measured gap")
@@ -179,16 +181,44 @@ def propose(probe, train, bank, templates, budget):
     )
     winner = bank
     evaluated = Counter()
+    collisions = Counter()
+    attempts = Counter()
+    rewards = Counter()
+    prefix = train.observations.run(bank)
+    baseline = prefix["用"]
+
+    def key(y):
+        # A local behavioural equivalence only, never a semantic rewrite.
+        rounded = np.round(y, 7)
+        rounded[rounded == 0] = 0.0
+        return rounded.tobytes()
+
     for name in STAGES:
         (root,) = bank[name]
         seen = {root}
-        for x, source in mutations(root, name, templates):
+        outputs = {key(baseline)}
+        for x, source in mutations(root, name, templates, priority):
             if x in seen or len(walk((x,))) > 128:
                 continue
             seen.add(x)
             candidate = {**bank, name: (x,)}
+            action = train.observations.run(candidate, prefix=prefix, changed=name)[
+                "用"
+            ]
+            fingerprint = key(action)
+            if fingerprint in outputs:
+                collisions[name] += 1
+                continue
+            outputs.add(fingerprint)
             evaluated[name] += 1
-            value = loss(candidate)
+            s = train.observations
+            err = (
+                (s.ego + s.horizon * np.clip(action, -0.38, 0.38) - train.future) ** 2
+            ).sum(1)
+            value = float((err.mean() + err[mask].mean()) / 2)
+            if source in EXTENDED:
+                attempts[source] += 1
+                rewards[source] += max(0.0, before - value)
             if value + 1e-12 < best:
                 best = value
                 winner = candidate
@@ -200,4 +230,24 @@ def propose(probe, train, bank, templates, budget):
                 )
             if evaluated[name] >= budget:
                 break
-    return winner, dict(**info, after=best, evaluated=dict(evaluated))
+    return winner, dict(
+        **info,
+        after=best,
+        evaluated=dict(evaluated),
+        duplicates=dict(collisions),
+        attempts=dict(attempts),
+        rewards=dict(rewards),
+        priority=list(priority),
+    )
+
+
+def ranking(history):
+    """Smoothed credit only from training losses. No audit or test rewards."""
+    tries = Counter()
+    gain = Counter()
+    for record in history[-16:]:
+        tries.update(record.get("attempts", {}))
+        gain.update(record.get("rewards", {}))
+    return sorted(
+        (k for k in EXTENDED if gain[k] > 0), key=lambda k: -gain[k] / (tries[k] + 4)
+    )

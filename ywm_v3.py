@@ -91,6 +91,12 @@ def evaluate(lib, regime, others, start, count, weight, incumbent, **details):
     rule = lib.get(regime)
     key = lib.lineage.data["active"]["occluded"]
     program = lib.lineage.roots()[key]
+    # Snapshot the deployed incumbent before writing the challenger decision.
+    modules = (
+        enabled(lib, current(lib), program if incumbent else None)
+        if "previous" in details
+        else None
+    )
     audit = paired(
         rule,
         others,
@@ -99,6 +105,7 @@ def evaluate(lib, regime, others, start, count, weight, incumbent, **details):
         range(start + 700, start + 700 + count),
         weight,
         incumbent,
+        incumbent_modules=modules,
     )
     accepted = gate(audit)
     route = dict(
@@ -124,6 +131,7 @@ def evaluate(lib, regime, others, start, count, weight, incumbent, **details):
         range(start + 850, start + 850 + count),
         weight,
         incumbent,
+        incumbent_modules=modules,
     )
     return dict(
         status="evaluated",

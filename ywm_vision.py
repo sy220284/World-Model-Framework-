@@ -180,8 +180,6 @@ def separate(image, depth, prior):
     Only pixels assigned to a component may contribute evidence for it."""
     d = prior.shape[1] // 2
     centers = prior[:, :2].double().numpy().copy()
-    if np.linalg.norm(centers[0] - centers[1]) < 1e-8:
-        return {}
     y, x = np.nonzero(image.numpy() > 0.025)
     if len(x) < 6:
         return {}
@@ -191,7 +189,10 @@ def separate(image, depth, prior):
     # strongest observation unexplained by the ego prediction.
     excess = z - np.exp(-((points - centers[0]) ** 2).sum(1) / 0.002)
 
-    if excess.max() > 0.45:
+    close = np.linalg.norm(centers[0] - centers[1]) < 0.02
+    if close and excess.max() < 0.085:
+        return {}
+    if excess.max() > (0.085 if close else 0.45):
         centers[1] = points[excess.argmax()]
     for _ in range(4):
         delta = points[:, None] - centers
