@@ -393,11 +393,36 @@ class Memory:
     def activate(self, capability_id, receipt):
         return self._mutate("activate", receipt, {"id": capability_id}, lambda: self._activate(capability_id))
 
-    def publish(self, context, signature, program, dependencies=(), evidence=None, receipt=None):
-        """Stage, validate and (if accepted) activate atomically under one receipt."""
+    def publish(self, context, signature, program, dependencies=(), evidence=None, receipt=None,
+                *, require_active=()):
+        """Publish atomically, optionally requiring newly selected roots to remain active.
+
+        ``require_active`` is separate from immutable dependency history: validated
+        retired dependencies remain legitimate for earlier releases. A newly selected
+        root (including an existing release being revalidated) must still be active
+        in this publication transaction. Exact receipt retries return the historical
+        outcome; they do not execute a new publication or renew its authorization.
+        """
         content = self._content(context, signature, program, dependencies)
+        if not isinstance(require_active, (tuple, list)):
+            raise ValueError("require_active must be a sequence of release IDs")
+        required = sorted(_text(rid, "required active release") for rid in require_active)
+        if len(set(required)) != len(required):
+            raise ValueError("duplicate required active release")
+        # Preserve the historical request identity exactly when no new assertion
+        # is requested, including for existing persisted receipt retries.
+        request = {"content": content, "evidence": evidence}
+        if required:
+            request["require_active"] = required
 
         def write():
+            # _mutate already holds BEGIN IMMEDIATE: an interleaving writer
+            # cannot retire/replace a selected root between this check and the
+            # validation claim + activation commit.
+            for rid in required:
+                row = self._db.execute("SELECT status FROM capabilities WHERE id=?", (rid,)).fetchone()
+                if row is None or row["status"] != "active":
+                    raise ValueError("required selected release is not active")
             key = canonical_hash(content)
             existing = self._db.execute("SELECT status FROM capabilities WHERE id=?", (key,)).fetchone()
             if existing is not None:
@@ -421,7 +446,7 @@ class Memory:
                 record = self._activate(record["id"])
             return record
 
-        return self._mutate("publish", receipt, {"content": content, "evidence": evidence}, write)
+        return self._mutate("publish", receipt, request, write)
 
     def retire(self, capability_id, receipt):
         """Remove an active route without invalidating its immutable dependencies."""

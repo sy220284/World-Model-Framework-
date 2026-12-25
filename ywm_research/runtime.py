@@ -339,6 +339,7 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
         evidence = register(memory, "validation", validation)
         # No use of validation labels during candidate selection.
         dependencies=()
+        require_active=()
         reuse_report={}
         extra_evidence={}
         if reuse:
@@ -358,6 +359,9 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
             val_loss=candidate.validation_loss
             library.recheck(memory,model.expr)
             dependencies=library.dependency_release_ids(model.expr)
+            require_active=tuple(search.used_release_ids)
+            if set(require_active)!=set(dependencies):
+                raise ValueError("search and durable dependency identities differ")
             extra_evidence["reuse_bindings"]=library.binding_records(model.expr)
             # Avoid manufacturing a new generation by wrapping an identical
             # same-contract published function in a direct identity call.
@@ -393,7 +397,7 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
                                  evidence={"passed": bool(passed), "validation": evidence,
                                            "mse": val_loss, "train_mse": candidate.train_loss,
                                            **extra_evidence},
-                                 receipt="external-result:" + request)
+                                 receipt="external-result:" + request,require_active=require_active)
         return {"published": current["status"] == "active" and current.get("validation_passed", True),
                 "release_id": current["id"], "status": current["status"], "validation_mse": val_loss,
                 "train_mse": candidate.train_loss, "trials": candidate.trials,
