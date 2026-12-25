@@ -218,5 +218,95 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual(fixed.history, ())
 
 
+class PerformanceContractTests(unittest.TestCase):
+    def test_immutable_content_id_reuses_canonical_encoding(self):
+        import hashlib
+        import json
+        from unittest.mock import patch
+        expression = op("add", op("mul", v("库存"), Expr.const(1e-12)),
+                        Expr.ref("known-module", v("库存"), Expr.const(-0.0)))
+        capability = Capability(("库存",), expression)
+        def dumped(obj):
+            return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        # Independent reference for the historical content ABI.
+        def prior(node):
+            if node.kind == "const":
+                return {"const": node.value}
+            if node.kind == "var":
+                return {"var": node.name}
+            args = [prior(a) for a in node.args]
+            if node.kind == "op" and node.name in {"add", "mul", "min", "max"}:
+                args.sort(key=dumped)
+            return {node.kind: node.name, "args": args}
+        expected_expr = hashlib.sha256(dumped(prior(expression)).encode()).hexdigest()
+        expected_cap = hashlib.sha256(dumped({"params": ["库存"], "expr": prior(expression)}).encode()).hexdigest()
+        with patch("ywm_research.structure.hashlib.sha256", wraps=hashlib.sha256) as hashing:
+            for _ in range(5):
+                self.assertEqual(expression.digest(), expected_expr)
+                self.assertEqual(capability.id, expected_cap)
+            self.assertEqual(hashing.call_count, 2)
+        # Canonical and JSON callers get detached data, never the memoized encoding.
+        canonical(expression)["args"].clear()
+        expression.to_json()["args"].clear()
+        self.assertEqual(expression.digest(), expected_expr)
+        self.assertEqual(Expr.from_json(expression.to_json()), expression)
+        self.assertEqual(Capability.from_json(capability.to_json()), capability)
+
+    def test_large_encodings_remain_transient(self):
+        from ywm_research.structure import MAX_CANONICAL_CACHE
+        import copy
+        import json
+        expression = v("inventory-column")
+        for _ in range(9):
+            expression = op("add", expression, expression)
+        expected = expression.digest()
+        self.assertGreater(len(json.dumps(canonical(expression), separators=(",", ":"))),
+                           MAX_CANONICAL_CACHE)
+        self.assertIsNone(expression._canonical_cache)
+        self.assertEqual(copy.deepcopy(expression).digest(), expected)
+
+    def test_warmed_identity_never_caches_library_or_row_lookup(self):
+        cap = Capability(("x",), op("add", v("x"), Expr.const(1)))
+        root = Expr.ref(cap.id, v("x"))
+        library = {cap.id: cap}
+        row = {"x": 5}
+        initial_cost = root.cost(library)
+        self.assertEqual(root.evaluate(row, library), 6)
+        row["x"] = 9
+        self.assertEqual(root.evaluate(row, library), 10)
+        self.assertEqual(root.cost(library), initial_cost)
+        library[cap.id] = Capability(("x",), op("add", v("x"), Expr.const(2)))
+        for fn in (lambda: root.cost(library), lambda: root.validate(library),
+                   lambda: root.evaluate(row, library)):
+            with self.assertRaises(ValueError):
+                fn()
+        library[cap.id] = cap
+        row["x"] = float("inf")
+        with self.assertRaises(ValueError):
+            root.evaluate(row, library)
+        del library[cap.id]
+        with self.assertRaises(ValueError):
+            root.evaluate({"x": 1}, library)
+
+    def test_store_index_stays_revision_local(self):
+        from unittest.mock import PropertyMock, patch
+        first, second = StructureTests().witnesses()
+        abstraction = max(mine_abstractions((first, second)), key=lambda a: a.capability.expr.size())
+        store = ModuleStore().publish_abstraction(abstraction)
+        key = abstraction.capability.id
+        # Once indexed, a read of the library must not rewalk all capability IDs.
+        with patch.object(Capability, "id", new_callable=PropertyMock) as identity:
+            identity.side_effect = AssertionError("immutable store index rebuilt")
+            self.assertIn(key, store.library)
+            self.assertIn(key, store.active_library)
+        with self.assertRaises(TypeError):
+            store.library[key] = None
+        retired = store.retire(key)
+        self.assertIn(key, store.active_library)
+        self.assertNotIn(key, retired.active_library)
+        self.assertIn(key, retired.library)
+        self.assertNotIn(key, retired.prune().library)
+
+
 if __name__ == "__main__":
     unittest.main()

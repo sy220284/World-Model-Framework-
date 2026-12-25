@@ -6,7 +6,7 @@ with supplied examples; they do not establish the provenance of those examples.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 import hashlib
 import json
 import math
@@ -25,6 +25,9 @@ OP_ARITY = MappingProxyType({name: arity for name, (arity, _) in OPS.items()})
 COMMUTATIVE = frozenset({"add", "mul", "min", "max"})
 MAX_DEPTH = 64
 MAX_VISITS = 20000
+# Canonical encodings are memoized only on their immutable owning expression.
+# Large encodings remain transient; no global graph or prediction cache.
+MAX_CANONICAL_CACHE = 4096
 
 
 def _number(value):
@@ -68,6 +71,8 @@ class Expr:
     name: str | None = None
     value: float | None = None
     args: tuple[Expr, ...] = ()
+    _canonical_cache: str | None = field(default=None, init=False, compare=False, hash=False, repr=False)
+    _digest_cache: str | None = field(default=None, init=False, compare=False, hash=False, repr=False)
 
     def __post_init__(self):
         if type(self.args) is not tuple or any(not isinstance(x, Expr) for x in self.args):
@@ -131,8 +136,29 @@ class Expr:
             return {"var": self.name}
         return {self.kind: self.name, "args": [x.to_json() for x in self.args]}
 
+    def _canonical_encoding(self):
+        cached = self._canonical_cache
+        if cached is not None:
+            return cached
+        if self.kind in ("const", "var"):
+            encoded = _json(self.to_json())
+        else:
+            # The sorted child strings are exactly the historical canonical
+            # JSON keys used to order commutative arguments. No reassociation.
+            args = [arg._canonical_encoding() for arg in self.args]
+            if self.kind == "op" and self.name in COMMUTATIVE:
+                args.sort()
+            encoded = '{"args":[' + ",".join(args) + '],"' + self.kind + '":' + _json(self.name) + "}"
+        if len(encoded) <= MAX_CANONICAL_CACHE:
+            object.__setattr__(self, "_canonical_cache", encoded)
+        return encoded
+
     def digest(self):
-        return _digest(canonical(self))
+        value = self._digest_cache
+        if value is None:
+            value = hashlib.sha256(self._canonical_encoding().encode()).hexdigest()
+            object.__setattr__(self, "_digest_cache", value)
+        return value
 
     def validate(self, library=None, allowed_vars=None):
         validate(self, library=library, allowed_vars=allowed_vars)
@@ -179,6 +205,7 @@ class Capability:
     """Positional module contract with a typed (finite scalar) expression body."""
     params: tuple[str, ...]
     expr: Expr
+    _id_cache: str | None = field(default=None, init=False, compare=False, hash=False, repr=False)
 
     def __post_init__(self):
         if not isinstance(self.expr, Expr) or type(self.params) is not tuple:
@@ -192,7 +219,13 @@ class Capability:
 
     @property
     def id(self):
-        return _digest({"params": list(self.params), "expr": canonical(self.expr)})
+        value = self._id_cache
+        if value is None:
+            # Sorted key order matches the original content address exactly.
+            encoded = '{"expr":' + self.expr._canonical_encoding() + ',"params":' + _json(list(self.params)) + "}"
+            value = hashlib.sha256(encoded.encode()).hexdigest()
+            object.__setattr__(self, "_id_cache", value)
+        return value
 
     def to_json(self):
         return {"params": list(self.params), "expr": self.expr.to_json()}
@@ -486,6 +519,8 @@ class ModuleRecord:
 @dataclass(frozen=True, slots=True)
 class ModuleStore:
     records: tuple[ModuleRecord, ...] = ()
+    _library_index: dict[str, Capability] = field(init=False, compare=False, hash=False, repr=False)
+    _active_index: dict[str, Capability] = field(init=False, compare=False, hash=False, repr=False)
 
     def __post_init__(self):
         object.__setattr__(self, "records", tuple(self.records))
@@ -504,14 +539,21 @@ class ModuleStore:
             elif record.dependencies.intersection(retired):
                 raise ValueError("active module depends on retired module")
             known[cap.id] = cap
+        # Snapshot-local indexes are built after validating every dependency.
+        # Only read-only proxies leave this store; any new revision rebuilds
+        # its own indexes. Never cache a caller-supplied library during eval.
+        object.__setattr__(self, "_library_index", known)
+        object.__setattr__(self, "_active_index", {
+            key: cap for key, cap in known.items() if key not in retired
+        })
 
     @property
     def library(self):
-        return MappingProxyType({r.capability.id: r.capability for r in self.records})
+        return MappingProxyType(self._library_index)
 
     @property
     def active_library(self):
-        return MappingProxyType({r.capability.id: r.capability for r in self.records if not r.retired})
+        return MappingProxyType(self._active_index)
 
     def _append(self, record):
         cap = record.capability
