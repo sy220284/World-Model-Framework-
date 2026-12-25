@@ -32,6 +32,7 @@ class Rule:
     weights: tuple
 
     def __post_init__(self):
+        object.__setattr__(self, "weights", tuple(self.weights))
         if (
             self.radius not in (2, 4, 8, 16)
             or self.scale not in (0, 3, 6, 9, 12)

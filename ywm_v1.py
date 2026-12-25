@@ -8,7 +8,7 @@ import torch
 from benchmark import GOAL
 from ywm_explore import explore
 from ywm_planning import Planner
-from ywm_rules import sample, loss, fit
+from ywm_rules import sample, loss, fit, Rule
 from ywm_skills import generate, restore
 from ywm_store import Library
 from ywm_suite import Arena
@@ -27,11 +27,16 @@ def learn_context(lib, name, start, count):
     env = Arena(name, start)
     probe = [sample(env, start)]
     # Context names label the experiment for scoring; retrieval uses prediction error.
-    known = lib.retrieve(probe)
+    confirmation = [sample(env, start + i) for i in (6, 7)]
+    known = lib.confirmed(probe, confirmation)
     test = [sample(env, start + 500 + i) for i in range(count)]
     if known is not None:
         return dict(
-            context=name, event="reuse", transitions=8, test_mse=loss(known, test)
+            context=name,
+            event="reuse",
+            transitions=24,
+            equation=known.export(),
+            test_mse=loss(known, test),
         )
     rule, seen, stats = explore(env, start + 1)
     random, _, _ = explore(env, start + 1, active=False)
@@ -43,8 +48,19 @@ def learn_context(lib, name, start, count):
     }
     seeds = list(range(start + 40, start + 40 + count))
     pair = [control(r, name, seeds) for r in (baseline, rule)]
-    record = lib.promote(name, rule, probe + seen, audit, retention, pair, seeds)
-    selected = rule if record["accepted"] else baseline
+    references = {k: control(r, name, seeds) for k, r in lib.references(name).items()}
+    incumbent = lib.get(name) if name in lib.data["routes"] else baseline
+    record = lib.promote(
+        name,
+        rule,
+        probe + confirmation + seen,
+        audit,
+        retention,
+        pair,
+        seeds,
+        references=references,
+    )
+    selected = rule if record["accepted"] else incumbent
     test_seeds = list(range(start + 250, start + 250 + count))
     return dict(
         context=name,
@@ -56,7 +72,7 @@ def learn_context(lib, name, start, count):
         test_mse=loss(selected, test),
         active_mse=loss(rule, test),
         random_mse=loss(random, test),
-        control_before=control(baseline, name, test_seeds),
+        control_before=control(incumbent, name, test_seeds),
         control_after=control(selected, name, test_seeds),
         **stats,
     )
@@ -146,7 +162,10 @@ def run(path, seed=40000, count=5):
     lib = Library(path)
     teach(lib, seed + 5000)
     lib = Library(path)
-    rule = lib.retrieve([sample(Arena("wind", 0), seed + 6000)])
+    rule = lib.confirmed(
+        [sample(Arena("wind", 0), seed + 6000)],
+        [sample(Arena("wind", 0), seed + i) for i in (6001, 6002)],
+    )
     if rule is None:
         return dict(events=events, status="no validated wind model")
     events.append(learn_context(lib, "wind", seed + 7000, count))
@@ -201,8 +220,8 @@ def deploy(path, instruction, regime, seed, d, count=5):
     if event["event"] == "reject":
         return dict(status="abstain", event=event)
     if event["event"] == "reuse":
-        rule = lib.retrieve([sample(Arena(regime, 0), seed)])
-        lib.data["used"].append(f"env:{seed}")
+        rule = Rule(**event["equation"])
+        lib.data["used"].extend(f"env:{seed + i}" for i in (0, 6, 7))
     else:
         rule = lib.get(regime)
     trace = []

@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from ywm_lineage import initial, Lineage
+import torch
 from ywm_rules import Rule, loss, distinct
 
 
@@ -53,8 +54,16 @@ class Library:
     def retrieve(self, probe, limit=1e-7):
         if not probe or {e.key for e in probe}.intersection(self.data["used"]):
             raise ValueError("invalid probe")
+        distinct(probe)
+        positions = torch.cat([e.states[:-1, :, 0].flatten() for e in probe])
+        actions = torch.cat([e.actions.reshape(-1, 2) for e in probe])
+        if (
+            not (positions.min() < 0 < positions.max())
+            or torch.linalg.matrix_rank(actions - actions.mean(0)) < 2
+        ):
+            return None
         scored = [
-            (loss(Rule(**self.data["rules"][i]["rule"]), probe), i)
+            (max(loss(Rule(**self.data["rules"][i]["rule"]), [e]) for e in probe), i)
             for i in sorted(set(self.data["routes"].values()))
         ]
         if scored:
@@ -63,8 +72,38 @@ class Library:
                 return Rule(**self.data["rules"][i]["rule"])
         return None
 
+    def confirmed(self, probe, confirmation, limit=1e-7):
+        distinct(probe, confirmation)
+        first = self.retrieve(probe, limit)
+        if first is None or len(confirmation) < 2:
+            return None
+        if self.retrieve(confirmation, limit) != first:
+            return None
+        return first
+
+    def references(self, context):
+        active = self.data["routes"].get(context)
+        if active is None:
+            return {}
+        return {
+            str(i): Rule(**entry["rule"])
+            for i, entry in enumerate(self.data["rules"])
+            if self.data["audit"][entry["evidence"]]["context"] == context
+            and i <= active
+        }
+
     def promote(
-        self, context, rule, seen, audit, retention, controls, control_seeds, limit=1e-5
+        self,
+        context,
+        rule,
+        seen,
+        audit,
+        retention,
+        controls,
+        control_seeds,
+        limit=1e-5,
+        *,
+        references=None,
     ):
         # Re-evaluate each active route on fresh episodes from its original environment.
         if set(retention) != set(self.data["routes"]):
@@ -85,6 +124,12 @@ class Library:
             or not all(math.isfinite(v) and v >= 0 for v in [*old, *new])
         ):
             raise ValueError("invalid control trials")
+        references = references or {}
+        if set(references) != set(self.references(context)) or any(
+            len(v) != len(new) or not all(math.isfinite(x) and x >= 0 for x in v)
+            for v in references.values()
+        ):
+            raise ValueError("missing incumbent control evidence")
         metrics = {}
         for name, rows in retention.items():
             prior = self.get(name)
@@ -92,10 +137,11 @@ class Library:
             after = loss(rule if name == context else prior, rows)
             metrics[name] = [before, after]
         value = loss(rule, audit)
+        comparisons = [old, *references.values()]
         ok = (
             math.isfinite(value)
-            and value <= limit
-            and sum(new) <= sum(old) + 1e-7
+            and max(loss(rule, [e]) for e in audit) <= limit
+            and all(sum(new) <= sum(ref) + 1e-7 for ref in comparisons)
             and all(b <= a * 1.05 + 1e-12 for a, b in metrics.values())
         )
         if context in retention:
@@ -106,6 +152,8 @@ class Library:
             accepted=ok,
             mse=value,
             control=[old, new],
+            references=references,
+            incumbent=self.data["routes"].get(context),
             retention=metrics,
             keys=keys,
         )

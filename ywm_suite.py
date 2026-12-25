@@ -8,6 +8,7 @@ import torch
 from benchmark import base, GOAL, summary
 from ywm_system import System
 from ywm_env import Environment
+from ywm_state import disk_step
 from ywm_planning import Planner
 
 REGIMES = ("normal", "wind", "dynamic", "local", "obstacle", "hidden")
@@ -19,6 +20,7 @@ class Arena(Environment):
         if regime not in REGIMES:
             raise ValueError("unknown regime")
         self.regime = regime
+        self.obstacle_radius = 0.22 if regime == "obstacle" else None
         super().__init__(n, seed, strength=strength)
 
     def reset(self):
@@ -44,15 +46,9 @@ class Arena(Environment):
         self.t += 1
         super().step(a)
         if self.regime == "obstacle":
-            # Segment test against a stationary disk. Reflect incoming velocity.
-            q, u = self.state.split(2, -1)
-            alpha = (-(p * u).sum(1) / u.square().sum(1).clamp_min(1e-9)).clamp(0, 1)
-            hit = (p + alpha[:, None] * u).norm(dim=1) < 0.22
-            normal = torch.nn.functional.normalize(p, dim=1)
-            reflected = u - 2 * (u * normal).sum(1, keepdim=True).clamp_max(0) * normal
+            q, u, hit = disk_step(p, self.state[:, 2:], self.obstacle_radius)
+            self.state = torch.cat([q, u], -1)
             self.contacts += int(hit[0])
-            q[hit] = normal[hit] * p[hit].norm(dim=1, keepdim=True).clamp_min(0.221)
-            u[hit] = reflected[hit]
         return self.state.clone()
 
 
@@ -67,14 +63,21 @@ def evaluate(model, regime, seeds, planner, mode="move"):
             mode=mode,
             velocity=(0.02, -0.01) if mode == "track" else (0.0, 0.0),
         )
-        r["contacts"] = env.contacts
-        r["success"] = r["success"] and not env.contacts
-        ep = next(iter(sys.replay.episodes.values()))
+        r.pop("acquisition_step")
+        r.pop("after_acquisition")
+        # Score on simulated states, never train on estimates made outside the sensor.
+        ep = next(iter(sys.replay.episodes.values()), None)
+        if ep is None:
+            rows.append(r)
+            continue
         pred = model.rollout(ep.states[:1], ep.actions[None])[0][0]
         r["mse"] = float((pred - ep.states[1:]).square().mean())
         rows.append(r)
-    return {k: summary([r[k] for r in rows])["mean"] for k in rows[0]} | {
-        "worst": max(r["final_distance"] for r in rows)
+    valid = [r["mse"] for r in rows if "mse" in r]
+    return {k: summary([r[k] for r in rows])["mean"] for k in rows[0] if k != "mse"} | {
+        "mse": sum(valid) / len(valid) if valid else None,
+        "scored": len(valid),
+        "worst": max(r["final_distance"] for r in rows),
     }
 
 

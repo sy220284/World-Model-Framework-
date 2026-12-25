@@ -9,7 +9,8 @@ import torch
 from ywm_env import Environment, Perception, parse_goal
 from ywm_memory import Replay
 from ywm_graph import Graph, Node, Gate
-from ywm_learning import learn, Episode
+from ywm_learning import learn
+from ywm_state import result
 
 
 class System:
@@ -195,6 +196,7 @@ class System:
             goal + torch.arange(1, steps + self.planner.horizon + 1)[:, None] * speed
         )
         distances = []
+        invalid_frames = 0
         self.env.reset()
         self.perception.reset()
         x = self.graph.execute("象.observe", self.env.render())
@@ -218,36 +220,30 @@ class System:
                     if control
                     else torch.zeros(len(x), 2)
                 )
+            with torch.no_grad():
+                self.perception.prior = self.model(x[None], a[None])[0][0]
             self.env.step(a)
             distances.append(float((self.env.state[0, :2] - targets[t]).norm()))
             x = self.graph.execute("象.observe", self.env.render())
+            invalid_frames += int(not self.perception.belief.valid.all())
             states.append(x)
             actions.append(a)
         trajectory = torch.stack(states)
         controls = torch.stack(actions)
-        self.replay.add(trajectory[None], controls[None])
-        # Velocity becomes observable after the first pair of frames.
-        if steps >= 2:
-            key = f"env:{self.env.seed}"
-            self.exposed.add(key)
-            self.replay.episodes[key] = Episode(key, trajectory[1:], controls[1:])
-            if len(self.replay.episodes) > self.replay.capacity:
-                del self.replay.episodes[next(iter(self.replay.episodes))]
+        key = f"env:{self.env.seed}"
+        self.exposed.add(key)
+        self.replay.add(
+            trajectory[None], controls[None], key=key, skip=1, valid=not invalid_frames
+        )
         return dict(
             initial_distance=initial,
-            final_distance=distances[-1],
-            speed=float(self.env.state[0, 2:].norm()),
+            invalid_frames=invalid_frames,
             energy=float(controls.square().sum()),
-            mean_distance=sum(distances) / steps,
-            tail_max=max(distances[-3:]),
             jitter=float(controls.diff(dim=0).square().sum()),
-            success=distances[-1] <= 0.1
-            and (
-                mode != "hold"
-                or (
-                    max(distances[-3:]) <= 0.1
-                    and self.env.state[0, 2:].norm().item() <= 0.05
-                )
-            )
-            and (mode != "track" or sum(distances) / steps <= 0.3),
+            **result(
+                distances,
+                float(self.env.state[0, 2:].norm()),
+                getattr(self.env, "contacts", 0),
+                mode,
+            ),
         )
