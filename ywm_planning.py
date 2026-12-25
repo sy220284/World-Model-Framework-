@@ -1,0 +1,75 @@
+"""Finite-horizon CPU control. Only the first action of each plan is executed."""
+
+from dataclasses import dataclass
+import math
+import torch
+
+
+@dataclass(frozen=True)
+class Planner:
+    method: str = "shoot"
+    horizon: int = 5
+    candidates: int = 128
+    deadline: bool = True
+    risk: float = 0.0
+
+    def __post_init__(self):
+        if (
+            self.method not in ("shoot", "cem", "mppi")
+            or self.horizon < 1
+            or self.candidates < 4
+            or not math.isfinite(self.risk)
+            or self.risk < 0
+        ):
+            raise ValueError("invalid planner")
+
+    def choose(self, rollout, rng, x, targets, mode="move", alternatives=()):
+        h = len(targets)
+        if not 1 <= h <= self.horizon or mode not in ("move", "hold", "track"):
+            raise ValueError("invalid task")
+        if self.risk and not alternatives:
+            raise ValueError("risk penalty needs alternative dynamics")
+
+        def score(y, a):
+            delta = y[:, :, 0, :2] - targets
+            dist = delta.square().sum(-1)
+            cost = dist[:, -1] + 0.01 * a.square().sum((1, 2, 3))
+            if mode == "hold":
+                cost += 0.5 * dist.mean(1) + 2 * y[:, -1, 0, 2:].square().sum(-1)
+            elif mode == "track":
+                cost += dist.mean(1)
+            return cost
+
+        mean = torch.zeros(h, 2)
+        scale = 0.08
+        best = None
+        # Keep the same total number of sampled sequences across optimizers.
+        rounds = 1 if self.method == "shoot" else min(3, self.candidates // 4)
+        for i in range(rounds):
+            n = self.candidates // rounds + int(i < self.candidates % rounds)
+            a = torch.zeros(n, h, len(x), 2)
+            u = a[:, :, 0]
+            u[:] = mean + scale * torch.randn(n, h, 2, generator=rng)
+            u[0] = 0 if best is None else best
+            u[1] = (targets[-1] - x[0, :2] - x[0, 2:] * h).clamp(-0.1, 0.1) / h
+            u.clamp_(-0.1, 0.1)
+            batch = x[None].expand(n, -1, -1)
+            cost = score(rollout((batch, a)), a)
+            if self.risk:
+                scores = [cost] + [
+                    score(m.rollout(batch, a)[0], a) for m in alternatives
+                ]
+                scores = torch.stack(scores)
+                cost = scores.mean(0) + self.risk * scores.std(0, unbiased=False)
+            if not torch.isfinite(cost).all():
+                raise ValueError("non-finite rollout")
+            best = u[cost.argmin()].clone()
+            if self.method == "cem":
+                elite = u[cost.topk(max(2, n // 5), largest=False).indices]
+                mean = elite.mean(0)
+                scale = elite.std(0, unbiased=False).clamp_min(0.008)
+            elif self.method == "mppi":
+                mean = (torch.softmax(-cost / 0.03, 0)[:, None, None] * u).sum(0)
+        result = torch.zeros(len(x), 2)
+        result[0] = best[0]
+        return result
