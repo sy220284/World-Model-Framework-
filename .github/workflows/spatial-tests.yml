@@ -80,7 +80,7 @@ jobs:
           assert all(a["modules"][k]["key"] in b["modules"][k]["parents"] for k in "象数理变势用")
           assert all(r["active"]["success"]==1 for r in read("restart-six")["test"])
           assert read("action-six")["modules_enabled"]==read("camera")["accepted"]
-          assert read("status6")["version"]=="6.0" and read("status6")["level"]==2
+          assert read("status6")["version"]=="10.0" and read("status6")["level"]==2
           assert read("runtime6")["status"]=="executed"
           assert any(s["stage"]=="practice" for s in read("runtime6")["steps"])
           assert read("rollback")["level"]==1
@@ -90,6 +90,21 @@ jobs:
               if r["advanced"]:
                   assert len(r["validation"])==2 and set(r["test"])=={"2","3"}
           assert read("practice-action")["status"]=="executed"
+          PYTHON
+      - name: Verify V10 cross-domain learning and rollback
+        run: |
+          python demo_v10.py > observations.jsonl
+          python ywm_runtime.py stream continual.json --source observations.jsonl > online.json
+          python ywm_runtime.py revert continual.json
+          python ywm_runtime.py status continual.json > resumed.json
+          python benchmark_v10.py --repeats 1 > control.json
+          python - <<'PYTHON'
+          import json
+          rows=json.load(open("online.json"))["events"]
+          assert [r["status"] for r in rows]==["admitted"]*3+["predicted","admitted","abstain"]
+          assert rows[2]["source"].startswith("macro:")
+          assert json.load(open("resumed.json"))["continual"]["active"]["inventory"]==rows[4]["key"]
+          assert set(json.load(open("control.json"))["arms"])==set("ABCDE")
           PYTHON
       - uses: actions/upload-artifact@v4
         with:
@@ -114,4 +129,7 @@ jobs:
             practice-action.json
             status6.json
             runtime6.json
+            online.json
+            resumed.json
+            control.json
             evolution/report.json

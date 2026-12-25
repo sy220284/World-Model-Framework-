@@ -1,10 +1,11 @@
-"""Public V6 entry point. All stages share one checkpoint and one live route."""
+"""Public V10 entry point. All stages share one checkpoint and one live route."""
 
 from pathlib import Path
 import argparse
 import json
 import torch
 from ywm_store import Library
+from ywm_continual import process, revert, describe
 from ywm_transfer import enabled, camera
 from ywm_v3 import build, current, deploy, iterate
 from ywm_v4 import grow, rollback, slots
@@ -38,7 +39,8 @@ class Runtime:
                 route["regime"]
             ) and bool(enabled(lib, route, program))
         return dict(
-            version="6.0",
+            version="10.0",
+            continual=describe(lib),
             level=data["level"],
             regime=route["regime"] if route else None,
             camera_enabled=active,
@@ -57,8 +59,10 @@ class Runtime:
             raise ValueError("invalid experiment size")
         steps = []
         seed = start
-        if not self.path.exists():
-            event = build(self.path, seed, count)
+        if not self.path.exists() or (
+            self.status()["regime"] is None and self.status()["continual"]["revision"]
+        ):
+            event = build(self.path, seed, count, attach=self.path.exists())
             steps.append(dict(stage="model", status=event["status"]))
             if event["status"] != "evaluated":
                 return dict(status="abstain", steps=steps, evidence=event)
@@ -105,7 +109,28 @@ class Runtime:
             checkpoint=self.status(),
         )
 
-    def execute(self, mode, seed=None, count=5, rounds=1, dimension=3):
+    def execute(
+        self, mode, seed=None, count=5, rounds=1, dimension=3, source=None, budget=320
+    ):
+        if mode == "revert":
+            return revert(self.path)
+        if mode == "stream":
+            if not source:
+                raise ValueError("stream needs --source JSONL")
+            if Path(source).resolve() == self.path.resolve():
+                raise ValueError("source cannot be checkpoint")
+            events = []
+            with open(source, encoding="utf-8") as f:
+                for line, text in enumerate(f, 1):
+                    if not text.strip():
+                        continue
+                    try:
+                        event = process(self.path, json.loads(text), budget)
+                    except (TypeError, KeyError, ValueError) as exc:
+                        raise ValueError(f"record {line}: {exc}") from exc
+                    events.append(event)
+            return dict(events=events, checkpoint=self.status())
+
         if mode == "status":
             return self.status()
         if mode == "undo":
@@ -135,6 +160,8 @@ if __name__ == "__main__":
     parser.add_argument(
         "mode",
         choices=(
+            "stream",
+            "revert",
             "run",
             "deploy",
             "grow",
@@ -151,6 +178,8 @@ if __name__ == "__main__":
     parser.add_argument("--count", type=int, default=5)
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--dimension", type=int, choices=(2, 3), default=3)
+    parser.add_argument("--source")
+    parser.add_argument("--budget", type=int, default=320)
     args = vars(parser.parse_args())
     try:
         result = Runtime(args.pop("checkpoint")).execute(**args)

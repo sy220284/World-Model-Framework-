@@ -28,12 +28,19 @@ def reserve(lib, start):
     lib.save()
 
 
-def build(path, start=50000, count=5, regime="dynamic"):
-    if Path(path).exists():
+def build(path, start=50000, count=5, regime="dynamic", *, attach=False):
+    if Path(path).exists() and not attach:
         raise FileExistsError(path)
     if not 1 <= count <= 100:
         raise ValueError("invalid count")
     lib = Library(path)
+    if attach and (
+        lib.data["rules"]
+        or lib.data["audit"]
+        or lib.data["reserved"]
+        or not lib.data["growth"].get("continual")
+    ):
+        raise ValueError("cannot initialize over existing experiment")
     reserve(lib, start)
     reserve(lib, start + 1000)
     event = learn_context(lib, regime, start, count, temporal=True)
