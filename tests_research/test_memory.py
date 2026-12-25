@@ -292,5 +292,29 @@ class MemoryTests(unittest.TestCase):
         self.assertEqual(old.read_bytes(), raw)
 
 
+    def test_active_identical_release_revalidates_without_replacing_history(self):
+        first = self.evidence("first")
+        active = self.mem.publish("inventory", SIG, {"formula":"sum"},
+                                  evidence=first, receipt="first")
+        passed = self.evidence("next")
+        again = self.mem.publish("inventory", SIG, {"formula":"sum"},
+                                 evidence=passed, receipt="next")
+        self.assertEqual(active["id"], again["id"])
+        self.assertTrue(again["validation_passed"])
+        self.assertTrue(again["revalidated"])
+        failed = self.evidence("failure", False)
+        result = self.mem.publish("inventory", SIG, {"formula":"sum"},
+                                  evidence=failed, receipt="failed")
+        self.assertFalse(result["validation_passed"])
+        self.assertEqual(result["status"], "retired")
+        self.assertEqual(self.mem.active("inventory", SIG), [])
+        self.assertEqual(self.mem.get(active["id"])["evidence"], first)
+        self.assertEqual(self.mem.status()["validation_claims"], 3)
+        self.assertEqual(self.mem.receipt("failed")["latest_validation"], failed)
+        with self.assertRaises(ValueError):
+            self.mem.publish("inventory", SIG, {"formula":"other"},
+                             evidence=failed, receipt="reuse-failure")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -277,10 +277,13 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
         raise ValueError("training and validation episodes overlap")
     rows, targets = _examples(train, features, target)
     val_rows, val_targets = _examples(validation, features, target)
+    if {canonical_hash(row) for row in rows} & {canonical_hash(row) for row in val_rows}:
+        raise ValueError("training and validation input content overlap; supply disjoint independent records")
     request = canonical_hash({"source": source, "context": context, "signature": signature,
                               "train": train.digest(), "validation": validation.digest(), "budget": budget})
     def register(memory, split, world):
-        samples = [{**item, "source": source} for item in _samples(world, features, target)]
+        samples = [{"source": source, "episode": record.episode, "sample_id": record.id,
+                    "payload": record.to_record()} for record in world.observations]
         receipt = canonical_hash({"source": source, "split": split, "world": world.digest()})
         memory.record_samples(samples, split, "external:" + receipt)
         return [{k: s[k] for k in ("source", "episode", "sample_id")} for s in samples]
@@ -288,8 +291,9 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
         prior = memory.receipt("external-result:" + request)
         if prior is not None:
             current = memory.get(prior["id"])
-            return {"published": current["status"] == "active", "release_id": current["id"],
-                    "status": current["status"], "replayed": True}
+            return {"published": current["status"] == "active" and prior.get("validation_passed", True),
+                    "release_id": current["id"], "status": current["status"],
+                    "revalidated": prior.get("revalidated", False), "replayed": True}
         register(memory, "train", train)
         evidence = register(memory, "validation", validation)
         # No use of validation labels during selection.
@@ -306,9 +310,10 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
                                  evidence={"passed": bool(passed), "validation": evidence,
                                            "mse": val_loss, "train_mse": candidate.train_loss},
                                  receipt="external-result:" + request)
-        return {"published": current["status"] == "active", "release_id": current["id"],
-                "status": current["status"], "validation_mse": val_loss,
-                "train_mse": candidate.train_loss, "trials": candidate.trials, "replayed": False}
+        return {"published": current["status"] == "active" and current.get("validation_passed", True),
+                "release_id": current["id"], "status": current["status"], "validation_mse": val_loss,
+                "train_mse": candidate.train_loss, "trials": candidate.trials,
+                "revalidated": current.get("revalidated", False), "replayed": False}
 
 
 def predict(*, store, release_id, observations_path):
@@ -325,6 +330,8 @@ def predict(*, store, release_id, observations_path):
             raise ValueError("release has no external numeric observation contract")
         contract = NumericContract.from_record(signature["numeric_contract"])
         cap, library = _resolve_release(memory, release_id)
+        if set(cap.params) != set(contract.feature_names):
+            raise ValueError("capability does not match the declared numeric contract")
         predictions = {}
         for observation in world.observations:
             row = contract.observed_features(observation)
