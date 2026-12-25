@@ -1,0 +1,112 @@
+"""Finite typed search. No target positions or intermediate labels in the generator."""
+
+from collections import Counter
+from itertools import product
+import random
+import numpy as np
+from ywm_graph import Budget
+from ywm_program import Expr, INPUTS, OPS, V, T, walk
+
+
+def discover(obs, score, bank, policy, limit=160, *, shuffle=None, dual=False):
+    budget = Budget(limit)
+    rng = random.Random(shuffle)
+    inputs = [Expr(name) for name in INPUTS]
+    base = [x for x in inputs if x.kind == V]
+    times = [x for x in inputs if x.kind == T]
+    library = list(dict.fromkeys(x for roots in bank.values() for x in roots))
+    cache = {}
+    seen = set()
+    ranked = []
+    signatures = set()
+    history = []
+    duplicate = 0
+
+    def test(roots):
+        nonlocal duplicate
+        if roots in seen:
+            return
+        seen.add(roots)
+        cost = len(walk(roots))
+        if cost > 128 or not budget.charge(cost):
+            return
+        values = [x.compute(obs, cache) for x in roots]
+        sig = tuple(np.round(y, 8).tobytes() for y in values)
+        if sig in signatures:
+            duplicate += 1
+            return
+        signatures.add(sig)
+        loss = float(score(*values))
+        if np.isfinite(loss) and loss >= 0:
+            history.append((roots[0].op, loss))
+            ranked.append((loss, roots))
+
+    def best():
+        return min(ranked, key=lambda pair: pair[0])
+
+    for saved in bank.values():
+        if len(saved) == 1 or dual:
+            test(saved)
+    for x in library + base:
+        test((x,))
+    if not ranked:
+        raise ValueError("no executable candidate")
+    round_id = 0
+    while budget.remaining >= 2 and best()[0] > 1e-12:
+        before = budget.spent
+        top = [r[0] for _, r in sorted(ranked, key=lambda pair: pair[0])[:4]]
+        atoms = [x for x in cache if x.args and len(walk((x,))) <= 3 and x.kind == V]
+        pool = list(dict.fromkeys(top[:1] + library + base + top[1:] + atoms))
+        # Only expand the best few candidates, but allow both operand orders.
+        options = []
+        for op, (types, _) in OPS.items():
+            args = [pool if k == V else times for k in types]
+            for parents in product(*args):
+                if round_id and not any(
+                    x in top or x in base or x in library for x in parents
+                ):
+                    continue
+                x = Expr(op, parents)
+                if (x,) not in seen:
+                    priority = sum(
+                        min(pool.index(y), 6) for y in parents if y.kind == V
+                    ) + 0.32 * len(walk((x,)))
+                    if op == "add" and pool.index(parents[0]) > pool.index(parents[1]):
+                        continue
+                    if (
+                        len(parents) == 2
+                        and parents[0] in library
+                        and parents[1] in atoms
+                        and parents[1] not in library
+                    ):
+                        priority -= 5
+
+                    options.append((priority - policy.get(op, 0), x))
+        options.sort(key=lambda row: row[0])
+        if shuffle is not None:
+            rng.shuffle(options)
+        for _, x in options[:14]:
+            test((x,))
+            if best()[0] <= 1e-12:
+                break
+        if dual:
+            # A second output controls the velocity after the deadline.
+            first = best()[1][0]
+            for y in sorted(
+                dict.fromkeys(r[0] for _, r in ranked), key=lambda e: len(walk((e,)))
+            ):
+                test((first, y))
+                if best()[0] <= 1e-12:
+                    break
+        if before == budget.spent:
+            break
+        round_id += 1
+    loss, roots = best()
+    return roots, dict(
+        loss=loss,
+        cost=budget.spent,
+        evaluated=len(history),
+        duplicates=duplicate,
+        wins=dict(Counter(x.op for x in walk(roots) if x.args)),
+        attempts=dict(Counter(op for op, _ in history if op in OPS)),
+    )
