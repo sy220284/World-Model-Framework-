@@ -43,6 +43,19 @@ jobs:
           python ywm_cycle.py growth.json stop --seed 3000 > reuse.json
           python -c 'import json; r=json.load(open("reuse.json")); assert r["event"]=="reuse" and r["fresh"]["success"]==1 and r["parents"]'
       - run: python ywm_evolution.py --repeats 1 --out evolution
+      - name: Verify camera controller across independent processes
+        run: |
+          python ywm_v3.py build v3.json --seed 50000 > bridge.json
+          python ywm_v3.py iterate v3.json --seed 52000 > iteration.json
+          python ywm_v3.py deploy v3.json --seed 60000 > action.json
+          python - <<'PYTHON'
+          import json
+          first, second, run = [json.load(open(f)) for f in ("bridge.json", "iteration.json", "action.json")]
+          assert first["status"] == second["status"] == "evaluated"
+          assert first["route"]["active_weight"] == second["route"]["incumbent"]
+          assert run["status"] == "executed" and len(run["frames"]) == 12
+          assert run["weight"] == second["route"]["active_weight"]
+          PYTHON
       - uses: actions/upload-artifact@v4
         with:
           name: smoke-results
@@ -50,5 +63,8 @@ jobs:
             smoke.json
             closed-loop.json
             deploy.json
+            bridge.json
+            iteration.json
+            action.json
             reuse.json
             evolution/report.json
