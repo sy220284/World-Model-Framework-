@@ -63,3 +63,23 @@ class Childhood(unittest.TestCase):
             agent.tick()
         for key in ("model", "motion", "effects", "crossings", "skills", "peers"):
             self.assertEqual(other["people"][0][key], m[key])
+
+    def test_research_motion_survives_restart(self):
+        with TemporaryDirectory() as folder:
+            p = Path(folder) / "garden.json"
+            db = Path(folder) / "research.sqlite"
+            with self.assertRaises(ValueError):
+                play(p, 34500, research_store=p)
+            first = play(p, 34500, steps=650, research_store=db)["research"]
+            self.assertTrue(first["release"])
+            self.assertTrue(
+                {x[0] for x in first["train"]}.isdisjoint(
+                    x[0] for x in first["validation"]
+                )
+            )
+            with self.assertRaises(ValueError):
+                play(p, steps=1)
+            second = play(p, steps=150, research_store=db)["research"]
+            self.assertEqual(first["release"], second["release"])
+            self.assertGreater(second["predictions"], first["predictions"])
+            self.assertEqual(second["mismatches"], 0)

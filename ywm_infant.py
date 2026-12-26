@@ -154,6 +154,7 @@ class Mind:
     def __init__(self, memory, skills=True):
         self.m = memory
         self.skills = skills
+        self.forecast = None
         self.root = None
         self.index = None
 
@@ -171,6 +172,8 @@ class Mind:
             self.root = graph(m["model"])[m["model"]["active"]["step"]]
 
         def step(pos, a):
+            if self.forecast is not None and a in motion:
+                return self.forecast(pos, motion[a])
             return project(self.root, pos, motion[a]) if a in motion else pos
 
         peers = set(s.peers)

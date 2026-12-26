@@ -126,9 +126,12 @@ class Runtime:
         habitat=None,
         replay=None,
         live=False,
+        research_store=None,
     ):
         if mode == "world":
-            return play(self.path, seed, agents, habitat, steps, replay, live)
+            return play(
+                self.path, seed, agents, habitat, steps, replay, live, research_store
+            )
         if mode == "revert":
             return revert(self.path)
         if mode == "stream":
@@ -201,6 +204,7 @@ if __name__ == "__main__":
     parser.add_argument("--steps", type=int, default=600)
     parser.add_argument("--agents", type=int, choices=(1, 2))
     parser.add_argument("--habitat", choices=("grove", "islands"))
+    parser.add_argument("--research-store")
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--replay")
     args = vars(parser.parse_args())

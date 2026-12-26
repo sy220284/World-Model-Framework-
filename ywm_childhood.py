@@ -48,6 +48,7 @@ def summary(data):
     if not data:
         return None
     return dict(
+        research=data.get("research"),
         age=data["age"],
         episode=data["episode"],
         mode=data["mode"],
@@ -70,11 +71,18 @@ def summary(data):
 
 
 class Life:
-    def __init__(self, data, learning=True, skills=True):
+    def __init__(self, data, learning=True, skills=True, research_store=None):
         self.data = data
         self.learning = learning
         self.minds = [Mind(m, skills) for m in data["people"]]
         self.locals = data.get("local", [])
+        self.research_store = research_store
+        if data.get("research") and not research_store:
+            raise ValueError("resume this world with --research-store")
+        if data.get("research", {}).get("release"):
+            from ywm_world_research import predictor
+
+            self.minds[0].forecast = predictor(research_store, data["research"])
 
     def tick(self):
         data = self.data
@@ -85,9 +93,28 @@ class Life:
             data["episode"] += 1
         s = data["current"]
         rng = Random(f"{s['seed']}/{s['tick']}")
+        if self.research_store:
+            before = tuple(s["positions"][0])
+            moves = dict(self.minds[0].m["motion"])
         decisions = interact(
             Habitat(s), self.minds, self.locals, s["seed"], rng, self.learning
         )
+        if self.research_store:
+            from ywm_world_research import observe, predictor
+
+            shift = moves.get(str(decisions[0][0]))
+            first = self.minds[0]
+            if first.forecast is None:
+                observe(self.research_store, data, s, before, shift)
+                if data["research"]["release"]:
+                    first.forecast = predictor(self.research_store, data["research"])
+            elif shift and tuple(s["positions"][0]) != before:
+                data["research"]["predictions"] += 1
+                if first.forecast(before, shift) != tuple(s["positions"][0]):
+                    data["research"]["mismatches"] += 1
+                    raise ValueError(
+                        "research motion disagreed with observed free step"
+                    )
         data["age"] += 1
         if any(min(b) <= 0 for b in s["bodies"]) or s["tick"] >= 240:
             row = {
@@ -137,7 +164,16 @@ def display(f):
     )
 
 
-def play(path, seed=None, agents=None, mode=None, steps=600, replay=None, live=False):
+def play(
+    path,
+    seed=None,
+    agents=None,
+    mode=None,
+    steps=600,
+    replay=None,
+    live=False,
+    research_store=None,
+):
     if not 1 <= steps <= 1000000 or (replay and steps > 10000):
         raise ValueError("invalid step count")
     if replay and Path(path).resolve() == Path(replay).resolve():
@@ -156,7 +192,11 @@ def play(path, seed=None, agents=None, mode=None, steps=600, replay=None, live=F
         for k, v in (("seed", seed), ("agents", agents), ("mode", mode))
     ):
         raise ValueError("incompatible world, use another checkpoint")
-    life = Life(data)
+    if research_store and Path(research_store).resolve() in {
+        Path(p).resolve() for p in (path, replay) if p
+    }:
+        raise ValueError("research store must be separate")
+    life = Life(data, research_store=research_store)
     frames = []
     try:
         for i in range(steps):
