@@ -486,7 +486,12 @@ class _Search:
             yield from _interleave(terms(x) for x in frontier)
         return _interleave(stream(op) for op in OP_ARITY)
 
-    def run(self):
+    def run(self, joint=False, priors=()):
+        if joint:
+            from .joint import propose
+            propose(self, priors=priors)
+            if not self.ready():
+                return
         self.seed()
         variables=tuple(Expr.var(name) for name in self.names)
         neutrals=(Expr.const(0),Expr.const(1))
@@ -535,7 +540,7 @@ class _Search:
 
 def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=None,
                   tolerance=1e-8,max_nodes=64,expanded_node_budget=None,
-                  evidence=None,train_ids=None,validation_ids=None):
+                  evidence=None,train_ids=None,validation_ids=None,joint=False,priors=()):
     """Search an independent scalar task using the experimental scheduler.
 
     Candidate budget counts training score attempts including invalid ones;
@@ -580,7 +585,13 @@ def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=
         if len(val)!=len(set(val)) or set(val)&{tuple(row.items()) for row in rows}:
             raise ValueError("duplicate or exposed validation inputs")
     search=_Search(rows,targets,names,budget,max_nodes,expanded_node_budget,tolerance)
-    search.run()
+    if type(joint) is not bool or type(priors) is not tuple or len(priors)>12 or (priors and not joint):
+        raise ValueError("invalid joint search options")
+    for expr in priors:
+        if not isinstance(expr,Expr) or expr.size()>max_nodes:
+            raise ValueError("invalid prior")
+        expr.validate(allowed_vars=names)
+    search.run(joint,priors)
     best=search.best
     cap=Capability(names,best.expr) if best is not None else None
     loss=best.loss if best is not None else None
