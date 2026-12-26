@@ -66,7 +66,10 @@ def run(job):
             assert len(batch['group'])==10
             for j,r in enumerate(batch['group']):
                 name,family,final = task(seed,i,j,'final')
-                assert name==r['source'] and r['trials']<=64 and r['nodes']<=4096
+                limit = 65 if mode in ('wide','reserve') else 64
+                assert name==r['source'] and r['trials']<=limit and r['nodes']<=64*limit
+                if mode=='reserve':
+                    assert r['trials']-r['extra']<=64 and r['extra']<=1 and r['columns']<=192
                 _,_,train,val = batches[i][j]
                 assert len({tuple(x.values()) for x,y in train+val+final})==68
                 model = r.pop('model')

@@ -23,14 +23,14 @@ def _agreement(left,right):
     return min(1.,abs(sumprod(left[0],right[0])/left[1]/right[1]))
 
 
-def variations(pool):
+def variations(pool, *, depth_first=False):
     """Grow one more edge and recombine features of distinct origin."""
     from .joint_transfer import Proposal
     result = {p.feature.digest():p for p in pool}
     def add(expr,source,op,other=None):
         if expr.size()<=32:
             result.setdefault(expr.digest(),Proposal(expr,source,op,other))
-    for p in pool[:12]:
+    for p in pool[:36 if depth_first else 12]:
         for op in ('sin','cos','tanh','abs'):
             add(Expr.call(op,p.feature),p.parent,p.operation+'/'+op)
     for a,b in combinations(pool[:16],2):
@@ -100,3 +100,52 @@ class Policy:
             if cid in pending:
                 self.ancestry.setdefault(cid,pending[cid])
         self.epoch += 1
+
+
+def reserve_fit(search, priors):
+    """Use the final reserved score only after a failed primary training fit."""
+    from itertools import combinations_with_replacement
+    from .joint import _Basis
+    from .residual_graph import _projected_energy
+    if (not priors or not search.ready() or len(search.names)>4
+            or not 16<=len(search.rows)<=128):
+        return
+    original = search.best
+    stats = dict(projections=0,orthogonalization_rows=0,dependent=0,screened=0)
+    search.begin('reserve')
+    try:
+        basis = _Basis(search.targets,stats)
+        xs = tuple(map(Expr.var,search.names))
+        products = (Expr.call('mul',a,b) for a,b in combinations_with_replacement(xs,2))
+        for term in (Expr.const(1),*xs,*products):
+            projected = basis.project(search.cache.predict(term))
+            if projected:
+                basis.append((term,False),projected)
+        residual = search.targets
+        for q,w in zip(basis.q,basis.qty):
+            residual = [v-w*a for v,a in zip(residual,q)]
+        best,score = None,0.
+        for prior in priors:
+            try:
+                column = search.cache.predict(prior)
+                gain = _projected_energy(column,basis.q,residual)
+            except (ArithmeticError,ValueError):
+                continue
+            stats['screened'] += 1
+            if gain>score:
+                best,score = (prior,column),gain
+        if best is not None:
+            prior,column = best
+            projected = basis.project(column)
+            if projected:
+                basis.append((prior,False),projected)
+                stats['prior'] = prior.digest()
+                search.coefficients += 1
+                search.score(basis.expression(),expand=False)
+    except (ArithmeticError,ValueError):
+        stats['numerical_failure'] = True
+    finally:
+        if not search.best or search.best.loss>search.tolerance:
+            search.best = original
+        search.end()
+        search.stages[-1].update(stats,accepted=search.best is not original)

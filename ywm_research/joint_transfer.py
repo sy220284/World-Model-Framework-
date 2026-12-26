@@ -87,7 +87,7 @@ CONTEXT_MODES = ("sketch","context","graph")
 class TransferStudy:
     """One declared dimensionless input schema per study, frozen by generation."""
     def __init__(self, names, *, mode="learned"):
-        if mode not in ("cold","frozen","static","learned","screened","adaptive","protected","guided",*CONTEXT_MODES):
+        if mode not in ("cold","frozen","static","learned","screened","adaptive","protected","guided","reserve",*CONTEXT_MODES):
             raise ValueError("unknown transfer arm")
         self.names = tuple(sorted(names))
         if not 1 <= len(self.names) <= 4 or len(set(self.names)) != len(self.names):
@@ -137,11 +137,15 @@ class TransferStudy:
         screening = self.mode in ("screened","adaptive")
         contextual = self.mode in CONTEXT_MODES
         events = []
-        protect = self.mode in ("protected","guided") or contextual
+        protect = self.mode in ("protected","guided","reserve") or contextual
         pool = _features(self.modules,self.names,self.scores,96 if contextual else 36 if screening or protect else 12) if self.mode != 'cold' else ()
         if self.mode=="graph":
             from .generation_policy import variations
             pool = variations(pool)
+        standby = ()
+        if self.mode=="reserve":
+            from .generation_policy import variations
+            standby = variations(pool,depth_first=True)
         admitted, reports = [], []
         counts, wins = Counter(), Counter()
         seen, ids = self.seen.copy(), self.ids.copy()
@@ -162,7 +166,13 @@ class TransferStudy:
                 proposals,keys,cost = self.policy.rank(pool,x,y,self.mode!="sketch")
             offered = tuple(p.feature for p in proposals)
             result = fit_structure(x,y,validation_rows=vx,validation_targets=vy,
-                                   budget=budget,joint=True,priors=offered,protect=protect)
+                                   budget=budget,joint=True,priors=offered,protect=protect,
+                                   reserve=tuple(p.feature for p in standby) if self.mode=="reserve" else None)
+            extra = next((s for s in result.stages if s["stage"]=="reserve"),{})
+            if self.mode=="reserve":
+                cost.update(reserve_trials=extra.get('trials',0),
+                            reserve_columns=extra.get('screened',0),
+                            recovered=extra.get('accepted',False))
             cap = result.capability
             nodes = {node.digest() for node in _nodes(cap.expr)} if cap else set()
             # Feedback for generation policy comes only from the training fit.
@@ -195,8 +205,14 @@ class TransferStudy:
                 except ValueError:
                     pass
                 else:
-                    admitted.append(witness)
+                    # Only original protected successes may change the primary
+                    # lineage. Supplemental solves cannot displace its modules.
+                    if not extra.get("accepted"):
+                        admitted.append(witness)
                     verified = True
+            if extra.get("accepted"):
+                matches = [p for p in standby if p.feature.digest()==extra['prior']
+                           and extra['prior'] in nodes]
             reports.append(dict(source=source, capability=cap, verified=verified,
                                 trials=result.trials, nodes=result.expanded_nodes, screening=cost,
                                 matched_parents=sorted({k for p in matches for k in (p.parent,p.other) if k})))
