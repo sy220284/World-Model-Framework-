@@ -141,6 +141,25 @@ def main():
     exp.add_argument("--repeats", type=int, default=1)
     exp.add_argument("--revision", help="optional source revision label")
     exp.add_argument("--output", type=Path)
+    representation.add_argument("--allow-weak-baseline", dest="require_superiority",
+                                action="store_false", help="Historical experiments only: compare with the mean for admission")
+    offline=sub.add_parser("publish-offline",help="Replay a relation or paired discovery and require independent new evidence")
+    for arg in ("store","train","validation","final","fresh"):
+        offline.add_argument("--"+arg,type=Path,required=True)
+    offline.add_argument("--source",required=True)
+    offline.add_argument("--context",required=True)
+    offline.add_argument("--fields",nargs="+",required=True)
+    offline.add_argument("--changed")
+    offline.add_argument("--grow",action="store_true")
+    offline.add_argument("--budget",type=int,default=96)
+    recursive=sub.add_parser("recursive-advance",help="Replay and extend a pinned research generation")
+    recursive.add_argument("--store",type=Path,required=True)
+    recursive.add_argument("--request",type=Path,required=True)
+    migrate=sub.add_parser("stage-migrate",help="Revalidate a blocked task against explicit producer replacements")
+    for arg in ("store","train-query","train-outcomes","validation-query","validation-outcomes","replacements"):
+        migrate.add_argument("--"+arg,type=Path,required=True)
+    migrate.add_argument("--release",required=True)
+    migrate.add_argument("--budget",type=int,default=100)
     args = parser.parse_args()
     if args.command == "demo":
         from .runtime import demo
@@ -192,6 +211,25 @@ def main():
             if args.train_output and result["training_count"]:
                 with args.train_output.open("x",encoding="utf-8") as f:
                     f.write(result["training_jsonl"])
+    elif args.command == "recursive-advance":
+        from .recursive_store import advance
+        result=advance(args.store,**json.loads(args.request.read_text(encoding="utf-8")))
+    elif args.command == "publish-offline":
+        from .runtime import _load_world
+        from .offline_tasks import publish_offline
+        from .memory import Memory
+        with Memory(args.store) as memory:
+            result=publish_offline(memory,*map(_load_world,(args.train,args.validation,args.final,args.fresh)),
+                source=args.source,context=args.context,fields=args.fields,changed=args.changed,
+                budget=args.budget,grow=args.grow)
+    elif args.command == "stage-migrate":
+        from .runtime import _load_world
+        from .stage_tasks import revalidate_downstream
+        from .memory import Memory
+        with Memory(args.store) as memory:
+            result=revalidate_downstream(memory,args.release,json.loads(args.replacements.read_text(encoding="utf-8")),
+                *map(_load_world,(args.train_query,args.train_outcomes,args.validation_query,args.validation_outcomes)),
+                budget=args.budget)
     elif args.command == "stage-task-learn":
         from .memory import Memory
         from .runtime import _load_world
@@ -255,7 +293,7 @@ def main():
         result = train_external(train_path=args.train,selection_path=args.selection,source=args.source,
                                 features=args.features,targets=args.targets,window=args.window,ahead=args.ahead,
                                 epochs=args.epochs,latent_dim=args.latent_dim,seed=args.seed,
-                                learning_rate=args.learning_rate,output=args.output)
+                                learning_rate=args.learning_rate,output=args.output,require_superiority=args.require_superiority)
     elif args.command == "predict-future":
         from .representation_cli import forecast_external
         result = forecast_external(model_path=args.model,observations_path=args.observations,

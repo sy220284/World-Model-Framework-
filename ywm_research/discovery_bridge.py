@@ -7,10 +7,10 @@ deliberately limited to observed-only, same-frame inventory, knowledge and
 abstract puzzle tasks; no measurement calls or environment actions occur.
 """
 import math
+from .facts import _merge_observed_fact, check_facts as _check_admission_facts
 
 from .active_discovery import (
     EvaluationCase, FrozenDiscovery, ObservableField, _input_fingerprint, _pool_manifest,
-    _merge_observed_fact,
     _validate_frozen, evaluate_discovery,
 )
 from .memory import Memory, canonical_hash
@@ -84,21 +84,6 @@ def _cases(batches,expected,lookup,role,selected_id,fields):
             refs.append((c,{"kind":"discovery_evaluation_exposure","contract_id":cid,
                             "role":role,"observed":c.target_value is not None,"case_hash":case_hash}))
     return count,ids,episodes,inputs,refs
-
-
-def _check_admission_facts(query,outcomes,fields):
-    """Same-role raw worlds may repeat facts, but cannot contradict them."""
-    facts,aliases={},{}
-    for world in (query,outcomes):
-        for row in world.observations:
-            for name,value in row.attributes.items():
-                field=fields.get(name)
-                if field is not None and value.kind!="unknown" and (
-                    value.kind!="number" or value.unit!=field.unit):
-                    raise ValueError("fresh admission fact contradicts declared field kind or unit")
-                _merge_observed_fact(facts,aliases,(row.episode,row.entity),row.time,
-                    name,value.unit,value.value,field.alias_group if field is not None else None,
-                    kind=value.kind)
 
 
 def _strict_score(cap,rows,targets):

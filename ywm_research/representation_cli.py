@@ -8,7 +8,7 @@ from .representation import RepresentationSpec, PredictiveRepresentation, fit_re
 
 
 def train_external(*, train_path, selection_path, source, features, targets, window, ahead,
-                   epochs, latent_dim, seed, learning_rate, output):
+                   epochs, latent_dim, seed, learning_rate, output, require_superiority=True):
     path = Path(output)
     if path.exists():
         raise FileExistsError("representation output already exists; choose a new path")
@@ -34,7 +34,7 @@ def train_external(*, train_path, selection_path, source, features, targets, win
     selecting=samples(selection,"validation")
     validate_split_isolation(training,selecting)
     fit=fit_representation(training,selecting,spec=RepresentationSpec.from_temporal(spec),
-                           latent_dim=latent_dim,seed=seed,epochs=epochs,learning_rate=learning_rate)
+                           latent_dim=latent_dim,seed=seed,epochs=epochs,learning_rate=learning_rate,require_superiority=require_superiority)
     record={"temporal_spec":spec.to_record(),"fit":fit.to_record(),
             "data":{"source":source,"train_digest":train.digest(),"selection_digest":selection.digest(),
                     "training_observations":len(train.observations),"selection_observations":len(selection.observations)}}

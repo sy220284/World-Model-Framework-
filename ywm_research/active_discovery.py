@@ -8,6 +8,7 @@ heuristic acquisition score, not calibrated mutual information.
 """
 from __future__ import annotations
 
+from .facts import _merge_observed_fact
 from dataclasses import dataclass, field, KW_ONLY
 from hashlib import sha256
 from types import MappingProxyType
@@ -235,25 +236,6 @@ def _input_fingerprint(contract,row,times,anchor):
     units=dict(contract.feature_units)
     return _digest([contract.domain,[[name,units[name],anchor-times[name],row[name]]
                                      for name in contract.features]])
-
-
-def _merge_observed_fact(facts,aliases,owner,time,name,unit,value,alias_group=None,*,kind="number"):
-    """Require equal known facts sharing a logical identity and declared alias.
-
-    Shared observations may appear in multiple contracts in the same role;
-    an unknown does not assert a value. Identity includes episode/entity in
-    owner, actual observation time, and the field or declared quantity alias.
-    """
-    if kind=="unknown":
-        return
-    datum=(kind,unit,value)
-    key=(*owner,time,name)
-    if facts.setdefault(key,datum)!=datum:
-        raise ValueError('inconsistent observed field for one episode/entity/time')
-    if alias_group is not None:
-        key=(*owner,time,alias_group)
-        if aliases.setdefault(key,datum)!=datum:
-            raise ValueError('inconsistent declared alias observations')
 
 
 def _pool_manifest(fields,contracts,offers):

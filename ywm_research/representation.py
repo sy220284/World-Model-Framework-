@@ -419,9 +419,10 @@ class RepresentationFit:
     epochs: int
     wall_seconds: float
     cpu_seconds: float
+    comparison: dict
 
     def to_record(self):
-        return {"model":self.model.to_record() if self.model else None,"status":self.status,
+        return {"comparison":self.comparison,"model":self.model.to_record() if self.model else None,"status":self.status,
                 "reason":self.reason,"train":self.train.to_record(),"selection":self.selection.to_record(),
                 "sample_count":self.sample_count,"epochs":self.epochs,"wall_seconds":self.wall_seconds,
                 "cpu_seconds":self.cpu_seconds}
@@ -431,7 +432,7 @@ def fit_representation(train,selection,*,spec:RepresentationSpec,latent_dim:int=
                        epochs:int=250,learning_rate:float=.04,variance_floor:float=.05,
                        variance_weight:float=1.0,covariance_weight:float=.3,
                        minimum_variance:float=.005,minimum_effective_rank:float|None=None,
-                       min_relative_gain:float=.01,strict_context_isolation:bool=False):
+                       min_relative_gain:float=.01,strict_context_isolation:bool=False,require_superiority:bool=False):
     """Learn a frozen representation using future observations, not task labels.
 
     Selection is used once to veto the candidate; it never enters normalization
@@ -530,5 +531,14 @@ def fit_representation(train,selection,*,spec:RepresentationSpec,latent_dim:int=
         result,reason=None,"insufficient_future_column_evidence"
     elif val_metrics.normalized_mse+1e-12>=val_metrics.baseline_normalized_mse*(1-gain):
         result,reason=None,"no_independent_prediction_gain"
+    comparison={"preferred":False,"reason":reason}
+    if result is not None:
+        from .comparators import compare
+        try:
+            comparison=compare(candidate,rows,val,val_metrics,gain)
+        except (ArithmeticError,ValueError):
+            comparison={"preferred":False,"reason":"comparator_unavailable"}
+        if require_superiority and not comparison["preferred"]:
+            result,reason=None,"no_strong_baseline_gain"
     return RepresentationFit(result,"accepted" if result else "rejected",reason,train_metrics,val_metrics,n,
-                             epochs,perf_counter()-started,process_time()-cpu)
+                             epochs,perf_counter()-started,process_time()-cpu,comparison)

@@ -631,6 +631,9 @@ class Memory:
         raw_ids=({label[key] for role in ("train","validation")
                   for label in request["proof"][role]["labels"] for key in ("query_id","outcome_id")}
                  | {r["sample_id"] for refs in request["prior_exposures"].values() for r in refs})
+        discovery = request["proof"]["discovery"]
+        proposed.update(discovery.get("fresh_episodes", []))
+        raw_ids.update(discovery.get("fresh_ids", []))
         known_episodes={r[0] for r in self._db.execute("SELECT episode FROM sample_groups WHERE source=?",(source,))}
         known_ids={r[0] for r in self._db.execute("SELECT sample_id FROM samples WHERE source=?",(source,))}
         if proposed&known_episodes or raw_ids&known_ids:
@@ -650,6 +653,7 @@ class Memory:
             # invent missing historical outcome identities.
             prior_raw={label[key] for role in ("train","validation")
                        for label in proof[role].get("labels",[]) for key in ("query_id","outcome_id")}
+            prior_raw.update(proof.get("discovery",{}).get("fresh_ids", []))
             if raw_ids&prior_raw:
                 raise ValueError("discovery raw identity already used in earlier logical stage evidence")
 
@@ -799,6 +803,9 @@ class Memory:
             prior=event["request"]
             if prior["proof"]["source"]!=source:
                 continue
+            discovery = prior["proof"].get("discovery", {})
+            if raw_ids.intersection(discovery.get("fresh_ids", [])) or proposed.intersection(discovery.get("fresh_episodes", [])):
+                raise ValueError("stage overlaps a fresh discovery evaluation")
             old="label_identity_version" not in prior["proof"]
             upstream=event["release"]["id"] in producers
             if not old and not upstream:
@@ -924,6 +931,21 @@ class Memory:
                 or any(not isinstance(refs,list) or any(r["source"]!=proof["source"] for r in refs)
                        for refs in prior.values())):
             raise ValueError("discovery admission proof does not bind the actual program and exposure roles")
+        if "offline" in discovery:
+            key = canonical_hash(discovery["offline"])
+            confirmation = discovery["original_confirmation"]
+            numeric = request["content"]["signature"]["numeric_contract"]
+            task = request["content"]["signature"]["task_contract"]
+            errors = discovery["max_absolute_errors"]
+            passed = all(type(x) in (int, float) and 0 <= x <= 1e-8 for x in request["losses"].values())
+            passed = passed and all(type(errors[k]) in (int, float) and 0 <= errors[k] <= 1e-4
+                                    for k in ("train","validation"))
+            if (confirmation.get("confirmed") is not True or key != discovery["contract_id"]
+                    or task["meaning"] != "offline."+key or numeric["target"] != "estimate."+key
+                    or task["timing"]["horizon"] != 1 or passed != request["passed"]
+                    or not all(prior.values())):
+                raise ValueError("invalid replayed offline discovery admission")
+            return
         confirmation=discovery.get("original_confirmation")
         limits=discovery.get("limits")
         errors=discovery.get("max_absolute_errors")

@@ -60,6 +60,8 @@ def review_stage_feedback(memory, steps, query, receipt, outcomes, *, source,
         raise ValueError("versioned task outcomes require learn_stage_task with raw fact/outcome pairs and producer replay; legacy feedback manifest cannot bind this contract")
     if query.domain != outcomes.domain or query.domain != contract.domain:
         raise ValueError("feedback domain mismatch")
+    from .facts import check_facts
+    check_facts(query,outcomes)
     # Validate tolerance before any intake side effects.
     detector = GapDetector(abs_tol=abs_tol)
     current = _verify_prefix(memory, plan, query, receipt, index)

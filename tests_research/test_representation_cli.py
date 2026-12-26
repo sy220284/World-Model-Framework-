@@ -30,11 +30,16 @@ class RepresentationCLI(unittest.TestCase):
             records(train,"train",32,17)
             records(selection,"selection",12,23)
             records(query,"query",2,31,count=2)
-            train_run=subprocess.run([sys.executable,"-m","ywm_research","train-representation",
+            cmd=[sys.executable,"-m","ywm_research","train-representation",
                         "--train",str(train),"--selection",str(selection),"--source","synthetic-test",
                         "--features","stock","rate","--targets","stock","rate","--window","2",
-                        "--epochs","350","--latent-dim","2","--seed","7","--output",str(model)],
-                        check=True,capture_output=True,text=True)
+                        "--epochs","350","--latent-dim","2","--seed","7","--output",str(model)]
+            strict=json.loads(subprocess.check_output(cmd))
+            self.assertEqual(strict["fit"]["reason"],"no_strong_baseline_gain")
+            self.assertIsNone(strict["fit"]["model"])
+            train_run=subprocess.run(cmd[:-1]+[str(root/"research.json"),"--allow-weak-baseline"],
+                                     check=True,capture_output=True,text=True)
+            model=root/"research.json"
             result=json.loads(train_run.stdout)
             self.assertEqual(result["fit"]["status"],"accepted",result["fit"]["reason"])
             self.assertIsNotNone(result["fit"]["model"])

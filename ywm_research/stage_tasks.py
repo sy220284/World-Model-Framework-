@@ -238,6 +238,8 @@ def _pair_outcomes(step, query, outcomes):
             or query.domain!=step.contract.domain or outcomes.domain!=query.domain
             or not 1<=len(query.observations)<=4096 or len(outcomes.observations)!=len(query.observations)):
         raise ValueError("task requires bounded matched fact and outcome worlds")
+    from .facts import check_facts
+    check_facts(query,outcomes)
     expected={(q.episode,q.entity,q.time+step.task_contract.horizon) for q in query.observations}
     index={(o.episode,o.entity,o.time):o for o in outcomes.observations}
     if set(index)!=expected:
@@ -447,3 +449,41 @@ def suggest_plan(memory,world,goal):
     envelope={"version":VERSION,"steps":[s.to_record() for s in steps],"release_ids":list(ids)}
     return {"status":"ready","goal":goal.to_record(),"plan":envelope,
             "release_ids":list(ids),"scope":"typed_structure_preview_not_numeric_execution"}
+
+
+def revalidate_downstream(memory, release_id, replacements, train_query, train_outcomes,
+                          validation_query, validation_outcomes, *, budget=100):
+    """Explicit migration of a single affected task, in dependency order."""
+    from dataclasses import replace
+    from .stage_runtime import run_stages
+
+    old = memory.get(release_id)
+    if old["status"] != "active" or not replacements:
+        raise ValueError("require a blocked active task and explicit replacement IDs")
+    proof, _ = memory.verify_stage_task_release(release_id, old["evidence"])
+    step = _step(old)
+    inputs, changed = [], set()
+    for slot in step.task_contract.inputs:
+        ref = slot.producer
+        if ref and ref.release_id in replacements:
+            previous = memory.get(ref.release_id)
+            current = memory.get(replacements[ref.release_id])
+            producer = _step(current)
+            if (current["status"] != "active" or previous["status"] == "active"
+                    or TaskGoal.from_step(_step(previous)) != TaskGoal.from_step(producer)
+                    or producer.stage.value != ref.stage):
+                raise ValueError("replacement must preserve meaning and replace an inactive producer")
+            slot = replace(slot, producer=replace(ref, release_id=current["id"],
+                                                  signature_hash=canonical_hash(producer.signature())))
+            changed.add(ref.release_id)
+        inputs.append(slot)
+    if changed != set(replacements):
+        raise ValueError("unexpected replacement")
+    new = replace(step, task_contract=replace(step.task_contract, inputs=tuple(inputs)))
+    _, producers = _closure(memory, new)
+    result = learn_stage_task(memory, new, train_query, train_outcomes, validation_query,
+                              validation_outcomes, source=proof["source"], budget=budget,
+                              producer_steps=producers,
+                              train_receipt=run_stages(memory, producers, train_query),
+                              validation_receipt=run_stages(memory, producers, validation_query))
+    return dict(result, previous=release_id, step=new.to_record())
