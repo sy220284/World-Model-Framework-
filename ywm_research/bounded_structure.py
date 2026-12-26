@@ -486,10 +486,10 @@ class _Search:
             yield from _interleave(terms(x) for x in frontier)
         return _interleave(stream(op) for op in OP_ARITY)
 
-    def run(self, joint=False, priors=(), nested=False,deep=False):
+    def run(self, joint=False, priors=(), nested=False,deep=False,protect=False):
         if joint:
             from .joint import propose
-            propose(self, priors=priors)
+            propose(self, priors=priors, protect=protect)
             if not self.ready():
                 return
         if deep:
@@ -550,7 +550,7 @@ class _Search:
 
 def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=None,
                   tolerance=1e-8,max_nodes=64,expanded_node_budget=None,
-                  evidence=None,train_ids=None,validation_ids=None,joint=False,priors=(),nested=False,deep=False):
+                  evidence=None,train_ids=None,validation_ids=None,joint=False,priors=(),nested=False,deep=False,protect=False):
     """Search an independent scalar task using the experimental scheduler.
 
     Candidate budget counts training score attempts including invalid ones;
@@ -595,7 +595,9 @@ def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=
         if len(val)!=len(set(val)) or set(val)&{tuple(row.items()) for row in rows}:
             raise ValueError("duplicate or exposed validation inputs")
     search=_Search(rows,targets,names,budget,max_nodes,expanded_node_budget,tolerance)
-    if type(joint) is not bool or type(priors) is not tuple or len(priors)>12 or (priors and not joint):
+    if type(protect) is not bool or (protect and not joint):
+        raise ValueError("protected transfer requires joint search")
+    if type(joint) is not bool or type(priors) is not tuple or len(priors)>(36 if protect else 12) or (priors and not joint):
         raise ValueError("invalid joint search options")
     for expr in priors:
         if not isinstance(expr,Expr) or expr.size()>max_nodes:
@@ -605,7 +607,7 @@ def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=
         raise ValueError("nested refinement requires joint search")
     if type(deep) is not bool or (deep and not nested):
         raise ValueError("deep refinement requires nested search")
-    search.run(joint,priors,nested,deep)
+    search.run(joint,priors,nested,deep,protect)
     best=search.best
     cap=Capability(names,best.expr) if best is not None else None
     loss=best.loss if best is not None else None

@@ -101,7 +101,7 @@ def _nonlinear(xs):
                 yield C(op, C(inner, x,y))
 
 
-def propose(search, *, priors=()):
+def propose(search, *, priors=(), protect=False):
     """Limit auxiliary work independently of full forward candidate scores."""
     n = len(search.rows)
     if n < 6 or n > 2048 or len(search.names) > 8 or search.budget < 8:
@@ -162,7 +162,7 @@ def propose(search, *, priors=()):
         # Partial regression measures conditional contribution after removing
         # the span of all selected terms. At most three greedy additions.
         pool = []
-        for expr in chain(islice(priors, 12), _nonlinear(xs), cross):
+        for expr in chain(() if protect else islice(priors,12), _nonlinear(xs), cross):
             flags = (True,) if expr in cross else (False, True)
             for den in flags:
                 term = (expr, den)
@@ -175,8 +175,8 @@ def propose(search, *, priors=()):
             if len(cache) >= width:
                 break
         if priors:
-            stats["prior_digests"] = [p.digest() for p in priors if (p,False) in pool]
-        for _ in range(3):
+            stats["prior_digests"] = [] if protect else [p.digest() for p in priors if (p,False) in pool]
+        for iteration in range(3):
             if not search.ready() or len(basis.q) >= ceiling:
                 return
             best = None
@@ -184,9 +184,29 @@ def propose(search, *, priors=()):
                 projected = basis.project(cache[term])
                 if projected and (best is None or abs(projected[2]) > abs(best[1][2])):
                     best = term, projected
+            # Keep the full native dictionary. Project at most 36 borrowed
+            # columns once on the already fitted basis, without displacing
+            # native columns or fitting a second model. Ties stay local.
+            if iteration == 0 and protect and priors:
+                energy = math.sumprod(search.targets,search.targets)
+                remaining = energy-math.sumprod(basis.qty,basis.qty)
+                if not best or remaining-best[1][2]**2 > 1e-13*energy:
+                    for prior in priors:
+                        term = (prior,False)
+                        if term in cache:
+                            continue
+                        try:
+                            proposal = basis.project(search.cache.predict(prior))
+                        except (ArithmeticError,ValueError):
+                            stats["failed_columns"] += 1
+                            continue
+                        stats["prior_digests"].append(prior.digest())
+                        if proposal and (not best or abs(proposal[2]) > abs(best[1][2])+1e-12):
+                            best = term,proposal
             if not best:
                 break
-            pool.remove(best[0])
+            if best[0] in pool:
+                pool.remove(best[0])
             basis.append(*best)
             offer()
     except (ArithmeticError, ValueError):

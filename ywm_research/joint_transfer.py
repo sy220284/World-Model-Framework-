@@ -83,7 +83,7 @@ def _screen(proposals, names, rows, targets):
 class TransferStudy:
     """One declared dimensionless input schema per study, frozen by generation."""
     def __init__(self, names, *, mode="learned"):
-        if mode not in ("cold","frozen","static","learned","screened","adaptive"):
+        if mode not in ("cold","frozen","static","learned","screened","adaptive","protected","guided"):
             raise ValueError("unknown transfer arm")
         self.names = tuple(sorted(names))
         if not 1 <= len(self.names) <= 4 or len(set(self.names)) != len(self.names):
@@ -128,7 +128,8 @@ class TransferStudy:
         if not 1 <= len(tasks) <= 32:
             raise ValueError("invalid generation size")
         screening = self.mode in ("screened","adaptive")
-        pool = _features(self.modules,self.names,self.scores,36 if screening else 12) if self.mode != 'cold' else ()
+        protect = self.mode in ("protected","guided")
+        pool = _features(self.modules,self.names,self.scores,36 if screening or protect else 12) if self.mode != 'cold' else ()
         admitted, reports = [], []
         counts, wins = Counter(), Counter()
         seen, ids = self.seen.copy(), self.ids.copy()
@@ -147,12 +148,15 @@ class TransferStudy:
             proposals, cost = _screen(pool,self.names,x,y) if screening else (pool,{})
             offered = tuple(p.feature for p in proposals)
             result = fit_structure(x,y,validation_rows=vx,validation_targets=vy,
-                                   budget=budget,joint=True,priors=offered)
+                                   budget=budget,joint=True,priors=offered,protect=protect)
             cap = result.capability
             nodes = {node.digest() for node in _nodes(cap.expr)} if cap else set()
             # Feedback for generation policy comes only from the training fit.
             # Only count proposals actually examined by the joint stage.
             stage = next((s for s in result.stages if s["stage"]=="joint"),{})
+            if protect:
+                cost = dict(extra_columns=len(stage.get("prior_digests",())),
+                            total_projection_rows=stage.get("orthogonalization_rows",0))
             examined = set(stage.get("prior_digests",()))
             selected = set(stage.get("selected_priors",()))
             matches = [p for p in proposals if p.feature.digest() in (nodes & selected)]
@@ -186,7 +190,7 @@ class TransferStudy:
             roots = {_abstract(w.expr)[0].id for w in admitted}
             modules = tuple(m for m in found if m.capability.id not in roots
                             and m.capability.expr.size()<=28)
-        if self.mode in ("learned","adaptive"):
+        if self.mode in ("learned","adaptive","guided"):
             for op,count in counts.items():
                 a,b = self.scores.get(op,(0,0))
                 self.scores[op] = a+wins[op],b+count
