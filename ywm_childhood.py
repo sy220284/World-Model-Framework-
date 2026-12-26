@@ -1,18 +1,26 @@
 """V11. Persist the learner AND its current life. No wall clock in decisions."""
 
+import json
 from copy import deepcopy
+from pathlib import Path
 from random import Random
 from time import sleep
-from pathlib import Path
-import json
-from ywm_infant import Mind, newborn, fresh, record
-from ywm_habitat import Habitat, Environment, habitat
+
+from ywm_deliberation import POLICIES, Deliberate, finish
+from ywm_habitat import Environment, Habitat, habitat
+from ywm_infant import Mind, end_option, fresh, newborn, record
 from ywm_store import Library
 
 
-def birth(seed, agents, mode):
+def birth(seed, agents, mode, policy="classic", settle=None):
+    if policy not in POLICIES or (
+        settle is not None and (type(settle) != int or settle < 1)
+    ):
+        raise ValueError("invalid policy or settlement episode")
     return dict(
         abi=1,
+        policy=policy,
+        settle=settle,
         seed=seed,
         agents=agents,
         mode=mode,
@@ -32,6 +40,9 @@ def interact(env: Environment, minds, locals_, episode, rng, learning=True):
     ]
     env.advance([a for a, _ in decisions])
     for i, mind in enumerate(minds):
+        if isinstance(mind, Deliberate):
+            mind.observe(locals_[i], seen[i], decisions[i][0], env.sense(i), episode)
+            continue
         record(
             mind.m,
             locals_[i],
@@ -44,11 +55,46 @@ def interact(env: Environment, minds, locals_, episode, rng, learning=True):
     return decisions
 
 
+def growth_report(data, i):
+    m = data["people"][i]
+    g = m["growth"]
+    local = data["local"][i]
+    return dict(
+        peak_nodes=g["peak_nodes"],
+        nodes=g["nodes"],
+        rollouts=g["rollouts"],
+        body_mae=g["mae_sum"] / g["scored"] if g["scored"] else None,
+        active={
+            kind: sum(p["kind"] == kind and p["active"] for p in g["programs"].values())
+            for kind in ("apply", "reach", "chain")
+        },
+        outcomes=g["outcomes"],
+        running=bool(local.get("run")),
+        chain_calls=g["chain_calls"],
+        hints=g.get("hints", 0),
+        goal=local["goal"],
+        deadline=local.get("deadline"),
+        target=local.get("target"),
+        calls=local.get("calls"),
+        prediction=local.get("prediction"),
+        alternative=local.get("alternative"),
+        published={
+            key: {
+                k: row.get(k) for k in ("release", "suspended", "checked", "mismatches")
+            }
+            for key, row in g.get("published", {}).items()
+        },
+        recovery_samples={k: len(v) for k, v in g["recovery"].items()},
+    )
+
+
 def summary(data):
     if not data:
         return None
     return dict(
         research=data.get("research"),
+        policy=data.get("policy", "classic"),
+        settled=bool(data.get("settle") and data["episode"] >= data["settle"]),
         age=data["age"],
         episode=data["episode"],
         mode=data["mode"],
@@ -58,13 +104,20 @@ def summary(data):
                 motions=len(m["motion"]),
                 rules=len(m["effects"]),
                 position_model=bool(m["model"]["active"]),
-                proposed=len(m["skills"]),
-                active=sum(x["active"] for x in m["skills"].values()),
+                growth=growth_report(data, i)
+                if "growth" in m and data.get("local")
+                else None,
+                proposed=len(m.get("growth", {}).get("programs", m["skills"])),
+                active=sum(
+                    x["active"]
+                    for x in m.get("growth", {}).get("programs", m["skills"]).values()
+                ),
+                option_outcomes=m.get("option_outcomes", {}),
                 activations=m["activations"],
                 completed=m["completions"],
                 peer_contexts=len(m["peers"]),
             )
-            for m in data["people"]
+            for i, m in enumerate(data["people"])
         ],
         recent=data["recent"][-5:],
     )
@@ -74,11 +127,23 @@ class Life:
     def __init__(self, data, learning=True, skills=True, research_store=None):
         self.data = data
         self.learning = learning
-        self.minds = [Mind(m, skills) for m in data["people"]]
+        policy = data.get("policy", "classic")
+        self.minds = [
+            Mind(m, skills) if policy == "classic" else Deliberate(m, policy, learning)
+            for m in data["people"]
+        ]
         self.locals = data.get("local", [])
         self.research_store = research_store
         if data.get("research") and not research_store:
             raise ValueError("resume this world with --research-store")
+        if (
+            research_store
+            and policy != "classic"
+            and any(m.model.get("published") for m in self.minds)
+        ):
+            from ywm_world_research import restore_costs
+
+            restore_costs(research_store, self.minds)
         if data.get("research", {}).get("release"):
             from ywm_world_research import predictor
 
@@ -93,7 +158,12 @@ class Life:
             data["episode"] += 1
         s = data["current"]
         rng = Random(f"{s['seed']}/{s['tick']}")
+        settled = bool(data.get("settle") and data["episode"] >= data["settle"])
         if self.research_store:
+            bodies = [
+                (tuple(p), tuple(b))
+                for p, b in zip(s["positions"], s["bodies"], strict=True)
+            ]
             before = tuple(s["positions"][0])
             moves = dict(self.minds[0].m["motion"])
         decisions = interact(
@@ -102,13 +172,17 @@ class Life:
         if self.research_store:
             from ywm_world_research import observe, predictor
 
+            if self.learning and isinstance(self.minds[0], Deliberate):
+                from ywm_world_research import observe_costs
+
+                observe_costs(self.research_store, data, self.minds, s, bodies)
             shift = moves.get(str(decisions[0][0]))
             first = self.minds[0]
-            if first.forecast is None:
+            if first.forecast is None and self.learning:
                 observe(self.research_store, data, s, before, shift)
                 if data["research"]["release"]:
                     first.forecast = predictor(self.research_store, data["research"])
-            elif shift and tuple(s["positions"][0]) != before:
+            elif first.forecast and shift and tuple(s["positions"][0]) != before:
                 data["research"]["predictions"] += 1
                 if first.forecast(before, shift) != tuple(s["positions"][0]):
                     data["research"]["mismatches"] += 1
@@ -116,15 +190,34 @@ class Life:
                         "research motion disagreed with observed free step"
                     )
         data["age"] += 1
-        if any(min(b) <= 0 for b in s["bodies"]) or s["tick"] >= 240:
+        dead = any(min(b) <= 0 for b in s["bodies"])
+        if dead or s["tick"] % 240 == 0:
+            if dead or not settled:
+                for agent, local in zip(self.minds, self.locals, strict=True):
+                    finish(
+                        agent.m, local, "death" if dead else "map_end", self.learning
+                    )
+                    end_option(agent.m, local, "death" if dead else "map_end")
             row = {
                 k: deepcopy(s[k])
                 for k in ("seed", "tick", "bodies", "harvest", "blocked")
             }
             row["survived"] = all(min(b) > 0 for b in s["bodies"])
+            if settled:
+                row["elapsed_since_reset"] = s["tick"] - data.get("last_reset", 0)
+                row["survived"] = not dead and row["elapsed_since_reset"] >= 240
+                if dead:
+                    data["last_reset"] = s["tick"]
             data["recent"].append(row)
             del data["recent"][:-100]
-            data["current"] = None
+            if not settled:
+                data["current"] = None
+            elif dead:
+                # Preserve the running world's clock, positions, resources and cooldowns.
+                data["current"] = dict(s, bodies=[[90, 90] for _ in self.minds])
+                for local in self.locals:
+                    local.pop("last_reach", None)
+                    local.update(trail=[], walked=False, stuck=0)
         return s, decisions
 
 
@@ -142,7 +235,17 @@ def frame(life, s, decisions):
         goal=life.locals[0]["goal"],
         motions=len(m["motion"]),
         effects=len(m["effects"]),
-        skills=sum(i["active"] for i in m["skills"].values()),
+        skills=sum(
+            i["active"]
+            for i in m.get("growth", {}).get("programs", m["skills"]).values()
+        ),
+        policy=life.data.get("policy", "classic"),
+        deadline=life.locals[0].get("deadline"),
+        target=life.locals[0].get("target"),
+        calls=life.locals[0].get("calls", []),
+        settled=bool(
+            life.data.get("settle") and life.data["episode"] >= life.data["settle"]
+        ),
         uses=m["activations"],
         completed=m["completions"],
         harvest=s["harvest"][0],
@@ -173,6 +276,8 @@ def play(
     replay=None,
     live=False,
     research_store=None,
+    policy=None,
+    settle=None,
 ):
     if not 1 <= steps <= 1000000 or (replay and steps > 10000):
         raise ValueError("invalid step count")
@@ -184,9 +289,20 @@ def play(
         if seed is None or seed < 0:
             raise ValueError("new world needs a nonnegative seed")
         growth["childhood"] = birth(
-            seed, 1 if agents is None else agents, mode or "grove"
+            seed,
+            1 if agents is None else agents,
+            mode or "grove",
+            policy or "classic",
+            settle,
         )
     data = growth["childhood"]
+    if (
+        policy is not None
+        and policy != data.get("policy", "classic")
+        or settle is not None
+        and settle != data.get("settle")
+    ):
+        raise ValueError("cannot change policy or settlement of an existing checkpoint")
     if data["abi"] != 1 or any(
         v is not None and data[k] != v
         for k, v in (("seed", seed), ("agents", agents), ("mode", mode))
