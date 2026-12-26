@@ -64,20 +64,75 @@ def _difference(expr,pair):
     return expr.evaluate(pair.treatment)-expr.evaluate(pair.baseline)
 
 
-def _estimate(pairs, changed, fields, left, right):
+def _columns(pairs, terms):
+    return [(term, tuple(_difference(term,p) for p in pairs)) for term in terms]
+
+
+def _feature_bank(pairs,changed,fields):
+    from .residual_graph import _VectorColumns
+    cache = _VectorColumns([row for p in pairs for row in (p.baseline,p.treatment)],{})
+    bank = []
+    for term in _features(changed,fields):
+        values = cache.predict(term)
+        bank.append((term,tuple(b-a for a,b in zip(values[::2],values[1::2]))))
+    return bank
+
+
+def _features(changed,fields):
+    # A bounded expansion over all admissible fields, without output roles.
+    x = Expr.var(changed)
+    for name in fields:
+        for binary in ('mul','add','sub'):
+            if name==changed and binary=='sub':
+                continue
+            node = C(binary,x,Expr.var(name))
+            for unary in ('sin','cos','tanh','abs'):
+                yield C(unary,node)
+
+
+def _estimate(pairs, columns, left, right, bank=None):
+
     # Project the response onto treatment differences of a scalar dictionary.
     # For a pair, the remaining orthogonal innovation identifies the contrast
     # coefficient. Reject degenerate columns instead of picking arbitrary ratios.
     y = [p.response[left] for p in pairs]
     stats = dict(projections=0,orthogonalization_rows=0,dependent=0)
     basis = _Basis(y,stats)
-    for term in _terms(changed,fields):
-        col = [_difference(term,p) for p in pairs]
+    for term,col in columns:
         projected = basis.project(col)
         if projected:
             basis.append((term,False),projected)
     if not basis.q:
         return None
+    if bank is not None:
+        from .residual_graph import _projected_energy
+        # Partial out the nuisance response during selection. Refit the
+        # contrast after each edit, never supplying outcomes as inputs.
+        for _ in range(2):
+            axes = list(basis.q)
+            dots = list(basis.qty)
+            if right:
+                nuisance = basis.project([p.response[right] for p in pairs])
+                if not nuisance:
+                    return None
+                axes.append(nuisance[0])
+                dots.append(nuisance[2])
+            residual = y
+            for axis,dot in zip(axes,dots):
+                residual = [a-dot*b for a,b in zip(residual,axis)]
+            energy = math.sumprod(residual,residual)
+            if energy<=1e-20:
+                break
+            score,term,col = max(((_projected_energy(col,axes,residual),term,col)
+                                  for term,col in bank),key=lambda item:item[0])
+            if score<.05*energy:
+                return None
+            proposal = basis.project(col)
+            if not proposal:
+                return None
+            basis.append((term,False),proposal)
+            if score>=(1.-1e-10)*energy:
+                break
     ratio = 0.
     weights = basis.qty.copy()
     if right:
@@ -95,7 +150,7 @@ def _estimate(pairs, changed, fields, left, right):
             weights[j] -= basis.r[i][j]*weights[i]
     expr = _sum(_scaled(term,w) for (term,_),w in zip(basis.terms,weights,strict=True)
                 if abs(w)>1e-9)
-    expr.validate(allowed_vars=fields)
+    expr.validate(allowed_vars=pairs[0].baseline)
     return expr,ratio
 
 
@@ -109,10 +164,10 @@ def _check(pairs,left,right,estimate):
                 passed=energy>1e-5 and peak<=1e-7*max(1.,energy))
 
 
-def discover_interventions(train, validation, final, *, contrasts=True):
+def discover_interventions(train, validation, final, *, contrasts=True, grow=False):
     """Search future fields and learned same-unit contrasts without a target."""
     fields = tuple(train.schema)
-    if (type(contrasts) is not bool or not 2<=len(fields)<=8 or
+    if (type(grow) is not bool or type(contrasts) is not bool or not 2<=len(fields)<=8 or
             any(kind!='number' for kind,_ in train.schema.values())):
         raise ValueError("require two to eight numeric fields")
     seen = (set(),set(),set())
@@ -125,15 +180,27 @@ def discover_interventions(train, validation, final, *, contrasts=True):
                         if train.schema[x][1] and train.schema[x]==train.schema[y])
     reports, nominations = [], []
     for changed,pairs in sorted(training.items()):
+        columns = _columns(pairs,_terms(changed,fields))
+        bank = None
         for left,right in outcomes:
             report = dict(changed=changed,left=left,right=right,unit=train.schema[left][1],
                           confirmed=False)
             reports.append(report)
-            estimate = _estimate(pairs,changed,fields,left,right)
+            estimate = _estimate(pairs,columns,left,right)
+            check = _check(pairs,left,right,estimate) if estimate else None
+            if grow and len(pairs)<=512 and not (check and check['passed']):
+                if bank is None:
+                    bank = _feature_bank(pairs,changed,fields)
+                proposal = _estimate(pairs,columns,left,right,bank)
+                if proposal:
+                    candidate = _check(pairs,left,right,proposal)
+                    if candidate['passed']:
+                        report['growth_columns'] = len(bank)
+                        estimate,check = proposal,candidate
             if estimate is None:
                 report['status'] = 'unidentified'
                 continue
-            report['train'] = _check(pairs,left,right,estimate)
+            report['train'] = check
             report['status'] = 'train'
             if report['train']['passed']:
                 expr,ratio = estimate

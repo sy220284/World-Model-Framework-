@@ -117,6 +117,7 @@ def main():
     paired = sub.add_parser("discover-interventions", help="Study paired offline simulator responses")
     for split in ("train","validation","final"):
         paired.add_argument("--"+split,type=Path,required=True)
+    paired.add_argument("--grow",action="store_true",help="Try up to two nonlinear response terms")
     paired.add_argument("--single-only",action="store_true")
     relations = sub.add_parser("discover-relations", help="Find next-step fields and equal-unit contrasts")
     for split in ("train","validation","final"):
@@ -267,7 +268,7 @@ def main():
         from .interventions import discover_interventions
         from .runtime import _load_world
         result=discover_interventions(_load_world(args.train),_load_world(args.validation),
-                                      _load_world(args.final),contrasts=not args.single_only)
+                                      _load_world(args.final),contrasts=not args.single_only,grow=args.grow)
     elif args.command == "discover-relations":
         from .relation_discovery import discover_relations
         from .runtime import _load_world
