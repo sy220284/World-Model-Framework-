@@ -28,6 +28,7 @@ class Proposal:
     feature: Expr
     parent: str
     operation: str
+    other: str | None = None
 
 
 def _features(modules, names, scores, limit=12):
@@ -80,10 +81,13 @@ def _screen(proposals, names, rows, targets):
     return tuple(t[1] for t in sorted(ranked,key=lambda t:-t[0])[:12]),stats
 
 
+CONTEXT_MODES = ("sketch","context","graph")
+
+
 class TransferStudy:
     """One declared dimensionless input schema per study, frozen by generation."""
     def __init__(self, names, *, mode="learned"):
-        if mode not in ("cold","frozen","static","learned","screened","adaptive","protected","guided"):
+        if mode not in ("cold","frozen","static","learned","screened","adaptive","protected","guided",*CONTEXT_MODES):
             raise ValueError("unknown transfer arm")
         self.names = tuple(sorted(names))
         if not 1 <= len(self.names) <= 4 or len(set(self.names)) != len(self.names):
@@ -95,6 +99,9 @@ class TransferStudy:
         self.ids = set()
         self.origins = {}
         self.domains = set()
+        if mode in CONTEXT_MODES:
+            from .generation_policy import Policy
+            self.policy = Policy()
 
     def domain(self, domain, schema, tasks, *, budget=96):
         """Transfer pure expressions only, never the source field identities.
@@ -128,8 +135,13 @@ class TransferStudy:
         if not 1 <= len(tasks) <= 32:
             raise ValueError("invalid generation size")
         screening = self.mode in ("screened","adaptive")
-        protect = self.mode in ("protected","guided")
-        pool = _features(self.modules,self.names,self.scores,36 if screening or protect else 12) if self.mode != 'cold' else ()
+        contextual = self.mode in CONTEXT_MODES
+        events = []
+        protect = self.mode in ("protected","guided") or contextual
+        pool = _features(self.modules,self.names,self.scores,96 if contextual else 36 if screening or protect else 12) if self.mode != 'cold' else ()
+        if self.mode=="graph":
+            from .generation_policy import variations
+            pool = variations(pool)
         admitted, reports = [], []
         counts, wins = Counter(), Counter()
         seen, ids = self.seen.copy(), self.ids.copy()
@@ -146,6 +158,8 @@ class TransferStudy:
             x,y = zip(*train)
             vx,vy = zip(*valid)
             proposals, cost = _screen(pool,self.names,x,y) if screening else (pool,{})
+            if contextual:
+                proposals,keys,cost = self.policy.rank(pool,x,y,self.mode!="sketch")
             offered = tuple(p.feature for p in proposals)
             result = fit_structure(x,y,validation_rows=vx,validation_targets=vy,
                                    budget=budget,joint=True,priors=offered,protect=protect)
@@ -155,13 +169,16 @@ class TransferStudy:
             # Only count proposals actually examined by the joint stage.
             stage = next((s for s in result.stages if s["stage"]=="joint"),{})
             if protect:
-                cost = dict(extra_columns=len(stage.get("prior_digests",())),
+                cost.update(extra_columns=len(stage.get("prior_digests",())),
                             total_projection_rows=stage.get("orthogonalization_rows",0))
             examined = set(stage.get("prior_digests",()))
             selected = set(stage.get("selected_priors",()))
             matches = [p for p in proposals if p.feature.digest() in (nodes & selected)]
             for p in proposals:
                 if p.feature.digest() in examined:
+                    if contextual:
+                        events.append((keys[p.feature.digest()],p,
+                                       p in matches and result.train_loss<=1e-8))
                     counts[p.operation] += 1
                     if p in matches and result.train_loss <= 1e-8:
                         wins[p.operation] += 1
@@ -182,8 +199,7 @@ class TransferStudy:
                     verified = True
             reports.append(dict(source=source, capability=cap, verified=verified,
                                 trials=result.trials, nodes=result.expanded_nodes, screening=cost,
-                                matched_parents=sorted({p.parent for p in matches
-                                                        if p.feature.digest() in examined})))
+                                matched_parents=sorted({k for p in matches for k in (p.parent,p.other) if k})))
         modules = ()
         if self.mode != "cold" and not (self.mode=="frozen" and self.ids) and len(admitted) >= 2:
             found = mine_abstractions(admitted)
@@ -194,6 +210,8 @@ class TransferStudy:
             for op,count in counts.items():
                 a,b = self.scores.get(op,(0,0))
                 self.scores[op] = a+wins[op],b+count
+        if contextual and self.mode!="sketch":
+            self.policy.advance(events,modules)
         self.modules = tuple({m.capability.id:m for m in (*modules,*self.modules)}.values())[:12]
         self.seen,self.ids = seen,ids
         return tuple(reports)
