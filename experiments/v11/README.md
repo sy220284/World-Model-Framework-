@@ -1,6 +1,6 @@
 # 初生 · 从局部观察中学习
 
-独立的 V11 实验，不调用研发分支的 SQLite 发布接口。沿用 V10 的检查点和表达式训练器，保留原有 CLI 版本字段。用单独的文件保存一段可持续的经历。
+V11 默认独立运行。可使用 [研究内核的 SQLite 发布接口](../../docs/round9.md) 接管首个个体的自由位移推算，首次启用和续跑时都传入同一份 `--research-store`。沿用 V10 的检查点和表达式训练器，保留原有 CLI 版本字段。用单独的文件保存一段可持续的经历。
 
 ```bash
 python ywm_runtime.py world garden.json --seed 100 --agents 2 --steps 1200 --replay growth.html

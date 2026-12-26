@@ -18,7 +18,9 @@
 
 **V2.0 跨代生成实验**已实现技能跨进程复用、失败样本分析、生成器排序更新及独立验收。在四个受限运动学任务上，复用旧技能有明显收益。更新生成器未显示净收益，开放式能力涌现仍待验证。见[实验设计与对照结果](#growth)。
 
-## 独立通用研究内核（研究分支）
+## 独立通用研究内核
+
+**第九轮集成** 支持把离线时序关系和配对响应发布为持久任务，另取一批数据验收。递归结构可跨进程复用，上游版本变化后可显式迁移下游任务。初生世界可选择使用研究内核发布的位移规律。六阶段按已声明的契约执行，演示摘要不代表六个自主认知模块。[复现步骤、逐条结果与限制](docs/round9.md)
 
 **第八轮研究** 在相同候选上限的合成数值对照中，残差图生长从 48/240 提高到 158/240。五代补充搜索从 226/480 提高到 259/480。高重复结构上，验证过的新子树继续参与下一代，新增 59 题且无旧题丢失，换到较低重复的历史题只新增 3 题。默认路径不变。[逐题对照、成本、边界与复验](docs/round8.md)
 
@@ -76,6 +78,8 @@ python -m ywm_research predict-future --source inventory-ledger \
   --model "$lab/representation.json" --observations query.jsonl
 ```
 
+`train-representation` 现在默认要求优于训练均值、最后可见值和原始历史线性回归。先检查 `fit.status`，只有 `accepted` 才能继续预测。复核历史弱基线实验可显式加 `--allow-weak-baseline`。
+
 公开演示使用不相交的 episode 与实体，报告缺失数据、表示有效秩及学习与推理成本，同时列出最后可见值对照。公开开发演示不等价于独立效果验证；即使优于训练均值，也可能不及更强的持久性对照。详见 [第三轮研究路线](docs/learned-world-representation-roadmap.md)。
 
 第四轮采用固定符号与已验证能力作为默认；原公开神经后端比较改为显式 `demo --compare-backends`。能力抽象采用真实验收程序的公共子结构，只有完整表示成本下降且历史验证数值保持才发布模块，不能将结构压缩直接当作执行加速。真实复用可以由外部数据学习显式开启：`learn --reuse` 仅检索同上下文、同类型单位、同语义阶段的活动能力；跨上下文需要 `--reuse-bindings` 的 JSON 语义映射，候选总预算不变、训练选赢家、独立验证只准入或拒绝。
@@ -123,7 +127,8 @@ python -m ywm_research active-demo --seeds 17 18 --budget 64 --fit-budget 64 \
 详见[第五轮技术路线](docs/discovery-integrity-roadmap.md)与[公开主动发现报告](experiments/active-discovery-v0.5/README.md)。第四轮正式负结果亦保留于[独立评价记录](experiments/evidence-driven-growth/README.md)。
 
 研发验收条件、实验隔离及资源口径见 [独立研究验收协议](docs/research-acceptance.md)。示范运行只说明最小链路能运行；实验报告另行区分研究能力、测试结果与尚未证实的效益。
-## 初生 · 虚拟世界实验
+
+## V11 初生 · 虚拟世界实验
 
 运行 `python ywm_runtime.py world garden.json --seed 100 --agents 2 --steps 1200 --replay growth.html`，打开回放查看两个个体的学习过程。再次运行 `python ywm_runtime.py world garden.json --steps 500 --live` 从存档继续。[机制、边界与对照实验](experiments/v11/README.md)
 
