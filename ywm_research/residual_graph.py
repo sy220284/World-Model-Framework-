@@ -7,11 +7,35 @@ from dataclasses import dataclass, replace
 from itertools import combinations_with_replacement
 import math
 
+from .birth import _TrainingColumns
 from .joint import _Basis, C, K, _scaled
 from .nested import _derivative
 from .structure import Expr, OPS
 
 UNARY = ('sin','cos','tanh')
+
+
+class _VectorColumns(_TrainingColumns):
+    """Same LRU and accounting on normalized floats, including invalid rows."""
+    def _compute(self, expr):
+        if expr.kind != 'op':
+            return super()._compute(expr)
+        columns = tuple(self.predict(arg) for arg in expr.args)
+        op = OPS[expr.name][1]
+        try:
+            result = tuple(map(op, *columns))
+        except ArithmeticError:
+            result = ()
+        if result and all(map(math.isfinite, result)):
+            self.node_rows += len(result)
+            # Match scalar zero normalization, including negative underflow.
+            return result if 0. not in result else tuple(x or 0. for x in result)
+        # Recover the exact prefix charge without revisiting child caches.
+        for values in zip(*columns):
+            self.node_rows += 1
+            if not math.isfinite(op(*values)):
+                raise ValueError("nonfinite column")
+        raise ValueError("invalid training expression")
 
 
 @dataclass(frozen=True, slots=True)

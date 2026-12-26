@@ -611,9 +611,11 @@ def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=
     if (type(growth_budget) is not int or not 0<=growth_budget<=512
             or (growth_budget and not deep)):
         raise ValueError("graph growth requires deep search and 0..512 extra trials")
+    if growth_budget:
+        from .residual_graph import _VectorColumns, extend
+        search.cache = _VectorColumns(rows,{})
     search.run(joint,priors,nested,deep,protect)
     if growth_budget:
-        from .residual_graph import extend
         extend(search,growth_budget)
         expanded_node_budget += growth_budget*max_nodes
     best=search.best

@@ -113,7 +113,7 @@ def summarize(rows):
 
 if __name__=='__main__':
     commit = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
-    seeds = [sha256(f'{commit}/I/{i}'.encode()).hexdigest()[:16] for i in range(SEEDS)]
+    seeds = [sha256(f'{commit}/I2/{i}'.encode()).hexdigest()[:16] for i in range(SEEDS)]
     with tempfile.TemporaryDirectory() as work:
         shutil.copytree(ROOT/'ywm_research',Path(work)/'ywm_research',ignore=shutil.ignore_patterns('__pycache__'))
         shutil.copy(HERE/'worker.py',work)
