@@ -273,7 +273,7 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
     A receipt retries that precise experiment, never resets its exposure.
     """
     from .memory import canonical_hash
-    if schedule not in ("fixed", "adaptive", "bounded", "joint", "nested"):
+    if schedule not in ("fixed", "adaptive", "bounded", "joint", "nested", "deep"):
         raise ValueError("unknown search schedule")
     if type(reuse) is not bool or (reuse_bindings and not reuse) or (reuse and schedule != "fixed"):
         raise ValueError("explicit reuse uses fixed search and authorized semantic bindings")
@@ -375,20 +375,23 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
                           "candidate_trials":candidate.trials,"reference_trials":candidate.reference_trials}
             extra_evidence["reuse_search"]={k:v for k,v in reuse_report.items() if k!="library"}
         else:
-            if schedule in ("bounded", "joint", "nested"):
+            if schedule in ("bounded", "joint", "nested", "deep"):
                 from .bounded_structure import fit_structure
                 candidate=fit_structure(rows,targets,budget=budget,joint=schedule!="bounded",
-                                        nested=schedule=="nested")
+                                        nested=schedule in ("nested","deep"), deep=schedule=="deep")
                 counters={"experimental":True,"candidate_resources":{
                     "trials":candidate.trials,"expanded_nodes":candidate.expanded_nodes,
                     "expanded_node_budget":candidate.expanded_node_budget,
                     "execution_node_rows":candidate.execution_node_rows,
                     "cpu_seconds":candidate.cpu_seconds,"wall_seconds":candidate.wall_seconds,
                     "stop_reason":candidate.stop_reason}}
-                if schedule in ("joint","nested"):
+                if schedule in ("joint","nested","deep"):
                     counters["candidate_resources"]["joint"]=next(
                         (stage for stage in candidate.stages if stage["stage"]=="joint"), None)
-                if schedule=="nested":
+                if schedule=="deep":
+                    counters["candidate_resources"]["deep"]=next(
+                        (stage for stage in candidate.stages if stage["stage"]=="deep"), None)
+                if schedule in ("nested","deep"):
                     counters["candidate_resources"]["nested"]=next(
                         (stage for stage in candidate.stages if stage["stage"]=="nested"), None)
                 reuse_report.update(counters)
