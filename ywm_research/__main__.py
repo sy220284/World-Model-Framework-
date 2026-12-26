@@ -30,6 +30,8 @@ def main():
         learn.add_argument("--"+arg, required=True)
     learn.add_argument("--features", required=True, nargs="+")
     learn.add_argument("--budget", type=int, default=100)
+    learn.add_argument("--growth-budget",type=int,default=0,
+                       help="Extra residual graph trials after deep training failure (0..512)")
     learn.add_argument("--reuse",action="store_true",help="Try explicitly compatible validated capabilities within the fixed search budget")
     learn.add_argument("--reuse-bindings",type=Path,help="JSON array of declared source/target semantic bindings; requires --reuse")
     from .world import SixStage
@@ -153,7 +155,7 @@ def main():
         result = learn(store=args.store, train_path=args.train, validation_path=args.validation,
                        features=args.features, target=args.target, source=args.source,
                        context=args.context, budget=args.budget, schedule=args.schedule, stage=args.stage,
-                       reuse=args.reuse,reuse_bindings=bindings)
+                       reuse=args.reuse,reuse_bindings=bindings,growth_budget=args.growth_budget)
     elif args.command == "predict":
         from .runtime import predict
         result = predict(store=args.store, release_id=args.release,

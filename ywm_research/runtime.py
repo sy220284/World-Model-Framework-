@@ -265,7 +265,7 @@ def _load_world(path):
 
 
 def learn(*, store, train_path, validation_path, features, target, source, context, budget=100,
-          schedule='fixed', stage=None, reuse=False, reuse_bindings=()):
+          schedule='fixed', stage=None, reuse=False, reuse_bindings=(), growth_budget=0):
     """Learn from explicitly sourced, episode-disjoint table observations.
 
     The candidate is generated only from training labels; validation comes
@@ -275,6 +275,9 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
     from .memory import canonical_hash
     if schedule not in ("fixed", "adaptive", "bounded", "joint", "nested", "deep"):
         raise ValueError("unknown search schedule")
+    if (type(growth_budget) is not int or not 0<=growth_budget<=512
+            or (growth_budget and schedule!="deep")):
+        raise ValueError("growth_budget needs deep and 0..512 additional trials")
     if type(reuse) is not bool or (reuse_bindings and not reuse) or (reuse and schedule != "fixed"):
         raise ValueError("explicit reuse uses fixed search and authorized semantic bindings")
     bindings=()
@@ -300,6 +303,7 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
         raise ValueError("training and validation input content overlap; supply disjoint independent records")
     request = canonical_hash({"source": source, "context": context, "signature": signature,
                               "train": train.digest(), "validation": validation.digest(), "budget": budget,
+                              **({"growth_budget":growth_budget} if growth_budget else {}),
                               **({"schedule": schedule} if schedule != "fixed" else {}),
                               **({"reuse":True,"reuse_bindings":[b.to_record() for b in bindings]} if reuse else {})})
     def register(memory, split, world):
@@ -378,7 +382,8 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
             if schedule in ("bounded", "joint", "nested", "deep"):
                 from .bounded_structure import fit_structure
                 candidate=fit_structure(rows,targets,budget=budget,joint=schedule!="bounded",
-                                        nested=schedule in ("nested","deep"), deep=schedule=="deep")
+                                        nested=schedule in ("nested","deep"), deep=schedule=="deep",
+                                        growth_budget=growth_budget)
                 counters={"experimental":True,"candidate_resources":{
                     "trials":candidate.trials,"expanded_nodes":candidate.expanded_nodes,
                     "expanded_node_budget":candidate.expanded_node_budget,
@@ -394,6 +399,11 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
                 if schedule in ("nested","deep"):
                     counters["candidate_resources"]["nested"]=next(
                         (stage for stage in candidate.stages if stage["stage"]=="nested"), None)
+                if growth_budget:
+                    counters["candidate_resources"].update(
+                        base_budget=budget,growth_budget=growth_budget,
+                        residual_graph=next((s for s in candidate.stages
+                                             if s["stage"]=="residual_graph"),None))
                 reuse_report.update(counters)
                 extra_evidence["bounded_search"]=counters["candidate_resources"]
             else:

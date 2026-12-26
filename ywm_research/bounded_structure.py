@@ -550,7 +550,8 @@ class _Search:
 
 def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=None,
                   tolerance=1e-8,max_nodes=64,expanded_node_budget=None,
-                  evidence=None,train_ids=None,validation_ids=None,joint=False,priors=(),nested=False,deep=False,protect=False):
+                  evidence=None,train_ids=None,validation_ids=None,joint=False,priors=(),nested=False,deep=False,protect=False,
+                  growth_budget=0):
     """Search an independent scalar task using the experimental scheduler.
 
     Candidate budget counts training score attempts including invalid ones;
@@ -607,7 +608,14 @@ def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=
         raise ValueError("nested refinement requires joint search")
     if type(deep) is not bool or (deep and not nested):
         raise ValueError("deep refinement requires nested search")
+    if (type(growth_budget) is not int or not 0<=growth_budget<=512
+            or (growth_budget and not deep)):
+        raise ValueError("graph growth requires deep search and 0..512 extra trials")
     search.run(joint,priors,nested,deep,protect)
+    if growth_budget:
+        from .residual_graph import extend
+        extend(search,growth_budget)
+        expanded_node_budget += growth_budget*max_nodes
     best=search.best
     cap=Capability(names,best.expr) if best is not None else None
     loss=best.loss if best is not None else None
