@@ -123,6 +123,9 @@ python -m ywm_research active-demo --seeds 17 18 --budget 64 --fit-budget 64 \
 详见[第五轮技术路线](docs/discovery-integrity-roadmap.md)与[公开主动发现报告](experiments/active-discovery-v0.5/README.md)。第四轮正式负结果亦保留于[独立评价记录](experiments/evidence-driven-growth/README.md)。
 
 研发验收条件、实验隔离及资源口径见 [独立研究验收协议](docs/research-acceptance.md)。示范运行只说明最小链路能运行；实验报告另行区分研究能力、测试结果与尚未证实的效益。
+## 初生 · 虚拟世界实验
+
+运行 `python ywm_runtime.py world garden.json --seed 100 --agents 2 --steps 1200 --replay growth.html`，打开回放查看两个个体的学习过程。再次运行 `python ywm_runtime.py world garden.json --steps 500 --live` 从存档继续。[机制、边界与对照实验](experiments/v11/README.md)
 
 ## 快速开始
 
