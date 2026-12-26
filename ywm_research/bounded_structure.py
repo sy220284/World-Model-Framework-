@@ -486,10 +486,15 @@ class _Search:
             yield from _interleave(terms(x) for x in frontier)
         return _interleave(stream(op) for op in OP_ARITY)
 
-    def run(self, joint=False, priors=()):
+    def run(self, joint=False, priors=(), nested=False):
         if joint:
             from .joint import propose
             propose(self, priors=priors)
+            if not self.ready():
+                return
+        if nested:
+            from .nested import refine
+            refine(self)
             if not self.ready():
                 return
         self.seed()
@@ -540,7 +545,7 @@ class _Search:
 
 def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=None,
                   tolerance=1e-8,max_nodes=64,expanded_node_budget=None,
-                  evidence=None,train_ids=None,validation_ids=None,joint=False,priors=()):
+                  evidence=None,train_ids=None,validation_ids=None,joint=False,priors=(),nested=False):
     """Search an independent scalar task using the experimental scheduler.
 
     Candidate budget counts training score attempts including invalid ones;
@@ -591,7 +596,9 @@ def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=
         if not isinstance(expr,Expr) or expr.size()>max_nodes:
             raise ValueError("invalid prior")
         expr.validate(allowed_vars=names)
-    search.run(joint,priors)
+    if type(nested) is not bool or (nested and not joint):
+        raise ValueError("nested refinement requires joint search")
+    search.run(joint,priors,nested)
     best=search.best
     cap=Capability(names,best.expr) if best is not None else None
     loss=best.loss if best is not None else None

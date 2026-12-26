@@ -174,6 +174,8 @@ def propose(search, *, priors=()):
                     pool.append(term)
             if len(cache) >= width:
                 break
+        if priors:
+            stats["prior_digests"] = [p.digest() for p in priors if (p,False) in pool]
         for _ in range(3):
             if not search.ready() or len(basis.q) >= ceiling:
                 return
@@ -190,5 +192,7 @@ def propose(search, *, priors=()):
     except (ArithmeticError, ValueError):
         stats["numerical_failure"] = True
     finally:
+        if priors:
+            stats["selected_priors"] = [p.digest() for p,den in basis.terms if p in priors]
         search.end()
         search.stages[-1].update(stats, rank=len(basis.q))
