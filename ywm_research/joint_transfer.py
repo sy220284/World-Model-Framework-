@@ -5,7 +5,10 @@ features so the ordinary interpreter bills their full expanded size. No module
 is installed in durable memory, and no subtree inherits a source label.
 """
 from dataclasses import dataclass
-from itertools import permutations
+from itertools import permutations, combinations_with_replacement
+import math
+from .joint import _Basis
+from .birth import _TrainingColumns
 from collections import Counter
 from .bounded_structure import fit_structure
 from .structure import (Expr, ProgramWitness, ValidationExample, mine_abstractions,
@@ -27,7 +30,7 @@ class Proposal:
     operation: str
 
 
-def _features(modules, names, scores):
+def _features(modules, names, scores, limit=12):
     """Interleave parameter bindings. Rank extensions by past training hits."""
     variables = tuple(Expr.var(k) for k in names)
     candidates = {}
@@ -43,13 +46,44 @@ def _features(modules, names, scores):
     def rank(item):
         hits, attempts = scores.get(item.operation, (0,0))
         return -(hits+1)/(attempts+2)
-    return tuple(sorted(candidates.values(),key=rank)[:12])
+    return tuple(sorted(candidates.values(),key=rank)[:limit])
+
+
+def _screen(proposals, names, rows, targets):
+    """Rank prior extensions by correlation after removing low-order effects.
+
+    No complete predictor or label outside training enters this filter.
+    """
+    stats = dict(projections=0,orthogonalization_rows=0,dependent=0)
+    if not proposals or len(rows)>512:
+        return proposals[:12], stats
+    basis = _Basis(targets,stats)
+    cache = _TrainingColumns(rows,{})
+    xs = tuple(map(Expr.var,names))
+    terms = [Expr.const(1),*xs]
+    terms.extend(Expr.call('mul',a,b) for a,b in combinations_with_replacement(xs,2))
+    for expr in terms:
+        if len(basis.q)>=len(rows)-3:
+            break
+        project = basis.project(cache.predict(expr))
+        if project:
+            basis.append((expr,False),project)
+    ranked = []
+    for item in proposals:
+        try:
+            project = basis.project(cache.predict(item.feature))
+        except (ArithmeticError,ValueError):
+            continue
+        if project and math.isfinite(project[2]):
+            ranked.append((abs(project[2]),item))
+    stats['node_rows'] = cache.node_rows
+    return tuple(t[1] for t in sorted(ranked,key=lambda t:-t[0])[:12]),stats
 
 
 class TransferStudy:
     """One declared dimensionless input schema per study, frozen by generation."""
     def __init__(self, names, *, mode="learned"):
-        if mode not in ("cold","frozen","static","learned"):
+        if mode not in ("cold","frozen","static","learned","screened","adaptive"):
             raise ValueError("unknown transfer arm")
         self.names = tuple(sorted(names))
         if not 1 <= len(self.names) <= 4 or len(set(self.names)) != len(self.names):
@@ -59,14 +93,42 @@ class TransferStudy:
         self.scores = {}
         self.seen = set()
         self.ids = set()
+        self.origins = {}
+        self.domains = set()
+
+    def domain(self, domain, schema, tasks, *, budget=96):
+        """Transfer pure expressions only, never the source field identities.
+
+        Each domain enters once with explicit dimensionless variables. Candidate
+        argument permutations are generated before seeing the new labels.
+        """
+        if domain not in ("inventory","knowledge","puzzle","numeric") or domain in self.domains:
+            raise ValueError("require a new offline study domain")
+        if (not isinstance(schema,dict) or not 1<=len(schema)<=4 or
+                any(not isinstance(key,str) or not key.strip() or key!=key.strip()
+                    or unit!="1" for key,unit in schema.items())):
+            raise ValueError("require named dimensionless observations")
+        original = self.names
+        self.names = tuple(sorted(schema))
+        try:
+            reports = self.generation(tasks,budget=budget)
+        finally:
+            self.names = original
+        for report in reports:
+            report["parent_domains"] = sorted({self.origins[k] for k in report["matched_parents"]
+                                               if k in self.origins})
+        for module in self.modules:
+            self.origins.setdefault(module.capability.id,domain)
+        self.domains.add(domain)
+        return reports
 
     def generation(self, tasks, *, budget=96):
         """Each task supplies id, source family, train and independent validation."""
         tasks = tuple(tasks)
         if not 1 <= len(tasks) <= 32:
             raise ValueError("invalid generation size")
-        proposals = _features(self.modules,self.names,self.scores) if self.mode != 'cold' else ()
-        offered = tuple(p.feature for p in proposals)
+        screening = self.mode in ("screened","adaptive")
+        pool = _features(self.modules,self.names,self.scores,36 if screening else 12) if self.mode != 'cold' else ()
         admitted, reports = [], []
         counts, wins = Counter(), Counter()
         seen, ids = self.seen.copy(), self.ids.copy()
@@ -82,6 +144,8 @@ class TransferStudy:
                 seen.add(signature)
             x,y = zip(*train)
             vx,vy = zip(*valid)
+            proposals, cost = _screen(pool,self.names,x,y) if screening else (pool,{})
+            offered = tuple(p.feature for p in proposals)
             result = fit_structure(x,y,validation_rows=vx,validation_targets=vy,
                                    budget=budget,joint=True,priors=offered)
             cap = result.capability
@@ -113,7 +177,7 @@ class TransferStudy:
                     admitted.append(witness)
                     verified = True
             reports.append(dict(source=source, capability=cap, verified=verified,
-                                trials=result.trials, nodes=result.expanded_nodes,
+                                trials=result.trials, nodes=result.expanded_nodes, screening=cost,
                                 matched_parents=sorted({p.parent for p in matches
                                                         if p.feature.digest() in examined})))
         modules = ()
@@ -122,7 +186,7 @@ class TransferStudy:
             roots = {_abstract(w.expr)[0].id for w in admitted}
             modules = tuple(m for m in found if m.capability.id not in roots
                             and m.capability.expr.size()<=28)
-        if self.mode == "learned":
+        if self.mode in ("learned","adaptive"):
             for op,count in counts.items():
                 a,b = self.scores.get(op,(0,0))
                 self.scores[op] = a+wins[op],b+count
