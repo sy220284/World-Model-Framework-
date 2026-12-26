@@ -111,7 +111,8 @@ def review_stage_feedback(memory, steps, query, receipt, outcomes, *, source,
                           "outcome_hash":canonical_hash(o.to_record()),
                           "outcome_time":o.time,"prediction":run["output"]["value"]})
     if submitted:
-        memory.record_stage_feedback(stream,submitted,expected_revision=current["ledger_revision"])
+        memory.record_stage_feedback(stream,submitted,expected_revision=current["ledger_revision"],
+                                     worlds=(query,outcomes))
     saved=memory.stage_feedback_records(stream)
     # Detection uses observed learning feedback only, in durable registration
     # order; it does not claim coverage of still-unobserved outcomes.

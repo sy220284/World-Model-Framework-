@@ -104,6 +104,23 @@ def _expand(programs, key, stack=()):
     ]
 
 
+def close_forecast(m, local, reason, observed=None):
+    """Score the first forecast for an uninterrupted target, never its last revision."""
+    plan = local.pop("pending_forecast", None)
+    if plan is None:
+        return
+    audit = m["growth"]["forecast_audit"]
+    if observed is None:
+        counts = audit["interrupted"]
+        counts[reason] = counts.get(reason, 0) + 1
+        return
+    audit["scored"] += 1
+    audit["absolute_error"] += sum(
+        abs(v - y) for v, y in zip(plan["body"], observed, strict=True)
+    )
+    audit["timing_error"] += abs(m["age"] + 1 - plan["due"])
+
+
 def finish(m, local, reason, learning):
     run = local.pop("run", None)
     if run is None:
@@ -434,6 +451,18 @@ class Deliberate(Mind):
                 if not pick[6]:
                     pick = (*pick[:5], leaf["action"], *pick[6:])
             local.update(target=pick[1], prediction=list(pick[7]), expected=pick[4])
+            target = list(pick[1:5])
+            pending = local.get("pending_forecast")
+            if not pending or pending["target"] != target:
+                close_forecast(m, local, "replanned")
+                audit = self.model.setdefault(
+                    "forecast_audit",
+                    dict(started=0, scored=0, interrupted={}, absolute_error=0, timing_error=0),
+                )
+                audit["started"] += 1
+                local["pending_forecast"] = dict(
+                    target=target, body=list(pick[7]), due=m["age"] + pick[6] + 1
+                )
             alt = max((v for v in choices if v[1] != pick[1]), default=None)
             if alt:
                 local["alternative"] = [alt[1], list(alt[7])]
@@ -446,6 +475,14 @@ class Deliberate(Mind):
         moved = before.position != after.position
         walking = str(a) in m["motion"]
         tile = local["tiles"][label(before.position)]
+        pending = local.get("pending_forecast")
+        if pending:
+            if local.get("target") is None:
+                close_forecast(m, local, "replanned")
+            elif walking and not moved:
+                close_forecast(m, local, "blocked")
+            elif pending["target"][:3] == [label(before.position), tile, a]:
+                close_forecast(m, local, "executed", after.body)
         gain = [v - u for u, v in zip(before.body, after.body)]
         j = int(gain[1] > gain[0])
         if walking and not moved:

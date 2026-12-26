@@ -320,7 +320,8 @@ def _project(memory,step,query,outcomes,source,steps,receipt,split):
 
 
 def learn_stage_task(memory,step,train_query,train_outcomes,validation_query,validation_outcomes,
-                     *,source,budget=100,producer_steps=(),train_receipt=None,validation_receipt=None):
+                     *,source,budget=100,producer_steps=(),train_receipt=None,validation_receipt=None,
+                     _supersedes=None):
     """Fit a task from separate raw fact/outcome pairs; re-run all producer evidence.
 
     No exported derived table by itself can admit a task. Future labels are
@@ -368,10 +369,15 @@ def learn_stage_task(memory,step,train_query,train_outcomes,validation_query,val
     passed=loss is not None and loss<=1e-8 and candidate.train_loss<=1e-8
     proof={"version":VERSION,"label_identity_version":1,"source":source,"step_hash":canonical_hash(step.to_record()),
            "producer_release_ids":list(required),"train":tproof,"validation":vproof}
+    if _supersedes is not None:
+        proof["supersedes"] = _digest(_supersedes)
     event=memory._publish_stage_task(step.context,step.signature(),_content(candidate.capability),
-          train,validation,proof,passed,{"mse":loss,"train_mse":candidate.train_loss},require_active=required)
+          train,validation,proof,passed,{"mse":loss,"train_mse":candidate.train_loss},require_active=required,
+          worlds=(train_query,train_outcomes,validation_query,validation_outcomes))
     release=memory.get(event["release"]["id"])
-    return {"published":release["status"]=="active" and event["request"]["passed"],
+    return {"published":release["status"]=="active" and event["request"]["passed"]
+            and event["release"].get("validation_passed",True),
+            **({"blocked_reason":event["release"]["blocked_reason"]} if "blocked_reason" in event["release"] else {}),
             "release_id":release["id"],"status":release["status"],"stage":step.stage.value,
             "task_contract":step.task_contract.to_record(),"train_mse":candidate.train_loss,
             "validation_mse":loss,"producer_release_ids":list(required),"trials":candidate.trials}
@@ -451,6 +457,54 @@ def suggest_plan(memory,world,goal):
             "release_ids":list(ids),"scope":"typed_structure_preview_not_numeric_execution"}
 
 
+def _check_unique_binding(memory, content, supersedes=None):
+    """Changing a producer pin is a migration, not a second route."""
+    current = _step(content)
+    if not any(slot.producer for slot in current.task_contract.inputs):
+        return
+
+    def identity(step):
+        return (step.stage, step.contract, TaskGoal.from_step(step), tuple(
+            (slot.field, slot.kind, slot.producer.stage,
+             TaskGoal.from_step(_step(memory.get(slot.producer.release_id))))
+            if slot.producer else (slot.field, slot.kind)
+            for slot in step.task_contract.inputs))
+
+    expected = identity(current)
+    for row in memory.active(context=current.context):
+        if (row["id"] == supersedes or row["signature"] == content["signature"]
+                or not isinstance(row["signature"],dict) or "task_contract" not in row["signature"]):
+            continue
+        if identity(_step(row)) == expected:
+            raise ValueError("same downstream route already active, use stage-migrate")
+
+
+def _check_migration(memory, prior_id, content, source):
+    """Recheck the exact stale route under the publication write lock."""
+    old = memory.get(prior_id)
+    previous, current = _step(old), _step(content)
+    proof, _ = memory.verify_stage_task_release(prior_id, old["evidence"])
+    if (old["status"] != "active" or proof["source"] != source
+            or previous.stage != current.stage or previous.contract != current.contract
+            or TaskGoal.from_step(previous) != TaskGoal.from_step(current)):
+        raise ValueError("downstream migration target changed")
+    changed = False
+    for slot in previous.task_contract.inputs:
+        new = current.task_contract.binding(slot.field)
+        if slot == new:
+            continue
+        if not slot.producer or not new.producer:
+            raise ValueError("migration cannot change input kind")
+        a, b = memory.get(slot.producer.release_id), memory.get(new.producer.release_id)
+        if (a["status"] == "active" or b["status"] != "active"
+                or slot.producer.stage != new.producer.stage
+                or TaskGoal.from_step(_step(a)) != TaskGoal.from_step(_step(b))):
+            raise ValueError("migration requires replacement of a stale producer")
+        changed = True
+    if not changed:
+        raise ValueError("no producer changed")
+
+
 def revalidate_downstream(memory, release_id, replacements, train_query, train_outcomes,
                           validation_query, validation_outcomes, *, budget=100):
     """Explicit migration of a single affected task, in dependency order."""
@@ -483,7 +537,7 @@ def revalidate_downstream(memory, release_id, replacements, train_query, train_o
     _, producers = _closure(memory, new)
     result = learn_stage_task(memory, new, train_query, train_outcomes, validation_query,
                               validation_outcomes, source=proof["source"], budget=budget,
-                              producer_steps=producers,
+                              producer_steps=producers, _supersedes=release_id,
                               train_receipt=run_stages(memory, producers, train_query),
                               validation_receipt=run_stages(memory, producers, validation_query))
     return dict(result, previous=release_id, step=new.to_record())

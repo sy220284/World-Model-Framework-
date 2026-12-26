@@ -98,6 +98,7 @@ class TransferStudy:
         self.supplement = ()
         self.scores = {}
         self.seen = set()
+        self.effective = set()
         self.ids = set()
         self.origins = {}
         self.domains = set()
@@ -156,6 +157,7 @@ class TransferStudy:
         admitted, recovered, reports = [], [], []
         counts, wins = Counter(), Counter()
         seen, ids = self.seen.copy(), self.ids.copy()
+        effective = self.effective.copy()
         for source,family,train,valid in tasks:
             if source in ids:
                 raise ValueError("replayed source")
@@ -200,11 +202,17 @@ class TransferStudy:
                     if p in matches and result.train_loss <= 1e-8:
                         wins[p.operation] += 1
             verified = False
+            # A new source or a changed nuisance column cannot create independent
+            # evidence. Preserve even failed fits, committing only a whole generation.
+            used = {n.name for n in _nodes(cap.expr) if n.kind=='var'} if cap else set()
+            projected = [ValidationExample.from_row({k:row[k] for k in used},t).signature
+                         for row,t in train+valid] if used else []
+            if effective.intersection(projected):
+                raise ValueError("overlapping effective inputs in transfer study")
+            effective.update(projected)
             if result.status == 'admitted':
-                used = {n.name for n in _nodes(cap.expr) if n.kind=='var'}
                 excluded = {ValidationExample.from_row(row,t).signature for row,t in train}
-                excluded.update(ValidationExample.from_row(
-                    {k:v for k,v in row.items() if k in used},t).signature for row,t in train)
+                excluded.update(projected[:len(train)])
                 witness = ProgramWitness(source,family,cap.expr,
                     tuple(ValidationExample.from_row(*r) for r in valid),tuple(sorted(excluded)))
                 try:
@@ -253,5 +261,5 @@ class TransferStudy:
         if contextual and self.mode!="sketch":
             self.policy.advance(events,modules)
         self.modules = tuple({m.capability.id:m for m in (*modules,*self.modules)}.values())[:12]
-        self.seen,self.ids = seen,ids
+        self.seen,self.ids,self.effective = seen,ids,effective
         return tuple(reports)

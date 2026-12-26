@@ -321,6 +321,7 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
             return {"published": current["status"] == "active" and prior.get("validation_passed", True),
                     "release_id": current["id"], "status": current["status"],
                     "revalidated": prior.get("revalidated", False), "replayed": True,
+                    **({"blocked_reason":prior["blocked_reason"]} if "blocked_reason" in prior else {}),
                     **stage_report}
         _, intake = register(memory, "train", train)
         feedback=intake.get("feedback")
@@ -423,7 +424,10 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
                                  evidence={"passed": bool(passed), "validation": evidence,
                                            "mse": val_loss, "train_mse": candidate.train_loss,
                                            **extra_evidence},
-                                 receipt="external-result:" + request,require_active=require_active)
+                                 receipt="external-result:" + request,require_active=require_active,
+                                 examples=(list(zip(rows,targets)),list(zip(val_rows,val_targets))))
+        if "blocked_reason" in current:
+            reuse_report["blocked_reason"]=current["blocked_reason"]
         return {"published": current["status"] == "active" and current.get("validation_passed", True),
                 "release_id": current["id"], "status": current["status"], "validation_mse": val_loss,
                 "train_mse": candidate.train_loss, "trials": candidate.trials,

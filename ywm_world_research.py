@@ -39,10 +39,29 @@ def _worlds(rows):
     return World("puzzle", questions), World("puzzle", answers)
 
 
+def refresh_pins(path, data, minds):
+    """Revoke cached closures at the decision boundary, including on restart."""
+    motion = data.get("research", {})
+    bindings = [(motion, minds[0], None)]
+    for mind in minds:
+        for axis, state in getattr(mind, "model", {}).get("published", {}).items():
+            bindings.append((state, mind, int(axis)))
+    inactive = Memory.inactive_pins(
+        path, (state["release"] for state, _, _ in bindings if state.get("release"))
+    )
+    for state, mind, axis in bindings:
+        if state.get("release") in inactive:
+            state["suspended"] = state.pop("release")
+            if axis is None:
+                mind.forecast = None
+            else:
+                mind.metabolism.pop(axis, None)
+
+
 def observe(path, data, s, before, known):
     """Learn free translation, excluding collisions and previously unknown actions."""
     state = data.setdefault("research", dict(train=[], validation=[], release=None))
-    if state["release"] or known is None:
+    if state.get("release") or state.get("suspended") or known is None:
         return
     end = s["positions"][0]
     if list(before) == end:

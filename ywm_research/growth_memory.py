@@ -458,3 +458,75 @@ def retrieve_library(memory,contract:NumericContract,*,context:str,mappings=(),m
     return GrowthLibrary(MappingProxyType(library),MappingProxyType(release_ids),MappingProxyType(bindings),
                          tuple(matches),tuple(rejected),MappingProxyType(authorizations),
                          contract,context,stage,max_releases)
+
+
+def _independent_columns(rows, names):
+    """Reject unidentifiable affine directions, including near collinearity."""
+    import math
+    if len(rows) <= len(names):
+        return False
+    axes = []
+    for name in names:
+        values = [float(row[name]) for row in rows]
+        mean = math.fsum(x / len(values) for x in values)
+        values = [x-mean for x in values]
+        length = math.hypot(*values)
+        if not length or not math.isfinite(length):
+            return False
+        values = [x/length for x in values]
+        for _ in range(2):
+            for axis in axes:
+                projection = math.fsum(x*y for x,y in zip(values,axis))
+                values = [x-projection*y for x,y in zip(values,axis)]
+        length = math.hypot(*values)
+        if length < 1e-7 or not math.isfinite(length):
+            return False
+        axes.append([x/length for x in values])
+    return True
+
+
+def replacement_check(memory, incumbent, content, examples, history):
+    """Evaluate a single frozen challenger. Neither old cases nor vetoes drive fitting."""
+    import math
+    signature = incumbent['signature']
+    if 'task_contract' in signature:
+        from .stage_runtime import _resolve, StageStep
+        _, old, old_library = _resolve(memory, StageStep.from_record(
+            dict(signature,context=incumbent['context'])))
+    else:
+        old, old_library = resolve_for_execution(memory, incumbent['id'])
+    proposed = Capability.from_json(content['program'])
+    library = {}
+    for dependency in content['dependencies']:
+        root, deps = resolve_for_execution(memory,dependency)
+        library.update(deps)
+        library[root.id] = root
+    train, valid = examples
+    if not history:
+        return 'missing_retention_evidence'
+    if not _independent_columns([x for x,y in train],old.params):
+        return 'insufficient_input_variation'
+    def predict(model,lib,x):
+        return model.evaluate(tuple(x[k] for k in model.params),lib)
+    tol = 1e-4
+    changes = []
+    for split in (train,valid):
+        errors = []
+        for x,y in split:
+            a,b = predict(old,old_library,x),predict(proposed,library,x)
+            if abs(b-y)>tol:
+                return 'candidate_error'
+            errors.append(y-a)
+            changes.append(b-a)
+        if not any(abs(e)>tol for e in errors):
+            return 'no_independent_gain'
+    # A well-supported uniform recalibration can supersede the old offset.
+    # For other changes preserve all old validation predictions pointwise.
+    shift = changes[0]
+    if not math.isfinite(shift) or any(abs(d-shift)>1e-8 for d in changes):
+        shift = 0.
+    for x in history:
+        a,b = predict(old,old_library,x),predict(proposed,library,x)
+        if abs((b-a)-shift)>tol:
+            return 'historical_prediction_changed'
+    return None

@@ -214,7 +214,8 @@ def publish_confirmed_discovery(memory:Memory,*,frozen:FrozenDiscovery,expected_
                "limits":{"max_mse":max_mse,"max_abs_error":max_abs_error},
                "max_absolute_errors":{"train":train_abs,"validation":val_abs}}}
     event=memory._publish_stage_task(step.context,step.signature(),program,train,validation,proof,passed,
-          {"train_mse":train_mse,"mse":val_mse},prior_exposures=prior)
+          {"train_mse":train_mse,"mse":val_mse},prior_exposures=prior,
+          worlds=(train_query,train_outcomes,admission_query,admission_outcomes))
     release=memory.get(event["release"]["id"])
     if Capability.from_json(release["program"]).id!=expected_candidate_id:
         raise ValueError("published program is not the original frozen candidate")

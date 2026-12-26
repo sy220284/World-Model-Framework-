@@ -214,6 +214,7 @@ def publish_offline(
         passed,
         dict(train_mse=a, mse=c),
         prior_exposures=prior,
+        worlds=worlds,
     )
     rid = event["release"]["id"]
     return dict(

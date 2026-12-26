@@ -69,6 +69,66 @@ class StageTaskTests(unittest.TestCase):
             producer_steps=(self.producer,),train_receipt=run_stages(memory,(self.producer,),t[0]),
             validation_receipt=run_stages(memory,(self.producer,),v[0]))
 
+    def test_ambiguous_replacement_cannot_displace_verified_subtraction(self):
+        with Memory(self.path) as m:
+            original = self.learn_producer(m)
+            for tag, pairs in (("constant", [(16+b,b,3) for b in range(1,97)]),
+                               ("collinear", [(2*b,b,3) for b in range(1,97)])):
+                args = [world for name,rows in (("t",pairs[:64]),("v",pairs[64:]))
+                        for world in dataset(tag+name,rows,target="available",law=lambda a,b,c:a-b)]
+                result = learn_stage_task(m,self.producer,*args,source=self.source)
+                self.assertFalse(result["published"],result)
+                self.assertEqual(result["blocked_reason"],"insufficient_input_variation")
+                before = m.status()
+                self.assertEqual(result,learn_stage_task(m,self.producer,*args,source=self.source))
+                self.assertEqual(m.status(),before)
+                self.assertEqual([r["id"] for r in m.active()],[original])
+            query,_ = dataset("fresh",EVAL,target="available",law=lambda a,b,c:a-b)
+            outputs = run_stages(m,[self.producer],query)["executions"]
+            self.assertEqual([r["output"]["value"] for r in outputs],[35,36])
+            self.assertTrue(self.learn_consumer(m,self.consumer(original))["published"])
+            updated = self.learn_producer(m,"shifted",bias=1)
+            self.assertNotEqual(updated,original)
+            self.assertEqual(m.get(original)["status"],"retired")
+
+    def test_one_example_cannot_establish_a_new_law(self):
+        with Memory(self.path) as m:
+            for train,valid in ((TRAIN[:1],VALID),(TRAIN,VALID[:1])):
+                args = [world for tag,rows in (("t",train),("v",valid))
+                        for world in dataset(tag,rows,target="available",law=lambda a,b,c:a-b)]
+                before = m.status()
+                with self.assertRaisesRegex(ValueError,"two distinct inputs"):
+                    learn_stage_task(m,self.producer,*args,source=self.source)
+                self.assertEqual(m.status(),before)
+
+    def test_old_validation_replay_blocks_structural_regression(self):
+        with Memory(self.path) as m:
+            original = self.learn_producer(m)
+            args = [world for tag,rows in (("t",TRAIN),("v",VALID))
+                    for world in dataset("sum"+tag,rows,target="available",law=lambda a,b,c:a+b)]
+            result = learn_stage_task(m,self.producer,*args,source=self.source)
+            self.assertFalse(result["published"])
+            self.assertEqual(result["blocked_reason"],"historical_prediction_changed")
+            self.assertEqual(m.get(original)["status"],"active")
+
+    def test_cross_contract_conflict_is_atomic_and_matching_facts_can_be_shared(self):
+        other = StageStep("数","inventory.other",
+            NumericContract("inventory",self.producer.contract.features,"other","items"),
+            TaskContract("other",self.producer.task_contract.inputs))
+        def attempt(m,delta):
+            args = [world for tag,rows in (("producer-t",TRAIN),("producer-v",VALID))
+                    for world in dataset(tag,[(a+delta,b,c) for a,b,c in rows],
+                                         target="other",law=lambda a,b,c:a+b)]
+            return learn_stage_task(m,other,*args,source=self.source)
+        with Memory(self.path) as m:
+            self.learn_producer(m)
+        with Memory(self.path) as m:
+            before = m.status()
+            with self.assertRaisesRegex(ValueError,"inconsistent observed fact"):
+                attempt(m,1000)
+            self.assertEqual(m.status(),before)
+            self.assertTrue(attempt(m,0)["published"])
+
     def test_bound_derived_training_and_forecast(self):
         with Memory(self.path) as m:
             release=self.learn_producer(m)

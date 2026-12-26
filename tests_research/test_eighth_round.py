@@ -155,6 +155,24 @@ class TransferTests(unittest.TestCase):
         self.assertEqual(policy.delayed,{'a':.25})
         self.assertTrue(any(p.other for p in variations([prior,child])))
 
+    def test_replay_across_restart_cannot_hide_in_an_unused_input(self):
+        from ywm_research.recursive_store import advance
+        def batch(name, indices, seed):
+            rng = random.Random(seed)
+            cases = [(dict(x=i/13,unused=rng.random()),i*i/169) for i in indices]
+            return [(name,name,cases[:20],cases[20:])]
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/"study.db"
+            options = dict(names=["x","unused"],budget=65)
+            first = advance(path,batch("one",range(30),1011),**options)
+            self.assertTrue(first["reports"][0]["verified"])
+            options["expected"] = first["digest"]
+            for indices in ([*range(30,50),*range(10)],range(20,50)):
+                with self.assertRaisesRegex(ValueError,"overlapping effective inputs"):
+                    advance(path,batch("two",indices,1031),**options)
+            second = advance(path,batch("two",range(30,60),1031),**options)
+            self.assertEqual(second["generation"],2)
+
     def test_replayed_source_is_transactional(self):
         rng = random.Random(70)
         data = [(dict(x=v),v*v) for v in (rng.random() for _ in range(40))]

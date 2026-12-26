@@ -6,7 +6,7 @@ from pathlib import Path
 from random import Random
 from time import sleep
 
-from ywm_deliberation import POLICIES, Deliberate, finish
+from ywm_deliberation import POLICIES, Deliberate, close_forecast, finish
 from ywm_habitat import Environment, Habitat, habitat
 from ywm_infant import Mind, end_option, fresh, newborn, record
 from ywm_store import Library
@@ -59,11 +59,21 @@ def growth_report(data, i):
     m = data["people"][i]
     g = m["growth"]
     local = data["local"][i]
+    audit = g.get("forecast_audit", {})
+    scored = audit.get("scored", 0)
     return dict(
         peak_nodes=g["peak_nodes"],
         nodes=g["nodes"],
         rollouts=g["rollouts"],
         body_mae=g["mae_sum"] / g["scored"] if g["scored"] else None,
+        plan_forecasts=dict(
+            started=audit.get("started", 0),
+            scored=scored,
+            interrupted=audit.get("interrupted", {}),
+            pending=bool(local.get("pending_forecast")),
+            body_mae=audit["absolute_error"] / (2 * scored) if scored else None,
+            timing_mae=audit["timing_error"] / scored if scored else None,
+        ),
         active={
             kind: sum(p["kind"] == kind and p["active"] for p in g["programs"].values())
             for kind in ("apply", "reach", "chain")
@@ -134,6 +144,10 @@ class Life:
         ]
         self.locals = data.get("local", [])
         self.research_store = research_store
+        if research_store:
+            from ywm_world_research import refresh_pins
+
+            refresh_pins(research_store, data, self.minds)
         if data.get("research") and not research_store:
             raise ValueError("resume this world with --research-store")
         if (
@@ -151,6 +165,10 @@ class Life:
 
     def tick(self):
         data = self.data
+        if self.research_store:
+            from ywm_world_research import refresh_pins
+
+            refresh_pins(self.research_store, data, self.minds)
         if not data["current"]:
             seed = data["seed"] + data["episode"]
             data["current"] = habitat(seed, data["mode"], data["agents"])
@@ -180,7 +198,7 @@ class Life:
             first = self.minds[0]
             if first.forecast is None and self.learning:
                 observe(self.research_store, data, s, before, shift)
-                if data["research"]["release"]:
+                if data["research"].get("release"):
                     first.forecast = predictor(self.research_store, data["research"])
             elif first.forecast and shift and tuple(s["positions"][0]) != before:
                 data["research"]["predictions"] += 1
@@ -194,9 +212,9 @@ class Life:
         if dead or s["tick"] % 240 == 0:
             if dead or not settled:
                 for agent, local in zip(self.minds, self.locals, strict=True):
-                    finish(
-                        agent.m, local, "death" if dead else "map_end", self.learning
-                    )
+                    reason = "death" if dead else "map_end"
+                    close_forecast(agent.m, local, reason)
+                    finish(agent.m, local, reason, self.learning)
                     end_option(agent.m, local, "death" if dead else "map_end")
             row = {
                 k: deepcopy(s[k])

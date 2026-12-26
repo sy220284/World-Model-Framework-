@@ -42,6 +42,26 @@ class Growth(unittest.TestCase):
         self.assertIsNone(forecast_body((2, 70), (1, 2), 2, (20, -2)))
         self.assertEqual(forecast_body((20, 60), (1, 2), 3, (20, -2)), (37, 52))
 
+    def test_arrival_scores_original_plan_instead_of_last_revision(self):
+        mind = Deliberate(known(), "planner")
+        local = fresh()
+        cells = ((0, 0, 8), (1, 0, 7), (2, 0, 9))
+        def view(pos, body):
+            return Sight((pos, 0), body, cells, (), (0, 1, 2))
+
+        start, arrived = view(1, (45, 45)), view(0, (40, 43))
+        action, _ = mind.act(start, local, Random(2), override=0)
+        prediction = list(local["prediction"])
+        mind.observe(local, start, action, arrived, 1)
+        action, _ = mind.act(arrived, local, Random(2), override=0)
+        self.assertNotEqual(prediction, local["prediction"])
+        end = view(0, tuple(local["prediction"]))
+        mind.observe(local, arrived, action, end, 1)
+        audit = mind.model["forecast_audit"]
+        self.assertEqual((audit["started"], audit["scored"]), (1, 1))
+        self.assertEqual(audit["absolute_error"], sum(abs(x-y) for x,y in zip(prediction, end.body)))
+        self.assertEqual(audit["timing_error"], 0)
+
     def test_cross_map_dependency_and_failure(self):
         m = known()
         model = m["growth"]
@@ -81,6 +101,12 @@ class Growth(unittest.TestCase):
             self.assertTrue(out["settled"])
             self.assertEqual(out["policy"], "growth")
             for p in out["people"]:
+                audit = p["growth"]["plan_forecasts"]
+                self.assertGreater(audit["scored"], 0)
+                self.assertEqual(
+                    audit["started"],
+                    audit["scored"] + sum(audit["interrupted"].values()) + audit["pending"],
+                )
                 self.assertLessEqual(p["growth"]["peak_nodes"], 32)
                 self.assertEqual(
                     p["activations"],
@@ -131,6 +157,37 @@ class Growth(unittest.TestCase):
         self.assertFalse(
             any(x["active"] for x in state["people"][0]["growth"]["programs"].values())
         )
+
+    def test_quarantine_revokes_cached_forecasts_before_next_decision(self):
+        from ywm_research.memory import Memory
+
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "models.sqlite"
+            state = birth(45000, 2, "grove", "planner")
+            life = Life(state, research_store=path)
+            for _ in range(180):
+                life.tick()
+            before = deepcopy(state)
+            motion = state["research"]
+            mind = life.minds[0]
+            cost = mind.model["published"]["0"]
+            with Memory(path) as db:
+                db.quarantine(motion["release"], "stop-motion")
+                db.quarantine(cost["release"], "stop-cost")
+
+            def revoked(*args):
+                self.fail("used a quarantined release")
+
+            mind.forecast = mind.metabolism[0] = revoked
+            for _ in range(50):
+                life.tick()
+            self.assertEqual(motion["suspended"], before["research"]["release"])
+            self.assertTrue(cost["suspended"])
+            for checkpoint in (state, before):
+                restored = Life(checkpoint, research_store=path)
+                self.assertIsNone(restored.minds[0].forecast)
+                self.assertEqual(set(restored.minds[0].metabolism), {1})
+                restored.tick()
 
     def test_two_agents_publish_costs_and_resume(self):
         with TemporaryDirectory() as folder:

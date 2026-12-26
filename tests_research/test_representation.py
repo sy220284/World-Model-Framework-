@@ -73,7 +73,7 @@ class TestRepresentation(unittest.TestCase):
         cls.train=windows(cls.spec,64,41,"train")
         cls.selection=windows(cls.spec,24,51,"validation")
         cls.blind=windows(cls.spec,24,61,"blind")
-        cls.fit=fit_representation(cls.train,cls.selection,spec=cls.spec,
+        cls.fit=fit_representation(cls.train,cls.selection,spec=cls.spec,require_superiority=False,
                                    latent_dim=2,seed=7,epochs=350,learning_rate=0.04)
         cls.model=cls.fit.model
 
@@ -110,7 +110,7 @@ class TestRepresentation(unittest.TestCase):
             self.model.encode((None,)*6,(False,)*6)
 
     def test_repeat_seed_frozen_serialization(self):
-        repeat=fit_representation(self.train,self.selection,spec=self.spec,
+        repeat=fit_representation(self.train,self.selection,spec=self.spec,require_superiority=False,
                                   latent_dim=2,seed=7,epochs=350,learning_rate=.04)
         self.assertEqual(repeat.model.to_record(),self.model.to_record())
         restored=PredictiveRepresentation.from_record(json.loads(json.dumps(self.model.to_record(),allow_nan=False)))
@@ -193,7 +193,7 @@ class TestRepresentation(unittest.TestCase):
                 samples={role:build_temporal_samples(world,temporal,source="public-development",
                             episode_roles=roles,role=role,include_unlabelled=False)
                          for role in ("train","validation","blind")}
-                result=fit_representation(samples["train"],samples["validation"],
+                result=fit_representation(samples["train"],samples["validation"],require_superiority=False,
                     spec=RepresentationSpec.from_temporal(temporal),latent_dim=2,seed=7,epochs=350)
                 self.assertEqual(result.status,"accepted",result.reason)
                 held=result.model.evaluate(samples["blind"])

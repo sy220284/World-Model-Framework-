@@ -1,7 +1,7 @@
 """Transactional evidence and immutable capability versions for benign data research.
 
-This ledger has no evaluator, model execution or legacy checkpoint adapter. It records
-sample identities and hashes. Explicit stage learning feedback retains only its
+This ledger invokes the verified numeric resolver for protected replacements. It records
+sample identities, fact hashes and numeric validation inputs for retention checks. Explicit stage learning feedback retains only its
 numeric training projection, observed target and execution provenance in bounded
 ledger events; it never retains the raw world. Trustworthy source and episode
 identities and genuinely independent data must be supplied by the experiment owner.
@@ -213,6 +213,13 @@ class Memory:
                                          [*settings.items(), ("charged_bytes", 0)])
                 elif app != APPLICATION_ID or schema != SCHEMA:
                     raise ValueError("not a compatible independent research database")
+                # Additive migration. Never reconstruct unobserved historical facts.
+                self._db.execute("""CREATE TABLE IF NOT EXISTS observed_facts (
+                    identity TEXT PRIMARY KEY, digest TEXT NOT NULL)""")
+                self._db.execute("""CREATE TABLE IF NOT EXISTS retention_inputs (
+                    release_id TEXT NOT NULL REFERENCES capabilities(id),
+                    digest TEXT NOT NULL, inputs TEXT NOT NULL,
+                    PRIMARY KEY(release_id,digest))""")
                 self._limits = {k: self._setting(k) for k in DEFAULTS}
                 for key, value in requested.items():
                     if value is not None and value != self._limits[key]:
@@ -329,12 +336,50 @@ class Memory:
             if row is None or tuple(row) != (ref["episode"], "train", ref["payload_hash"]):
                 raise ValueError("training composition requires identical previously exposed train data")
 
+    def _record_facts(self, source, records):
+        """Compare all known raw attributes, independently of projection and task."""
+        for row in records:
+            owner = [source,row["domain"],row["episode"],row["entity"],row["time"]]
+            for field, value in row["attributes"].items():
+                if value["kind"]=="unknown":
+                    continue
+                key = canonical_hash([*owner,field])
+                digest = canonical_hash(value)
+                current = self._db.execute(
+                    "SELECT digest FROM observed_facts WHERE identity=?", (key,)).fetchone()
+                if current is None:
+                    self._db.execute("INSERT INTO observed_facts VALUES (?,?)",(key,digest))
+                    self._charge([key,digest])
+                elif current[0]!=digest:
+                    raise ValueError("inconsistent observed fact across tasks or releases")
+
+    def _remember_inputs(self, release_id, validation):
+        for x,_ in validation:
+            raw = _json(x)
+            digest = canonical_hash(x)
+            if self._db.execute("INSERT OR IGNORE INTO retention_inputs VALUES (?,?,?)",
+                                (release_id,digest,raw)).rowcount:
+                self._charge([release_id,digest,x])
+
+    def _retention_inputs(self, release_id):
+        for digest,raw in self._db.execute(
+                "SELECT digest,inputs FROM retention_inputs WHERE release_id=?", (release_id,)):
+            x = json.loads(raw)
+            if canonical_hash(x)!=digest:
+                raise ValueError("retention input mismatch")
+            yield x
+
     def record_samples(self, samples, split, receipt):
         """Register exposed event IDs and hashes. Raw data/labels are never retained."""
         request = self._sample_request(samples, split)
 
         def write():
             self._insert_samples(request, split)
+            for sample in samples:
+                row = sample["payload"]
+                if isinstance(row,dict) and {"id","domain","episode","entity","time","attributes"} <= row.keys():
+                    from .world import Observation
+                    self._record_facts(sample["source"],[Observation.from_record(row).to_record()])
             return {"status": "recorded", "count": len(request), "split": split, "samples": request}
 
         return self._mutate("record_samples", receipt, {"split": split, "samples": request}, write)
@@ -383,7 +428,7 @@ class Memory:
         return {"stream_id": canonical_hash(stream), "context": target["context"],
                 "signature": target["signature"], "required_active": required}
 
-    def record_stage_feedback(self, stream, records, *, expected_revision):
+    def record_stage_feedback(self, stream, records, *, expected_revision, worlds=()):
         """Atomically retain new learning feedback and register its train rows.
 
         The caller must have replayed the exact validated stage prefix in the
@@ -429,6 +474,7 @@ class Memory:
                     raise ValueError("duplicate training projection instant")
                 instants.add(ident)
             self._insert_samples(refs, "train")
+            self._record_facts(stream["source"],(o.to_record() for w in worlds for o in w.observations))
             return request
 
         return self._mutate("stage_feedback", receipt, request, write)
@@ -512,6 +558,26 @@ class Memory:
                     "SELECT parent_id FROM dependencies WHERE capability_id=? ORDER BY position", (row["id"],))],
                 "status": row["status"],
                 "evidence": None if row["evidence"] is None else json.loads(row["evidence"])}
+
+    @staticmethod
+    def inactive_pins(path, ids):
+        """Read all cached root statuses in one snapshot, never create a missing store."""
+        from contextlib import closing
+        from pathlib import Path
+        ids = set(ids)
+        if not ids:
+            return set()
+        uri = Path(path).resolve().as_uri()+"?mode=ro"
+        try:
+            with closing(sqlite3.connect(uri, uri=True, timeout=10)) as db:
+                marks = ",".join("?" for _ in ids)
+                statuses = dict(db.execute(
+                    f"SELECT id,status FROM capabilities WHERE id IN ({marks})",tuple(ids)))
+        except sqlite3.Error as exc:
+            raise ValueError("cannot verify research store") from exc
+        if ids != statuses.keys():
+            raise ValueError("research store missing pinned release")
+        return {rid for rid,status in statuses.items() if status!="active"}
 
     def get(self, capability_id):
         row = self._db.execute("SELECT * FROM capabilities WHERE id=?", (capability_id,)).fetchone()
@@ -702,7 +768,7 @@ class Memory:
         return self._db.execute("SELECT id FROM capabilities WHERE context=? AND sig_key=? AND status='active'",
                                 (context, sig_key)).fetchone()
 
-    def _activate(self, capability_id):
+    def _activate(self, capability_id, *, paired=False):
         record = self.get(capability_id)
         if record["status"] not in ("validated", "retired"):
             raise ValueError("only a validated, nonactive version can be activated")
@@ -711,6 +777,8 @@ class Memory:
         row = self._active_row(context, sig_key)
         previous = None if row is None else row["id"]
         if previous is not None:
+            if not paired and next(self._retention_inputs(previous),None) is not None:
+                raise ValueError("protected numeric replacement requires paired evidence")
             self._db.execute("UPDATE capabilities SET status='retired' WHERE id=?", (previous,))
         self._db.execute("UPDATE capabilities SET status='active' WHERE id=?", (capability_id,))
         self._db.execute("INSERT INTO activations(context,sig_key,previous_id,new_id) VALUES (?,?,?,?)",
@@ -719,10 +787,22 @@ class Memory:
         return self.get(capability_id)
 
     def activate(self, capability_id, receipt):
-        return self._mutate("activate", receipt, {"id": capability_id}, lambda: self._activate(capability_id))
+        def write():
+            record = self.get(capability_id)
+            self._check_restorable(record)
+            return self._activate(capability_id)
+        return self._mutate("activate", receipt, {"id": capability_id}, write)
+
+    def _check_restorable(self, record):
+        if isinstance(record["signature"],dict) and "task_contract" in record["signature"]:
+            from .stage_tasks import _check_unique_binding
+            _, roots = self.verify_stage_task_release(record["id"],record["evidence"])
+            if any(self.get(rid)["status"]!="active" for rid in roots):
+                raise ValueError("cannot restore task with stale producers")
+            _check_unique_binding(self, record)
 
     def publish(self, context, signature, program, dependencies=(), evidence=None, receipt=None,
-                *, require_active=()):
+                *, require_active=(), examples=None):
         """Publish atomically, optionally requiring newly selected roots to remain active.
 
         ``require_active`` is separate from immutable dependency history: validated
@@ -742,20 +822,47 @@ class Memory:
         # Preserve the historical request identity exactly when no new assertion
         # is requested, including for existing persisted receipt retries.
         request = {"content": content, "evidence": evidence}
+        if examples is not None:
+            request["examples_digest"] = canonical_hash(examples)
         if required:
             request["require_active"] = required
 
         return self._mutate("publish", receipt, request,
-                            lambda: self._publish_content(content,evidence,required))
+                            lambda: self._publish_content(content,evidence,required,examples))
 
-    def _publish_content(self, content, evidence, required):
-        # _mutate already holds BEGIN IMMEDIATE: an interleaving writer
-        # cannot retire/replace a selected root between this check and the
-        # validation claim + activation commit.
+    def _publish_content(self, content, evidence, required, examples=None):
+        # The same write transaction verifies selected roots before either outcome.
         for rid in required:
-            row = self._db.execute("SELECT status FROM capabilities WHERE id=?", (rid,)).fetchone()
-            if row is None or row["status"] != "active":
+            if self.get(rid)["status"] != "active":
                 raise ValueError("required selected release is not active")
+        previous = self._active_row(content["context"],canonical_hash(content["signature"]))
+        if examples is not None and any(len({canonical_hash(x) for x,_ in split})<2
+                                        for split in examples):
+            raise ValueError("each split requires at least two distinct inputs")
+        history = []
+        if (previous and previous["id"] != canonical_hash(content)
+                and isinstance(evidence,dict) and evidence.get("passed") is True):
+            rid = previous["id"]
+            history = list(self._retention_inputs(rid))
+            if examples is None and history:
+                raise ValueError("protected numeric replacement requires paired evidence")
+            if examples is not None:
+                from .growth_memory import replacement_check
+                incumbent = self.get(rid)
+                reason = replacement_check(self, incumbent, content, examples, history)
+                if reason:
+                    # Consume the fresh selection once, but never quarantine the
+                    # incumbent or permanently blacklist the candidate formula.
+                    self._claim_validation(rid, _clean(evidence))
+                    return dict(incumbent,validation_passed=False,blocked_reason=reason,
+                                challenger_id=canonical_hash(content))
+        result = self._commit_content(content,evidence,paired=examples is not None)
+        if examples is not None and result["status"]=="active" and evidence["passed"]:
+            self._remember_inputs(result["id"],examples[1])
+            self._remember_inputs(result["id"],((x,None) for x in history))
+        return result
+
+    def _commit_content(self, content, evidence, *, paired):
         key = canonical_hash(content)
         existing = self._db.execute("SELECT status FROM capabilities WHERE id=?", (key,)).fetchone()
         if existing is not None:
@@ -776,7 +883,7 @@ class Memory:
         record = self._stage(content)
         record = self._validate(record["id"], _clean(evidence))
         if record["status"] == "validated":
-            record = self._activate(record["id"])
+            record = self._activate(record["id"], paired=paired)
         return record
 
     def _check_stage_task_exposure(self,request):
@@ -812,7 +919,7 @@ class Memory:
                 continue
             if (row["receipt"]!="stage-task:"+canonical_hash(prior)
                     or row["request_hash"]!=canonical_hash({"kind":"stage_task_publish","request":prior})
-                    or canonical_hash(prior["content"])!=event["release"]["id"]):
+                    or canonical_hash(prior["content"])!=event["release"].get("challenger_id",event["release"]["id"])):
                 raise ValueError("invalid historical stage exposure event")
             exposed={ref["episode"] for role in ("train","validation") for ref in prior[role]}
             if upstream and validation&exposed:
@@ -846,7 +953,7 @@ class Memory:
 
     def _publish_stage_task(self, context, signature, program, train_samples,
                             validation_samples, proof, passed, losses, require_active=(), *,
-                            prior_exposures=None):
+                            prior_exposures=None, worlds=()):
         """Internal stage-task admission. Projection replay is performed before
         this boundary; one transaction registers both splits and publishes.
         The versioned proof retains hashes and exact release IDs, not worlds.
@@ -912,9 +1019,21 @@ class Memory:
                 self.verify_stage_task_release(prior["id"],prior["evidence"])
             self._insert_samples(train,"train")
             self._insert_samples(validation,"validation")
+            self._record_facts(proof["source"],(o.to_record() for w in worlds for o in w.observations))
             evidence={"passed":passed,"validation":[{k:r[k] for k in ("source","episode","sample_id")}
                 for r in validation],"stage_task_receipt":receipt,**losses}
-            release=self._publish_content(content,evidence,required)
+            examples = tuple([(r["payload"]["features"], r["payload"]["target"]) for r in group]
+                             for group in (train_samples,validation_samples))
+            from .stage_tasks import _check_unique_binding
+            supersedes = proof.get("supersedes")
+            _check_unique_binding(self, content, supersedes)
+            if supersedes is not None:
+                from .stage_tasks import _check_migration
+                _check_migration(self, supersedes, content, proof["source"])
+            release=self._publish_content(content,evidence,required,examples)
+            if (supersedes is not None and passed and release["status"]=="active"
+                    and release.get("validation_passed",True)):
+                self._db.execute("UPDATE capabilities SET status='retired' WHERE id=?", (supersedes,))
             return {"release":release,"request":request}
 
         return self._mutate("stage_task_publish",receipt,request,write)
@@ -1076,6 +1195,7 @@ class Memory:
                 record = self.get(key)
                 if record["status"] not in VALIDATED:
                     raise ValueError("previous version is not valid")
+                self._check_restorable(record)
                 self._check_dependencies(record["dependencies"])
             row = self._active_row(context, sig_key)
             if row is not None:
