@@ -45,14 +45,14 @@ def task(seed,turn,index,role):
     return name,family,[sample() for _ in range(dict(train=32,validation=12,final=24)[role])]
 
 
-def run(job):
+def run(job, generator=task):
     root,seed,mode = job
     batches = []
     for turn in range(5):
         batch = []
         for j in range(10):
-            name,family,x = task(seed,turn,j,'train')
-            v = task(seed,turn,j,'validation')[2]
+            name,family,x = generator(seed,turn,j,'train')
+            v = generator(seed,turn,j,'validation')[2]
             batch.append((name,family,x,v))
         batches.append(batch)
     start = time.perf_counter()
@@ -65,10 +65,10 @@ def run(job):
         for i,batch in enumerate(data['records']):
             assert len(batch['group'])==10
             for j,r in enumerate(batch['group']):
-                name,family,final = task(seed,i,j,'final')
-                limit = 65 if mode in ('wide','reserve') else 64
+                name,family,final = generator(seed,i,j,'final')
+                limit = 65 if mode in ('wide','reserve','recursive') else 64
                 assert name==r['source'] and r['trials']<=limit and r['nodes']<=64*limit
-                if mode=='reserve':
+                if mode in ('reserve','recursive'):
                     assert r['trials']-r['extra']<=64 and r['extra']<=1 and r['columns']<=192
                 _,_,train,val = batches[i][j]
                 assert len({tuple(x.values()) for x,y in train+val+final})==68
