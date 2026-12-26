@@ -3,7 +3,9 @@
 from collections import deque
 from functools import lru_cache
 from random import Random
+
 import numpy as np
+
 from ywm_capabilities import empty, graph
 from ywm_continual import cycle
 from ywm_program import execute
@@ -82,7 +84,16 @@ def project(root, p, d):
     return tuple(map(int, y))
 
 
-def record(m, local, before, a, after, episode, learning=True):
+def end_option(m, local, reason):
+    if not local.get("option"):
+        return
+    ledger = m.setdefault("option_outcomes", {})
+    ledger[reason] = ledger.get(reason, 0) + 1
+    local["queue"] = []
+    local["option"] = None
+
+
+def record(m, local, before, a, after, episode, learning=True, *, mine=True):
     p, q = before.position, after.position
     d = (q[0] - p[0], q[1] - p[1])
     c = local["tiles"][label(p)]
@@ -90,8 +101,15 @@ def record(m, local, before, a, after, episode, learning=True):
     if local["option"] and (not local["queue"] or p == q):
         if not local["queue"] and max(gain) > 0:
             m["completions"] += 1
-        local["queue"] = []
-        local["option"] = None
+        end_option(
+            m,
+            local,
+            "blocked"
+            if local["queue"]
+            else "completed"
+            if max(gain) > 0
+            else "no_gain",
+        )
     local["stuck"] = (
         local.get("stuck", 0) + 1 if p == q and str(a) in m["motion"] else 0
     )
@@ -116,6 +134,8 @@ def record(m, local, before, a, after, episode, learning=True):
     stats[0] += 1
     for j, z in enumerate(gain):
         stats[j + 1] += z
+    if not mine:
+        return
     # Mine contiguous motion suffixes followed by a positive local outcome.
     # A different map must independently reproduce the sequence before use.
     if p == q:
@@ -151,7 +171,8 @@ def record(m, local, before, a, after, episode, learning=True):
 
 
 class Mind:
-    def __init__(self, memory, skills=True):
+    def __init__(self, memory, skills=True, depth=2):
+        self.depth = depth
         self.m = memory
         self.skills = skills
         self.forecast = None
@@ -190,8 +211,7 @@ class Mind:
             return t is not None and q not in peers and bad < 2 + good * 3
 
         if local.get("stuck", 0) and rng.random() < 0.65:
-            local["queue"] = []
-            local["option"] = None
+            end_option(m, local, "preempted")
             options = [a for a in motion if accessible(step(p, a))]
             if options:
                 return rng.choice(options), "explore"
@@ -206,8 +226,7 @@ class Mind:
             else:
                 if tiles[label(pos)] == m["skills"][key]["tile"]:
                     return seq.pop(0), "skill"
-            local["option"] = None
-            local["queue"] = []
+            end_option(m, local, "unreachable")
         # Query untried actions in a newly encountered context.
         c = tiles[label(p)]
         unknown = [a for a in s.actions if effect(c, a) not in m["effects"]]
@@ -242,7 +261,7 @@ class Mind:
                 reward = value(tile, a)
                 if reward > 0:
                     offer(reward / (1 + 0.15 * len(path)), path[0] if path else a)
-                if a not in motion or len(path) >= 2:
+                if a not in motion or len(path) >= self.depth:
                     continue
                 dest = step(pos, a)
                 if dest in seen or not accessible(dest):

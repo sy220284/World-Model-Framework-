@@ -4,15 +4,15 @@
 *{box-sizing:border-box}body{margin:0;background:#f3f1e9;color:#18372f;font:15px system-ui,sans-serif}main{max-width:1040px;margin:auto;padding:4vw 22px}header,.row,nav,.legend{display:flex;align-items:center;justify-content:space-between;gap:10px}header{margin-bottom:24px}h1{margin:0;font-size:30px;letter-spacing:1px}small,.mono{font:12px ui-monospace,monospace;letter-spacing:1.4px}small{color:#647e71}section{display:grid;grid-template-columns:2.2fr 1fr;gap:24px}canvas{width:100%;display:block;border-radius:16px}aside{padding:22px;background:#fffdf6;border:1px solid #dedfd2;border-radius:16px}h2{font-size:18px;margin:0 0 16px}b{font-variant-numeric:tabular-nums}hr{border:0;border-top:1px solid #e1e6d9;margin:18px 0}.bar{margin:7px 0 14px;height:7px;background:#eee;border-radius:10px;overflow:hidden}.bar i{display:block;height:100%;background:#d99245}.bar:last-child i{background:#3a98a2}.row{margin-top:11px}.legend{justify-content:flex-start;flex-wrap:wrap;color:#4c625a;font-size:13px;margin:14px 2px;gap:18px}button,select{border:1px solid #bdc8b8;background:transparent;border-radius:9px;padding:9px 13px;color:inherit;cursor:pointer;font-size:14px}button:first-child{background:#204d40;color:#fff}input[type=range]{min-width:50px;flex:1;accent-color:#246453}nav{margin:16px 0}label{font-size:13px;white-space:nowrap}p{line-height:1.7;color:#526b60}#note{min-height:3.5em;font-size:14px}#period{font-size:14px;color:#617569}.foot{border-top:1px solid #cdd4c8;font-size:13px;padding-top:12px}
 @media(max-width:750px){section{grid-template-columns:1fr;gap:6px}main{padding:20px 14px}nav{flex-wrap:wrap}input[type=range]{order:-1;flex-basis:100%}aside{padding:16px}h1{font-size:24px}header{margin-bottom:14px}.legend{gap:10px}#note{min-height:0}}
 </style>
-<main><header><div><small>YWM &nbsp; / &nbsp; WORLD LAB &nbsp; 11</small><h1>初生 · 生长记录</h1></div><span id="period"></span></header>
+<main><header><div><small>YWM &nbsp; / &nbsp; WORLD LAB &nbsp; 12</small><h1>初生 · 生长记录</h1></div><span id="period"></span></header>
 <section><div>
 <canvas width="900" height="660" id="map" aria-label="两个智能体在林地探索"></canvas>
 <div class="legend"><span>◉ 一号</span><span>◉ 紫色同伴</span><span>🍎 食物</span><span>💧 水源</span><span>🌲 障碍</span></div>
 <nav><button id="play">暂停</button><button id="next">单步</button><input id="slider" aria-label="时间" type="range" min="0" value="0"><select id="speed" aria-label="速度"><option value="260">慢速</option><option value="110" selected>正常</option><option value="35">3 倍</option><option value="12">快进</option></select><label><input id="fog" type="checkbox">仅看视野</label></nav>
 <div class="row"><b id="time"></b><span id="count" class="mono"></span></div></div>
 <aside><h2>一号的状态</h2><div><div class="row">体力 <b id="e"></b></div><div class="bar"><i></i></div><div class="row">水分 <b id="w"></b></div><div class="bar"><i></i></div></div>
-<hr><small>经历与发现</small><div class="row">已识别移动 <b id="motion"></b></div><div class="row">格子与动作组合 <b id="effects"></b></div><div class="row">位置模型 <b id="model"></b></div><div class="row">已验证动作序列 <b id="skills"></b></div><div class="row">完成 / 启动序列 <b id="uses"></b></div><hr><b id="action"></b><p id="note"></p></aside></section>
-<p class="foot">真实模拟轨迹回放 · 同伴独立学习。任一方耗尽体力或水分，或达到 240 步后，切换地图并保留经验。全图仅供观察者查看。</p></main>
+<hr><small>经历与发现</small><div class="row">已识别移动 <b id="motion"></b></div><div class="row">格子与动作组合 <b id="effects"></b></div><div class="row">位置模型 <b id="model"></b></div><div class="row">可用技能 <b id="skills"></b></div><div class="row">完成 / 启动 <b id="uses"></b></div><hr><b id="action"></b><p id="note"></p></aside></section>
+<p class="foot" id="foot">真实模拟轨迹回放 · 同伴独立学习。任一方耗尽体力或水分，或达到 240 步后，切换地图并保留经验。全图仅供观察者查看。</p></main>
 <script>
 const data=__FRAMES__,el=id=>document.getElementById(id),set=(id,s)=>el(id).textContent=s,ctx=el('map').getContext('2d');
 let i=0,playing=true,timer;el('slider').max=data.length-1
@@ -32,10 +32,14 @@ if(night){ctx.fillStyle=lit?'#22265b30':'#16255470';ctx.fillRect(x*dx,y*dy,dx+1,
 }))
 f.positions.forEach(([x,y],j)=>{if(j&&el('fog').checked&&!visible.has(String([x,y])))return
 let a=(x+.5)*dx,b=(y+.5)*dy;dot(a,b+3,21,'#1c3b34');dot(a,b,20,j?'#b797ed':'#fff4ca');dot(a-6,b-1,3,'#193830');dot(a+6,b-1,3,'#193830');dot(a-12,b+5,3,'#ed9969');dot(a+12,b+5,3,'#ed9969')})
-set('period','第 '+f.episode+' 轮 · '+(night?'夜晚':'白天'));set('time','成长第 '+f.age+' 步');set('count',f.tick+' / 240');set('e',f.body[0]);set('w',f.body[1]);document.querySelectorAll('.bar i').forEach((b,j)=>b.style.width=f.body[j]+'%')
+set('period','第 '+f.episode+' 轮 · '+(night?'夜晚':'白天'));set('time','成长第 '+f.age+' 步');set('count',f.settled?'定居第 '+f.tick+' 步':f.tick+' / 240');set('e',f.body[0]);set('w',f.body[1]);document.querySelectorAll('.bar i').forEach((b,j)=>b.style.width=f.body[j]+'%')
 set('motion',f.motions);set('effects',f.effects);set('model',f.position_model?'已学会':'收集样本');set('skills',f.skills);set('uses',f.completed+' / '+f.uses)
-set('action',({probe:'首次尝试',explore:'探索周围',plan:'推演行动',skill:'复用动作序列'})[f.decision[1]]+' · '+['向上','向右','向下','向左','接触'][f.decision[0]])
-set('note','行动前优先关注'+(f.goal?'水分':'体力')+'，本轮已取用资源 '+f.harvest+' 次。'+(!f.skills?'正在积累跨地图证据。':'执行中遇到变化会重新选择。'))
+set('action',({probe:'首次尝试',hint:'沿记忆中的位置探索',explore:'探索周围',plan:'推演行动',skill:f.policy==='classic'?'复用动作序列':'调用技能程序'})[f.decision[1]]+' · '+['向上','向右','向下','向左','接触'][f.decision[0]])
+let need=f.goal?'水分':'体力', target=f.target?' · 目标格 ('+f.target+')':''
+set('note',f.policy==='classic'?'行动前读数较低的是'+need+'，本轮已取用资源 '+f.harvest+' 次。':
+    '优先需求为'+need+'，按当前消耗预计约 '+Math.ceil(f.deadline)+' 步耗尽'+target+
+    (f.calls.length?' · 调用 '+f.calls.map(k=>k.includes('>')?'组合':k.startsWith('reach:')?'接近':'交互').join(' → '):''))
+set('foot','真实模拟轨迹回放 · '+(f.settled?'定居后地图和时间连续，耗尽后重置身体读数。':'任一方耗尽体力或水分，或达到 240 步后，切换地图并保留经验。')+'全图仅供观察者查看。')
 el('slider').value=i;set('play',playing?'暂停':i===data.length-1?'重播':'播放')}
 function run(){clearTimeout(timer);if(i===data.length-1)playing=false;draw();if(playing)timer=setTimeout(()=>{i++;run()},+el('speed').value)}
 el('play').onclick=()=>{if(i===data.length-1)i=0;playing=!playing;run()};el('next').onclick=()=>{playing=false;i=Math.min(data.length-1,i+1);run()};el('slider').oninput=e=>{playing=false;i=+e.target.value;run()};el('fog').onchange=draw;el('speed').onchange=run;run()
