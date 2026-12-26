@@ -18,6 +18,120 @@
 
 **V2.0 跨代生成实验**已实现技能跨进程复用、失败样本分析、生成器排序更新及独立验收。在四个受限运动学任务上，复用旧技能有明显收益。更新生成器未显示净收益，开放式能力涌现仍待验证。见[实验设计与对照结果](#growth)。
 
+## 独立通用研究内核
+
+**第九轮集成** 支持把离线时序关系和配对响应发布为持久任务，另取一批数据验收。递归结构可跨进程复用，上游版本变化后可显式迁移下游任务。初生世界可选择使用研究内核发布的位移规律。六阶段按已声明的契约执行，演示摘要不代表六个自主认知模块。[复现步骤、逐条结果与限制](docs/round9.md)
+
+**第八轮研究** 在相同候选上限的合成数值对照中，残差图生长从 48/240 提高到 158/240。五代补充搜索从 226/480 提高到 259/480。高重复结构上，验证过的新子树继续参与下一代，新增 59 题且无旧题丢失，换到较低重复的历史题只新增 3 题。默认路径不变。[逐题对照、成本、边界与复验](docs/round8.md)
+
+**第七轮研究** 新增 `learn --schedule deep` 和 `discover-interventions`。在分别冻结的合成数值对照中，深层组合任务从 0/60 进步到 54/60，跨域复用从 146/400 进步到 192/400。历史排序未通过增益门槛。[实验设计、失败记录与复验](docs/round7.md)
+
+**第六轮研究** 新增 `learn --schedule joint` 及 `--schedule nested`，分别在两组冻结数值任务中通过 160/240 和 112/180。新增 `discover-relations` 自动提出有限时序关系。三代结构复用已通过受控消融，更深嵌套、主动探索和开放语义仍需研究。[实验对照、限制与复验命令](docs/joint-research.md)
+
+`ywm_research` 在合成库存、表格数值、知识关系和抽象益智任务上验证统一语义、误差驱动的能力发现、可执行能力记忆与结构复用。新内核独立于历史实验，不依赖其模型或检查点。这里的可执行研究闭环并不等价于已经证明通用自主进化。
+
+Python 3.12，标准库即可运行：
+
+```bash
+python -m ywm_research --help
+lab=$(mktemp -d)
+python -m ywm_research demo --store "$lab/lab.sqlite"
+python -m ywm_research status --store "$lab/lab.sqlite"
+python -m unittest discover -s tests_research -v
+python -m ywm_research experiment --seed 17 --generations 5 --budget 100 --repeats 1 --output "$lab/report.json"
+```
+
+也可直接提供自己的结构化 CSV/JSONL（限定独立库存、数值、知识表格或益智领域），不用修改模型源码：
+
+```bash
+python -m ywm_research learn --store "$lab/lab.sqlite" --source inventory-ledger \
+  --context replenishment --train train.jsonl --validation validation.jsonl \
+  --features opening received --target closing --budget 100
+python -m ywm_research predict --store "$lab/lab.sqlite" \
+  --release <上一步返回的已发布 release_id> --observations query.jsonl
+```
+
+JSONL 每行由 `id, episode, domain, entity, time, attributes, relations(可选)` 组成。每个属性显式声明类型和值、数量单位；例如 `"opening":{"kind":"number","unit":"items","value":8}`。CSV 用元数据同名列及 `attr:opening:number:items` 等属性列。训练与验证的来源和事件身份必须真实且互斥；预测记录不需要目标标签。发布 ID 代表验证过的具体版本，内容 ID 则代表可执行结构本身。预测不会回写训练资料。
+
+混合后端路由仅使用训练和独立选择数据。按任务定义误差与成本约束，冻结所选模型，再用未标注的独立观测预测；输出原有文件不会静默覆盖。默认固定搜索、同时训练两候选；可以显式试用分阶段选择和自适应搜索（探索性功能）：
+
+```bash
+python -m ywm_research route --train train.jsonl --selection selection.jsonl \
+  --features opening received --target closing --max-mse 0.0001 \
+  --max-abs-error 0.02 --max-inference-seconds-per-row 0.001 \
+  --strategy staged --symbolic-schedule adaptive --output "$lab/route.json"
+python -m ywm_research route-predict --model "$lab/route.json" --observations query.jsonl
+python -m ywm_research diagnose --feedback feedback.jsonl --abs-tol 0.5
+```
+
+**反馈诊断：** 反馈JSONL逐行包含 `event_id, context, episode, features, prediction, outcome, role, model_id`；仅训练/学习反馈可进入能力缺口判别。它识别残差模式和证据不足，不将统计关联当作因果规律。路由及调度的独立效益验证规则见 [第二轮研究路线](docs/adaptive-research-roadmap.md)。
+
+第三轮加入可学习的时序表示与显式知识关系：在独立库存和知识记录中，用过去的观测及缺失掩码预测未来属性。可冻结编码器、重新加载预测，并对照原始输入和冻结表示的迁移读出。它是研究原型，并非已证实的通用表示或自我进化：
+
+```bash
+python -m ywm_research representation-demo --domain both --seed 17
+python -m ywm_research train-representation --source inventory-ledger \
+  --train train.jsonl --selection validation.jsonl \
+  --features opening received --targets closing --window 3 --ahead 1 \
+  --output "$lab/representation.json"
+python -m ywm_research predict-future --source inventory-ledger \
+  --model "$lab/representation.json" --observations query.jsonl
+```
+
+`train-representation` 现在默认要求优于训练均值、最后可见值和原始历史线性回归。先检查 `fit.status`，只有 `accepted` 才能继续预测。复核历史弱基线实验可显式加 `--allow-weak-baseline`。
+
+公开演示使用不相交的 episode 与实体，报告缺失数据、表示有效秩及学习与推理成本，同时列出最后可见值对照。公开开发演示不等价于独立效果验证；即使优于训练均值，也可能不及更强的持久性对照。详见 [第三轮研究路线](docs/learned-world-representation-roadmap.md)。
+
+第四轮采用固定符号与已验证能力作为默认；原公开神经后端比较改为显式 `demo --compare-backends`。能力抽象采用真实验收程序的公共子结构，只有完整表示成本下降且历史验证数值保持才发布模块，不能将结构压缩直接当作执行加速。真实复用可以由外部数据学习显式开启：`learn --reuse` 仅检索同上下文、同类型单位、同语义阶段的活动能力；跨上下文需要 `--reuse-bindings` 的 JSON 语义映射，候选总预算不变、训练选赢家、独立验证只准入或拒绝。
+
+新阶段数值任务可通过 `learn --stage 象|数|理|变|势|用` 明确标识其职责（实际命令选一个阶段，例如 `--stage 理`）。阶段计划是 JSON 数组，每项为 `{"stage":"理","context":"inventory.total","numeric_contract":{"domain":"inventory","features":[["quantity","items"],["unit_price","currency/item"]],"target":"amount","target_unit":"currency"}}`。实际执行只使用完整契约匹配且已验收的当前发布版本；派生结果不覆盖观测，阶段按顺序接续。
+
+```bash
+python -m ywm_research stage-run --store "$lab/lab.sqlite" --plan stages.json \
+  --observations query.jsonl --output "$lab/stage-receipt.json"
+python -m ywm_research stage-feedback --store "$lab/lab.sqlite" --plan stages.json \
+  --observations query.jsonl --receipt "$lab/stage-receipt.json" \
+  --outcomes actual.jsonl --source inventory-ledger --context inventory.total \
+  --stage 理 --role learning --train-output "$lab/feedback-train.jsonl"
+python -m ywm_research learn --store "$lab/lab.sqlite" --source inventory-ledger \
+  --context inventory.total --stage 理 --train "$lab/feedback-train.jsonl" \
+  --validation new-validation.jsonl --features quantity unit_price --target amount
+python -m ywm_research growth-demo --seed 17 --budget 128
+```
+
+反馈仅在真实执行身份和后续观测对齐时生成训练记录，重新学习需要另一组独立验证；不会直接批准新能力，也不执行外部动作。阶段执行支持明确的离线数值契约，不等于已经具备开放式感知、通用因果推理或者自主目标生成。见[第四轮技术路线](docs/evidence-driven-growth-roadmap.md)。
+
+阶段任务另支持版本化语义合同：在现有阶段记录中增加 `task_contract`，明确目标意义、逻辑步时点及每个输入的真实来源。例如同帧原始观测输入的库存合同：
+
+```json
+{"stage":"理","context":"inventory.total","numeric_contract":{"domain":"inventory","features":[["quantity","items"],["unit_price","currency/item"]],"target":"amount","target_unit":"currency"},"task_contract":{"version":1,"meaning":"inventory.line-amount","timing":{"kind":"same_frame","horizon":0,"unit":"logical_step"},"inputs":[{"field":"quantity","kind":"observed"},{"field":"unit_price","kind":"observed"}]}}
+```
+
+`stage-task-learn` 使用两组独立的原始未标注事实和真实结果；派生输入必须提供原始生产者计划及两组独立回执，并重放校验精确生产者版本。未来结果需满足指定的正逻辑步时间偏移。目标的只读预检采用 `stage-suggest --store ... --goal goal.json --observations query.jsonl --output plan.json`，可将已验证、兼容的最短链交给 `stage-run`。目标记录为 `{"domain":"inventory","context":"inventory.total","target":"amount","unit":"currency","meaning":"inventory.line-amount","horizon":0}`。找不到兼容生产者或结果时明确报告缺口，不猜测目标语义。普通旧 `learn --stage` 保持人工计划兼容，但不会被自动规划使用；版本化任务不直接消费旧累计反馈导出，应重新用原始事实、实际结果及独立验证学习。
+
+`stage-suggest` 的 `plan` 与输出文件均为 `{"version":1,"steps":[...],"release_ids":[...]}`，精确绑定每个已选版本；`stage-run` 若发现过期或执行过程发生账本变化就拒绝返回整批结果，需重新规划。旧手工步骤数组仍可执行，但代表按当前活跃版本动态路由，不是冻结计划。`stage-task-learn` 的生产者计划也可使用该信封。
+
+版本化任务以同源、域、episode、实体、目标字段及声明语义、目标逻辑时点标识标签，输入路线、模型版本、预测起点或记录 ID 变化不产生新的独立验证标签。不同目标可以共享同源训练事实；下游验证 episode 必须未被精确上游生产者用于训练或验证。账本保留原始查询/结果 ID、时点与哈希，不保存原始标签或特征值。早期仅记录查询 ID 的任务仍可执行和精确重试，但不能恢复其缺失逻辑标签身份；新准入使用新 episode。该约定以调用方真实来源与语义声明为前提，不提供外部数据来源证明。
+
+主动发现成果可通过 **显式受控的 Python 准入桥** `ywm_research.discovery_bridge.publish_confirmed_discovery` 承接到上述版本化任务。它只接受调用者已明确声明的库存、知识表格或抽象益智同帧原始观测合同：字段、单位、目标、预测时点及冻结候选身份必须完全匹配。调用者需提供真实 `FrozenDiscovery`、独立保留的冻结摘要与原始公开 offers/fields、选定 contract ID 与候选内容 ID、实际独立评价 `EvaluationCase` 的 validation/final 批次，以及另一组未暴露的原事实和真实结果作为阶段准入验证。旧聚合报告不能直接发布，缺失标签和未购买行不算训练标签；原评价与终盲身份仅保留原有角色及哈希，绝不作为阶段训练或新准入证据。
+
+桥不再拟合或替换候选，只对同一冻结程序执行真实确认和独立阶段验证；调用者必须明确用户任务语义、误差容差（MSE 不得宽于现有 `1e-8`）及 `publish=True`。默认不写账本，不自动覆盖已有活跃任务；不通过即保留拒绝证据而不激活。同一来源的冻结发现会话仅允许一次承接，不得改名或更换声明任务重复消费原始 episode；完全相同的回执可幂等重试。通过后仍走同一 Memory、`stage-suggest` 与 `stage-run`，可另用新事实、新标签及独立验证显式更新。这是受限工程承接链，不证明开放环境的自主能力发现、跨代进化或总体算力收益。该桥以调用者提供的真实来源和完整独立评价批次为前提，无旁路聚合报告接口，也不开展外部观察。
+
+第五轮优先修复基础候选发现与反馈证据边界。 可通过 `learn --schedule bounded` 显式研究有限结构搜索，仍执行真实独立验证；默认固定搜索不变，研究结果不自动推广至其他任务。新增有限主动发现研究入口根据公开可测字段、类型、单位和时间约束提出预测契约，在相同学习查询预算下对照随机任务/样本选择、训练进展和委员会分歧。公开两种子报告仅为开发证据，不自动晋升生产默认方案：
+
+```bash
+python -m ywm_research active-demo --seeds 17 18 --budget 64 --fit-budget 64 \
+  --output "$lab/active-report.json"
+```
+
+详见[第五轮技术路线](docs/discovery-integrity-roadmap.md)与[公开主动发现报告](experiments/active-discovery-v0.5/README.md)。第四轮正式负结果亦保留于[独立评价记录](experiments/evidence-driven-growth/README.md)。
+
+研发验收条件、实验隔离及资源口径见 [独立研究验收协议](docs/research-acceptance.md)。示范运行只说明最小链路能运行；实验报告另行区分研究能力、测试结果与尚未证实的效益。
+
+## V11 初生 · 虚拟世界实验
+
+运行 `python ywm_runtime.py world garden.json --seed 100 --agents 2 --steps 1200 --replay growth.html`，打开回放查看两个个体的学习过程。再次运行 `python ywm_runtime.py world garden.json --steps 500 --live` 从存档继续。[机制、边界与对照实验](experiments/v11/README.md)
+
 ## 快速开始
 
 在仓库根目录执行以下命令。推荐使用 Python 3.12 的独立环境。示例使用 Bash 和 CPU，无需加载仓库中的模型权重。

@@ -5,6 +5,7 @@ import argparse
 import json
 import torch
 from ywm_store import Library
+from ywm_childhood import summary, play
 from ywm_continual import process, revert, describe
 from ywm_transfer import enabled, camera
 from ywm_v3 import build, current, deploy, iterate
@@ -40,6 +41,7 @@ class Runtime:
             ) and bool(enabled(lib, route, program))
         return dict(
             version="10.0",
+            world=summary(lib.data["growth"].get("childhood")),
             continual=describe(lib),
             level=data["level"],
             regime=route["regime"] if route else None,
@@ -60,7 +62,8 @@ class Runtime:
         steps = []
         seed = start
         if not self.path.exists() or (
-            self.status()["regime"] is None and self.status()["continual"]["revision"]
+            self.status()["regime"] is None
+            and (self.status()["continual"]["revision"] or self.status()["world"])
         ):
             event = build(self.path, seed, count, attach=self.path.exists())
             steps.append(dict(stage="model", status=event["status"]))
@@ -110,8 +113,25 @@ class Runtime:
         )
 
     def execute(
-        self, mode, seed=None, count=5, rounds=1, dimension=3, source=None, budget=320
+        self,
+        mode,
+        seed=None,
+        count=5,
+        rounds=1,
+        dimension=3,
+        source=None,
+        budget=320,
+        steps=600,
+        agents=None,
+        habitat=None,
+        replay=None,
+        live=False,
+        research_store=None,
     ):
+        if mode == "world":
+            return play(
+                self.path, seed, agents, habitat, steps, replay, live, research_store
+            )
         if mode == "revert":
             return revert(self.path)
         if mode == "stream":
@@ -160,6 +180,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "mode",
         choices=(
+            "world",
             "stream",
             "revert",
             "run",
@@ -180,6 +201,12 @@ if __name__ == "__main__":
     parser.add_argument("--dimension", type=int, choices=(2, 3), default=3)
     parser.add_argument("--source")
     parser.add_argument("--budget", type=int, default=320)
+    parser.add_argument("--steps", type=int, default=600)
+    parser.add_argument("--agents", type=int, choices=(1, 2))
+    parser.add_argument("--habitat", choices=("grove", "islands"))
+    parser.add_argument("--research-store")
+    parser.add_argument("--live", action="store_true")
+    parser.add_argument("--replay")
     args = vars(parser.parse_args())
     try:
         result = Runtime(args.pop("checkpoint")).execute(**args)

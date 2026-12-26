@@ -1,0 +1,100 @@
+name: YWM 独立数值研究回归
+
+on:
+  pull_request:
+    paths:
+      - 'ywm_research/**'
+      - 'tests_research/**'
+      - 'docs/research-acceptance.md'
+      - '.github/workflows/research-core.yml'
+  push:
+    paths:
+      - 'ywm_research/**'
+      - 'tests_research/**'
+      - 'docs/research-acceptance.md'
+      - '.github/workflows/research-core.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  research-core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # Deliberately copy only the new package and its tests. Do not install
+      # the historical requirements or execute historical experiments.
+      - name: Prepare independent standard-library research workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/ywm-research"
+          mkdir -p "$work/evidence"
+          cp -R ywm_research tests_research "$work/"
+          cd "$work"
+          python -E -S -B - <<'PY'
+          import json
+          import os
+          import platform
+          from pathlib import Path
+          import sys
+
+          assert sys.version_info[:2] == (3, 12)
+          manifest = {
+              "schema_version": 1,
+              "kind": "research-core-regression",
+              "commit": os.environ["GITHUB_SHA"],
+              "workflow_run": os.environ["GITHUB_RUN_ID"],
+              "python": sys.version,
+              "platform": platform.platform(),
+              "dependencies": "standard library only",
+              "commands": [
+                  "python -E -S -B -m unittest discover -s tests_research -v",
+                  "python -E -S -B -m ywm_research --help",
+                  "python -E -S -B -m ywm_research demo --store inventory.sqlite3",
+                  "python -E -S -B -m ywm_research status --store inventory.sqlite3",
+              ],
+          }
+          Path("evidence/manifest.json").write_text(
+              json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
+          )
+          PY
+
+      - name: Run isolated research regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ywm-research"
+          python -E -S -B -m unittest discover -s tests_research -v 2>&1 | tee evidence/tests.log
+
+      - name: Verify independent CLI and persisted inventory demo
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/ywm-research"
+          python -E -S -B -m ywm_research --help > evidence/help.txt
+          python -E -S -B -m ywm_research demo --store inventory.sqlite3 > evidence/demo.json
+          python -E -S -B -m ywm_research status --store inventory.sqlite3 > evidence/status.json
+          test -f inventory.sqlite3
+          python -E -S -B - <<'PY'
+          import json
+          from pathlib import Path
+
+          for name in ("demo", "status"):
+              payload = json.loads(Path(f"evidence/{name}.json").read_text(encoding="utf-8"))
+              assert isinstance(payload, dict) and payload, f"invalid CLI response: {name}"
+          PY
+
+      - name: Preserve smoke-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: research-core-evidence
+          path: ${{ runner.temp }}/ywm-research/evidence/
+          if-no-files-found: ignore

@@ -1,0 +1,1159 @@
+{
+  "seed": 80000,
+  "training": 24,
+  "tests": 20,
+  "learner": {
+    "age": 5136,
+    "episode": 24,
+    "mode": "grove",
+    "people": [
+      {
+        "age": 5136,
+        "motions": 4,
+        "rules": 15,
+        "position_model": true,
+        "proposed": 464,
+        "active": 216,
+        "activations": 911,
+        "completed": 786,
+        "peer_contexts": 3
+      },
+      {
+        "age": 5136,
+        "motions": 4,
+        "rules": 15,
+        "position_model": true,
+        "proposed": 480,
+        "active": 219,
+        "activations": 896,
+        "completed": 763,
+        "peer_contexts": 3
+      }
+    ],
+    "recent": [
+      {
+        "seed": 80019,
+        "tick": 240,
+        "bodies": [
+          [
+            94,
+            80
+          ],
+          [
+            84,
+            86
+          ]
+        ],
+        "harvest": [
+          39,
+          39
+        ],
+        "blocked": [
+          7,
+          7
+        ],
+        "survived": true
+      },
+      {
+        "seed": 80020,
+        "tick": 240,
+        "bodies": [
+          [
+            95,
+            82
+          ],
+          [
+            95,
+            94
+          ]
+        ],
+        "harvest": [
+          38,
+          43
+        ],
+        "blocked": [
+          1,
+          1
+        ],
+        "survived": true
+      },
+      {
+        "seed": 80021,
+        "tick": 240,
+        "bodies": [
+          [
+            80,
+            94
+          ],
+          [
+            93,
+            96
+          ]
+        ],
+        "harvest": [
+          39,
+          33
+        ],
+        "blocked": [
+          2,
+          2
+        ],
+        "survived": true
+      },
+      {
+        "seed": 80022,
+        "tick": 240,
+        "bodies": [
+          [
+            81,
+            86
+          ],
+          [
+            86,
+            78
+          ]
+        ],
+        "harvest": [
+          41,
+          38
+        ],
+        "blocked": [
+          5,
+          5
+        ],
+        "survived": true
+      },
+      {
+        "seed": 80023,
+        "tick": 240,
+        "bodies": [
+          [
+            92,
+            52
+          ],
+          [
+            94,
+            100
+          ]
+        ],
+        "harvest": [
+          43,
+          45
+        ],
+        "blocked": [
+          1,
+          1
+        ],
+        "survived": true
+      }
+    ]
+  },
+  "results": {
+    "grove": {
+      "newborn": {
+        "mean_steps": 49.4,
+        "wins": 0,
+        "uses": 0,
+        "runs": [
+          {
+            "seed": 80024,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80025,
+            "steps": 53,
+            "team_survived": false,
+            "harvest": 2,
+            "blocked": 6,
+            "uses": 0
+          },
+          {
+            "seed": 80026,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 6,
+            "uses": 0
+          },
+          {
+            "seed": 80027,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80028,
+            "steps": 69,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 8,
+            "uses": 0
+          },
+          {
+            "seed": 80029,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 3,
+            "uses": 0
+          },
+          {
+            "seed": 80030,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80031,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 12,
+            "uses": 0
+          },
+          {
+            "seed": 80032,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 10,
+            "uses": 0
+          },
+          {
+            "seed": 80033,
+            "steps": 69,
+            "team_survived": false,
+            "harvest": 2,
+            "blocked": 8,
+            "uses": 0
+          },
+          {
+            "seed": 80034,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 4,
+            "uses": 0
+          },
+          {
+            "seed": 80035,
+            "steps": 69,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 9,
+            "uses": 0
+          },
+          {
+            "seed": 80036,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 17,
+            "uses": 0
+          },
+          {
+            "seed": 80037,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 2,
+            "uses": 0
+          },
+          {
+            "seed": 80038,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 4,
+            "uses": 0
+          },
+          {
+            "seed": 80039,
+            "steps": 53,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80040,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80041,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 6,
+            "uses": 0
+          },
+          {
+            "seed": 80042,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 7,
+            "uses": 0
+          },
+          {
+            "seed": 80043,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 1,
+            "uses": 0
+          }
+        ]
+      },
+      "rules": {
+        "mean_steps": 228.65,
+        "wins": 15,
+        "uses": 0,
+        "runs": [
+          {
+            "seed": 80024,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 30,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80025,
+            "steps": 236,
+            "team_survived": false,
+            "harvest": 34,
+            "blocked": 3,
+            "uses": 0
+          },
+          {
+            "seed": 80026,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 32,
+            "blocked": 3,
+            "uses": 0
+          },
+          {
+            "seed": 80027,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 33,
+            "blocked": 3,
+            "uses": 0
+          },
+          {
+            "seed": 80028,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 33,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80029,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 37,
+            "blocked": 8,
+            "uses": 0
+          },
+          {
+            "seed": 80030,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 39,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80031,
+            "steps": 153,
+            "team_survived": false,
+            "harvest": 18,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80032,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 28,
+            "blocked": 3,
+            "uses": 0
+          },
+          {
+            "seed": 80033,
+            "steps": 125,
+            "team_survived": false,
+            "harvest": 19,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80034,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 41,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80035,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 34,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80036,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 35,
+            "blocked": 8,
+            "uses": 0
+          },
+          {
+            "seed": 80037,
+            "steps": 233,
+            "team_survived": false,
+            "harvest": 33,
+            "blocked": 5,
+            "uses": 0
+          },
+          {
+            "seed": 80038,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 36,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80039,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 37,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80040,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 33,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80041,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 37,
+            "blocked": 4,
+            "uses": 0
+          },
+          {
+            "seed": 80042,
+            "steps": 226,
+            "team_survived": false,
+            "harvest": 30,
+            "blocked": 6,
+            "uses": 0
+          },
+          {
+            "seed": 80043,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 34,
+            "blocked": 0,
+            "uses": 0
+          }
+        ]
+      },
+      "skills": {
+        "mean_steps": 229.3,
+        "wins": 18,
+        "uses": 882,
+        "runs": [
+          {
+            "seed": 80024,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 36,
+            "blocked": 1,
+            "uses": 44
+          },
+          {
+            "seed": 80025,
+            "steps": 130,
+            "team_survived": false,
+            "harvest": 26,
+            "blocked": 1,
+            "uses": 30
+          },
+          {
+            "seed": 80026,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 35,
+            "blocked": 2,
+            "uses": 42
+          },
+          {
+            "seed": 80027,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 36,
+            "blocked": 0,
+            "uses": 39
+          },
+          {
+            "seed": 80028,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 35,
+            "blocked": 9,
+            "uses": 49
+          },
+          {
+            "seed": 80029,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 44,
+            "blocked": 1,
+            "uses": 49
+          },
+          {
+            "seed": 80030,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 35,
+            "blocked": 10,
+            "uses": 41
+          },
+          {
+            "seed": 80031,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 36,
+            "blocked": 1,
+            "uses": 45
+          },
+          {
+            "seed": 80032,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 48,
+            "blocked": 3,
+            "uses": 52
+          },
+          {
+            "seed": 80033,
+            "steps": 136,
+            "team_survived": false,
+            "harvest": 24,
+            "blocked": 3,
+            "uses": 27
+          },
+          {
+            "seed": 80034,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 49,
+            "blocked": 2,
+            "uses": 55
+          },
+          {
+            "seed": 80035,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 40,
+            "blocked": 4,
+            "uses": 46
+          },
+          {
+            "seed": 80036,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 35,
+            "blocked": 8,
+            "uses": 39
+          },
+          {
+            "seed": 80037,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 39,
+            "blocked": 4,
+            "uses": 49
+          },
+          {
+            "seed": 80038,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 42,
+            "blocked": 1,
+            "uses": 45
+          },
+          {
+            "seed": 80039,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 40,
+            "blocked": 5,
+            "uses": 45
+          },
+          {
+            "seed": 80040,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 36,
+            "blocked": 4,
+            "uses": 46
+          },
+          {
+            "seed": 80041,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 42,
+            "blocked": 0,
+            "uses": 44
+          },
+          {
+            "seed": 80042,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 38,
+            "blocked": 5,
+            "uses": 48
+          },
+          {
+            "seed": 80043,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 40,
+            "blocked": 4,
+            "uses": 47
+          }
+        ]
+      }
+    },
+    "islands": {
+      "newborn": {
+        "mean_steps": 48.15,
+        "wins": 0,
+        "uses": 0,
+        "runs": [
+          {
+            "seed": 80024,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80025,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 6,
+            "uses": 0
+          },
+          {
+            "seed": 80026,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 7,
+            "uses": 0
+          },
+          {
+            "seed": 80027,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 3,
+            "uses": 0
+          },
+          {
+            "seed": 80028,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80029,
+            "steps": 84,
+            "team_survived": false,
+            "harvest": 2,
+            "blocked": 37,
+            "uses": 0
+          },
+          {
+            "seed": 80030,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 2,
+            "uses": 0
+          },
+          {
+            "seed": 80031,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 2,
+            "uses": 0
+          },
+          {
+            "seed": 80032,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 10,
+            "uses": 0
+          },
+          {
+            "seed": 80033,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 2,
+            "uses": 0
+          },
+          {
+            "seed": 80034,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 3,
+            "uses": 0
+          },
+          {
+            "seed": 80035,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 7,
+            "uses": 0
+          },
+          {
+            "seed": 80036,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 21,
+            "uses": 0
+          },
+          {
+            "seed": 80037,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 10,
+            "uses": 0
+          },
+          {
+            "seed": 80038,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80039,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 6,
+            "uses": 0
+          },
+          {
+            "seed": 80040,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 13,
+            "uses": 0
+          },
+          {
+            "seed": 80041,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 0,
+            "blocked": 3,
+            "uses": 0
+          },
+          {
+            "seed": 80042,
+            "steps": 45,
+            "team_survived": false,
+            "harvest": 1,
+            "blocked": 10,
+            "uses": 0
+          },
+          {
+            "seed": 80043,
+            "steps": 69,
+            "team_survived": false,
+            "harvest": 2,
+            "blocked": 10,
+            "uses": 0
+          }
+        ]
+      },
+      "rules": {
+        "mean_steps": 196.15,
+        "wins": 12,
+        "uses": 0,
+        "runs": [
+          {
+            "seed": 80024,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 35,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80025,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 35,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80026,
+            "steps": 170,
+            "team_survived": false,
+            "harvest": 24,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80027,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 34,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80028,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 33,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80029,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 26,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80030,
+            "steps": 238,
+            "team_survived": false,
+            "harvest": 25,
+            "blocked": 9,
+            "uses": 0
+          },
+          {
+            "seed": 80031,
+            "steps": 141,
+            "team_survived": false,
+            "harvest": 14,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80032,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 28,
+            "blocked": 2,
+            "uses": 0
+          },
+          {
+            "seed": 80033,
+            "steps": 76,
+            "team_survived": false,
+            "harvest": 9,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80034,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 33,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80035,
+            "steps": 55,
+            "team_survived": false,
+            "harvest": 4,
+            "blocked": 2,
+            "uses": 0
+          },
+          {
+            "seed": 80036,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 34,
+            "blocked": 1,
+            "uses": 0
+          },
+          {
+            "seed": 80037,
+            "steps": 53,
+            "team_survived": false,
+            "harvest": 10,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80038,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 27,
+            "blocked": 3,
+            "uses": 0
+          },
+          {
+            "seed": 80039,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 24,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80040,
+            "steps": 157,
+            "team_survived": false,
+            "harvest": 20,
+            "blocked": 9,
+            "uses": 0
+          },
+          {
+            "seed": 80041,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 30,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80042,
+            "steps": 153,
+            "team_survived": false,
+            "harvest": 19,
+            "blocked": 0,
+            "uses": 0
+          },
+          {
+            "seed": 80043,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 34,
+            "blocked": 2,
+            "uses": 0
+          }
+        ]
+      },
+      "skills": {
+        "mean_steps": 206.9,
+        "wins": 13,
+        "uses": 627,
+        "runs": [
+          {
+            "seed": 80024,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 33,
+            "blocked": 0,
+            "uses": 39
+          },
+          {
+            "seed": 80025,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 32,
+            "blocked": 1,
+            "uses": 34
+          },
+          {
+            "seed": 80026,
+            "steps": 121,
+            "team_survived": false,
+            "harvest": 17,
+            "blocked": 1,
+            "uses": 16
+          },
+          {
+            "seed": 80027,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 34,
+            "blocked": 1,
+            "uses": 35
+          },
+          {
+            "seed": 80028,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 37,
+            "blocked": 1,
+            "uses": 45
+          },
+          {
+            "seed": 80029,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 28,
+            "blocked": 1,
+            "uses": 33
+          },
+          {
+            "seed": 80030,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 35,
+            "blocked": 0,
+            "uses": 35
+          },
+          {
+            "seed": 80031,
+            "steps": 159,
+            "team_survived": false,
+            "harvest": 27,
+            "blocked": 3,
+            "uses": 28
+          },
+          {
+            "seed": 80032,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 34,
+            "blocked": 0,
+            "uses": 40
+          },
+          {
+            "seed": 80033,
+            "steps": 130,
+            "team_survived": false,
+            "harvest": 19,
+            "blocked": 2,
+            "uses": 20
+          },
+          {
+            "seed": 80034,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 34,
+            "blocked": 1,
+            "uses": 39
+          },
+          {
+            "seed": 80035,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 31,
+            "blocked": 0,
+            "uses": 30
+          },
+          {
+            "seed": 80036,
+            "steps": 227,
+            "team_survived": false,
+            "harvest": 31,
+            "blocked": 4,
+            "uses": 36
+          },
+          {
+            "seed": 80037,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 35,
+            "blocked": 6,
+            "uses": 42
+          },
+          {
+            "seed": 80038,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 36,
+            "blocked": 3,
+            "uses": 36
+          },
+          {
+            "seed": 80039,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 33,
+            "blocked": 0,
+            "uses": 37
+          },
+          {
+            "seed": 80040,
+            "steps": 138,
+            "team_survived": false,
+            "harvest": 20,
+            "blocked": 0,
+            "uses": 20
+          },
+          {
+            "seed": 80041,
+            "steps": 240,
+            "team_survived": true,
+            "harvest": 30,
+            "blocked": 1,
+            "uses": 32
+          },
+          {
+            "seed": 80042,
+            "steps": 71,
+            "team_survived": false,
+            "harvest": 8,
+            "blocked": 0,
+            "uses": 8
+          },
+          {
+            "seed": 80043,
+            "steps": 172,
+            "team_survived": false,
+            "harvest": 23,
+            "blocked": 0,
+            "uses": 22
+          }
+        ]
+      }
+    }
+  }
+}

@@ -38,7 +38,9 @@ def build(path, start=50000, count=5, regime="dynamic", *, attach=False):
         lib.data["rules"]
         or lib.data["audit"]
         or lib.data["reserved"]
-        or not lib.data["growth"].get("continual")
+        or not (
+            lib.data["growth"].get("continual") or lib.data["growth"].get("childhood")
+        )
     ):
         raise ValueError("cannot initialize over existing experiment")
     reserve(lib, start)
