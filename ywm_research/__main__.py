@@ -112,6 +112,10 @@ def main():
     representation_demo.add_argument("--epochs",type=int,default=200)
     representation_demo.add_argument("--latent-dim",type=int,default=2)
     representation_demo.add_argument("--include-world",action="store_true")
+    relations = sub.add_parser("discover-relations", help="Find next-step fields and equal-unit contrasts")
+    for split in ("train","validation","final"):
+        relations.add_argument("--"+split,type=Path,required=True)
+    relations.add_argument("--budget",type=int,default=96,help="Candidate limit per relation")
     growth = sub.add_parser("growth-demo", help="Public bounded capability abstraction and reuse experiment")
     growth.add_argument("--seed",type=int,default=17)
     growth.add_argument("--budget",type=int,default=128)
@@ -253,6 +257,11 @@ def main():
         from .representation_demo import run_demo
         result = run_demo(domain=args.domain,seed=args.seed,epochs=args.epochs,
                           latent_dim=args.latent_dim,include_world=args.include_world)
+    elif args.command == "discover-relations":
+        from .relation_discovery import discover_relations
+        from .runtime import _load_world
+        result=discover_relations(_load_world(args.train),_load_world(args.validation),
+                                  _load_world(args.final),budget=args.budget)
     elif args.command == "growth-demo":
         from .growth_demo import run_growth_demo
         result=run_growth_demo(seed=args.seed,budget=args.budget,growth_budget=args.growth_budget,

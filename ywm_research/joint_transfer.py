@@ -1,0 +1,131 @@
+"""Ephemeral learning across offline numeric tasks with a common scalar schema.
+
+Validate whole programs and mine only their proper subtrees. Inline proposed
+features so the ordinary interpreter bills their full expanded size. No module
+is installed in durable memory, and no subtree inherits a source label.
+"""
+from dataclasses import dataclass
+from itertools import permutations
+from collections import Counter
+from .bounded_structure import fit_structure
+from .structure import (Expr, ProgramWitness, ValidationExample, mine_abstractions,
+                        _abstract, _nodes)
+
+
+def _bind(node, mapping):
+    if node.kind == "var":
+        return mapping[node.name]
+    if not node.args:
+        return node
+    return Expr.call(node.name, *(_bind(x,mapping) for x in node.args))
+
+
+@dataclass(frozen=True)
+class Proposal:
+    feature: Expr
+    parent: str
+    operation: str
+
+
+def _features(modules, names, scores):
+    """Interleave parameter bindings. Rank extensions by past training hits."""
+    variables = tuple(Expr.var(k) for k in names)
+    candidates = {}
+    for module in modules[:6]:
+        cap = module.capability
+        for args in permutations(variables, len(cap.params)):
+            node = _bind(cap.expr, dict(zip(cap.params,args)))
+            for op in ('mul','sin','cos','tanh','abs'):
+                for right in (variables if op == 'mul' else (None,)):
+                    expr = Expr.call(op,node,right) if right else Expr.call(op,node)
+                    if expr.size() <= 32:
+                        candidates.setdefault(expr.digest(), Proposal(expr,cap.id,op))
+    def rank(item):
+        hits, attempts = scores.get(item.operation, (0,0))
+        return -(hits+1)/(attempts+2)
+    return tuple(sorted(candidates.values(),key=rank)[:12])
+
+
+class TransferStudy:
+    """One declared dimensionless input schema per study, frozen by generation."""
+    def __init__(self, names, *, mode="learned"):
+        if mode not in ("cold","frozen","static","learned"):
+            raise ValueError("unknown transfer arm")
+        self.names = tuple(sorted(names))
+        if not 1 <= len(self.names) <= 4 or len(set(self.names)) != len(self.names):
+            raise ValueError("require one to four distinct variables")
+        self.mode = mode
+        self.modules = ()
+        self.scores = {}
+        self.seen = set()
+        self.ids = set()
+
+    def generation(self, tasks, *, budget=96):
+        """Each task supplies id, source family, train and independent validation."""
+        tasks = tuple(tasks)
+        if not 1 <= len(tasks) <= 32:
+            raise ValueError("invalid generation size")
+        proposals = _features(self.modules,self.names,self.scores) if self.mode != 'cold' else ()
+        offered = tuple(p.feature for p in proposals)
+        admitted, reports = [], []
+        counts, wins = Counter(), Counter()
+        seen, ids = self.seen.copy(), self.ids.copy()
+        for source,family,train,valid in tasks:
+            if source in ids:
+                raise ValueError("replayed source")
+            ids.add(source)
+            train,valid = tuple(train),tuple(valid)
+            for row,y in train+valid:
+                signature = ValidationExample.from_row(row,y).signature
+                if tuple(sorted(row)) != self.names or signature in seen:
+                    raise ValueError("overlapping observations or incompatible schema")
+                seen.add(signature)
+            x,y = zip(*train)
+            vx,vy = zip(*valid)
+            result = fit_structure(x,y,validation_rows=vx,validation_targets=vy,
+                                   budget=budget,joint=True,priors=offered)
+            cap = result.capability
+            nodes = {node.digest() for node in _nodes(cap.expr)} if cap else set()
+            # Feedback for generation policy comes only from the training fit.
+            # Only count proposals actually examined by the joint stage.
+            stage = next((s for s in result.stages if s["stage"]=="joint"),{})
+            examined = set(stage.get("prior_digests",()))
+            selected = set(stage.get("selected_priors",()))
+            matches = [p for p in proposals if p.feature.digest() in (nodes & selected)]
+            for p in proposals:
+                if p.feature.digest() in examined:
+                    counts[p.operation] += 1
+                    if p in matches and result.train_loss <= 1e-8:
+                        wins[p.operation] += 1
+            verified = False
+            if result.status == 'admitted':
+                used = {n.name for n in _nodes(cap.expr) if n.kind=='var'}
+                excluded = {ValidationExample.from_row(row,t).signature for row,t in train}
+                excluded.update(ValidationExample.from_row(
+                    {k:v for k,v in row.items() if k in used},t).signature for row,t in train)
+                witness = ProgramWitness(source,family,cap.expr,
+                    tuple(ValidationExample.from_row(*r) for r in valid),tuple(sorted(excluded)))
+                try:
+                    witness.verify()
+                except ValueError:
+                    pass
+                else:
+                    admitted.append(witness)
+                    verified = True
+            reports.append(dict(source=source, capability=cap, verified=verified,
+                                trials=result.trials, nodes=result.expanded_nodes,
+                                matched_parents=sorted({p.parent for p in matches
+                                                        if p.feature.digest() in examined})))
+        modules = ()
+        if self.mode != "cold" and not (self.mode=="frozen" and self.ids) and len(admitted) >= 2:
+            found = mine_abstractions(admitted)
+            roots = {_abstract(w.expr)[0].id for w in admitted}
+            modules = tuple(m for m in found if m.capability.id not in roots
+                            and m.capability.expr.size()<=28)
+        if self.mode == "learned":
+            for op,count in counts.items():
+                a,b = self.scores.get(op,(0,0))
+                self.scores[op] = a+wins[op],b+count
+        self.modules = tuple({m.capability.id:m for m in (*modules,*self.modules)}.values())[:12]
+        self.seen,self.ids = seen,ids
+        return tuple(reports)

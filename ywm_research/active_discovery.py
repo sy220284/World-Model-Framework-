@@ -27,6 +27,9 @@ from .world import DOMAINS
 ARMS = ('random-random', 'active-random', 'random-active', 'active-active')
 
 
+EXPERIMENTAL_ARM = "value-random"
+
+
 def _digest(value):
     return sha256(json.dumps(value,sort_keys=True,separators=(',',':'),
                              ensure_ascii=False,allow_nan=False).encode()).hexdigest()
@@ -476,12 +479,35 @@ def _offer_score(state,offer,resources):
     return (math.log1p(min(100.,disagreement))+.15*_coverage(state,row))/offer.cost
 
 
-def _choose(states,remaining,*,rng,task_active,sample_active,force_random,resources):
+def _value(state, offers, states):
+    # A bounded, observable proxy for learning value per unit cost. Unknown
+    # receipts cost money but never become numeric observations.
+    known = len(state.known)
+    response = (known+1)/(state.acquired+2)
+    learning = max(0., min(1., _mean(state.improvements[-8:]) or 0.))
+    novelty = 1/math.sqrt(1+state.acquired)
+    evidence = min(1., len(state.gain_episodes)/2)
+    confidence = max(0., min(1., _mean(state.baseline_gains[-8:]) or 0.))
+    # Reward filling the gap to a testable hypothesis, then back off.
+    ready = len({o.episode for o,_ in state.known}) >= 6 and evidence == 1
+    support = .1 if ready else .5+confidence
+    peers = sum(s.contract.unit == state.contract.unit and
+                s.contract.horizon == state.contract.horizon for s in states)
+    transfer = (peers-1)/len(states)
+    return response*(novelty+learning+support+.1*transfer)/_mean([o.cost for o in offers])
+
+
+def _choose(states,remaining,*,rng,task_active,sample_active,force_random,resources,
+            value_policy=False):
     available=[(state,[o for o in state.offers if o.cost<=remaining]) for state in states]
     available=[(state,choices) for state,choices in available if choices]
     if not available:
         return None
-    if task_active and not force_random:
+    if value_policy and not force_random:
+        priority,_,state,offers=max(
+            ((_value(s,choices,states),rng.random(),s,choices) for s,choices in available),
+            key=lambda x:x[:2])
+    elif task_active and not force_random:
         state,offers=max(available,key=lambda pair:(pair[0].task_priority(),rng.random()))
         priority=state.task_priority()
     else:
@@ -607,7 +633,7 @@ def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',bud
                   fit_budget=64,warmup_per_contract=4,rounds=4,max_nominations=2,
                   cpu_limit_seconds=30.):
     """Learn without access to validation/final labels; freeze one nomination list."""
-    if arm not in ARMS:
+    if arm not in (*ARMS, EXPERIMENTAL_ARM):
         raise ValueError('unknown acquisition arm')
     _int(seed,0,2**63-1)
     _int(budget,1,4096)
@@ -674,7 +700,8 @@ def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',bud
             c0=process_time()
             selected=_choose(states,batch_end-ledger.spent,rng=rng,
                              task_active=task_active,sample_active=sample_active,
-                             force_random=force_random,resources=resources)
+                             force_random=force_random,resources=resources,
+                             value_policy=arm==EXPERIMENTAL_ARM)
             resources['selection_cpu_seconds']+=process_time()-c0
             if selected is None or cpu_exhausted():
                 break
@@ -851,7 +878,7 @@ def _validate_frozen(frozen):
     """Validate internal metadata as well as its bound digest before requesting labels."""
     _int(frozen.budget,1,4096);_int(frozen.spent,0,frozen.budget)
     _int(frozen.nomination_limit,1,2)
-    if frozen.arm not in ARMS:
+    if frozen.arm not in (*ARMS, EXPERIMENTAL_ARM):
         raise ValueError('invalid frozen acquisition arm')
     contracts=enumerate_contracts(frozen.domain,frozen.observable_fields)
     if not contracts or tuple(t.contract for t in frozen.tasks)!=contracts:
