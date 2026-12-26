@@ -112,6 +112,10 @@ def main():
     representation_demo.add_argument("--epochs",type=int,default=200)
     representation_demo.add_argument("--latent-dim",type=int,default=2)
     representation_demo.add_argument("--include-world",action="store_true")
+    paired = sub.add_parser("discover-interventions", help="Study paired offline simulator responses")
+    for split in ("train","validation","final"):
+        paired.add_argument("--"+split,type=Path,required=True)
+    paired.add_argument("--single-only",action="store_true")
     relations = sub.add_parser("discover-relations", help="Find next-step fields and equal-unit contrasts")
     for split in ("train","validation","final"):
         relations.add_argument("--"+split,type=Path,required=True)
@@ -257,6 +261,11 @@ def main():
         from .representation_demo import run_demo
         result = run_demo(domain=args.domain,seed=args.seed,epochs=args.epochs,
                           latent_dim=args.latent_dim,include_world=args.include_world)
+    elif args.command == "discover-interventions":
+        from .interventions import discover_interventions
+        from .runtime import _load_world
+        result=discover_interventions(_load_world(args.train),_load_world(args.validation),
+                                      _load_world(args.final),contrasts=not args.single_only)
     elif args.command == "discover-relations":
         from .relation_discovery import discover_relations
         from .runtime import _load_world
