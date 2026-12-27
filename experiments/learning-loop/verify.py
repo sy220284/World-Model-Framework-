@@ -52,6 +52,9 @@ def streams():
         print(a,b,paired(series(a),series(b)),len(wins),
               sum(v["passed"] and not u["passed"] for u,v in pairs),
               "linked",sum(bool(u["matched_parents"]) for u in wins))
+    def gains(low,high):
+        return [x-y for x,y in zip(series("recursive",low,high),series("no-write",low,high))]
+    print("change in advantage",paired(gains(40,80),gains(0,40)))
     for low,high in [(0,40),(40,80)]:
         print("writeback",low,paired(series("recursive",low,high),series("no-write",low,high)))
 
