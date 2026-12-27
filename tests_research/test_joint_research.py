@@ -177,3 +177,107 @@ class DiscoveryTests(unittest.TestCase):
                 if mode=='learned':
                     self.assertTrue(set(r['matched_parents'])-roots)
                     self.assertTrue(study.scores)
+
+
+class DelayedDiscoveryTests(unittest.TestCase):
+    def test_structural_ambiguity_and_paid_measurement(self):
+        from ywm_research.birth import fit
+        rows = [dict(x=v) for v in (-2.1, -.6, 1.3, 1.8, 2.5)]
+        labels = [abs(math.sin(r["x"])) for r in rows]
+        tied = fit(rows, labels, budget=64, schedule="contrast")
+        self.assertTrue(tied.alternatives)
+        self.assertLessEqual(tied.trials, 64)
+        for sign in (-1, 1):
+            measured = fit(rows+[dict(x=4.)], labels+[sign*abs(math.sin(4.))],
+                           budget=64, schedule="contrast")
+            self.assertFalse(measured.alternatives)
+            self.assertAlmostEqual(measured.capability.evaluate((4.5,)), sign*abs(math.sin(4.5)))
+
+    def test_unresolved_contract_cannot_be_nominated(self):
+        from ywm_research.active_discovery import (
+            CONTRAST_ARM, ObservableField, ObservationOffer, _validate_frozen
+        )
+        xs = [random.Random(i).uniform(-2, 2) for i in range(48)]
+        offers = [ObservationOffer(str(i), str(i), 0, 1, "y", (("x", 0, v),))
+                  for i, v in enumerate(xs)]
+        fields = [ObservableField("x", visible=True), ObservableField("y", horizons=(1,))]
+        f = run_discovery("numeric", fields, offers, lambda i: abs(math.sin(xs[int(i)])),
+                          arm=CONTRAST_ARM, budget=16)
+        _validate_frozen(f)
+        self.assertEqual(f.spent, 16)
+        self.assertEqual(f.resources["ambiguous_contracts"], 1)
+        self.assertIsNone(f.tasks[0].capability)
+        self.assertFalse(f.nominations)
+
+    def test_unknown_lag_and_late_veto(self):
+        def events(seed, drift=False):
+            rng = random.Random(seed)
+            rows = []
+            for i in range(20):
+                name = f"{seed}-{i}"
+                x = rng.uniform(-1, 1)
+                for t in range(3):
+                    value = x if not t else rng.uniform(-1, 1)
+                    y = x*x+int(drift) if t==2 else rng.uniform(-1, 1)
+                    rows.append(Observation(f"{name}-{t}",name,"numeric","agent",t,
+                                {"u":Value("number",value),"v":Value("number",y)}))
+            return World("numeric",rows)
+        a,b,c=map(events,(1,2,3))
+        r=discover_relations(a,b,c,max_horizon=2)
+        found,=[entry for entry in r["relations"] if entry["confirmed"]]
+        self.assertEqual((found["horizon"],found["fields"]),(2,["v"]))
+        veto=discover_relations(a,b,events(3,True),max_horizon=2)
+        self.assertEqual(veto["confirmed"],0)
+        self.assertEqual([v["candidate_id"] for v in r["relations"]],
+                         [v["candidate_id"] for v in veto["relations"]])
+        with self.assertRaises(ValueError):
+            discover_relations(a,b,b,max_horizon=2)
+
+    def test_generator_updates_after_batch_only(self):
+        from ywm_research.generation_policy import Policy
+        policy=Policy()
+        policy.attempts["sin"]=50
+        policy.hits["cos"]=2
+        policy.attempts["cos"]=2
+        self.assertEqual(policy.edit_order("learn","a")[0],"cos")
+        self.assertEqual(policy.edit_order("fixed","a")[0],"sin")
+        study=TransferStudy(("u","v"),mode="recursive",edits="learn")
+        rng=random.Random(42)
+        samples=[({"u":x,"v":y},math.sin(x*x+y**3))
+                 for x,y in [(rng.random(),rng.random()) for _ in range(44)]]
+        batch=("id","family",samples[:32],samples[32:])
+        with self.assertRaises(ValueError):
+            study.generation([batch,batch],budget=65)
+        self.assertFalse(study.policy.attempts)
+        r,=study.generation([batch],budget=65)
+        self.assertTrue(study.policy.attempts)
+        self.assertLessEqual(r["screening"]["generated"],192)
+        self.assertLessEqual(r["trials"],65)
+
+    def test_response_lag_controls_and_invalid_windows(self):
+        from ywm_research.interventions import discover_interventions
+
+        def paired(seed, reverse=False):
+            rng=random.Random(seed)
+            rows=[]
+            for i in range(25):
+                key=f"{seed}/{i}"
+                x=rng.uniform(-1,1)
+                z=rng.uniform(-1,1)
+                for arm in ("control","treatment"):
+                    value=x+int(arm=="treatment")*rng.uniform(.1,1)
+                    for t in range(3):
+                        u=value if not t else rng.random()
+                        v=(value*z*(-1 if reverse else 1)) if t==2 else z
+                        attrs={"a":Value("number",u),"b":Value("number",v)}
+                        rows.append(Observation(f"{key}/{arm}/{t}",key,"numeric",arm,t,attrs))
+            return World("numeric",rows)
+        a,b,c=map(paired,range(3))
+        result=discover_interventions(a,b,c,max_horizon=2)
+        item,=[r for r in result["responses"] if r["confirmed"]]
+        self.assertEqual((item["left"],item["horizon"]),("b",2))
+        self.assertEqual(discover_interventions(a,b,paired(2,True),max_horizon=2)["confirmed"],0)
+        with self.assertRaises(ValueError):
+            discover_interventions(a,b,World(c.domain,c.observations[1:]),max_horizon=2)
+        with self.assertRaises(ValueError):
+            discover_interventions(a,b,c,max_horizon=9)

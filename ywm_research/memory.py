@@ -173,6 +173,10 @@ DDL = (
 )
 
 
+class InactiveVersionError(ValueError):
+    """An immutable candidate cannot be published again under a new receipt."""
+
+
 class Memory:
     """SQLite-backed, single-transaction mutations of a standalone research ledger.
 
@@ -867,7 +871,7 @@ class Memory:
         existing = self._db.execute("SELECT status FROM capabilities WHERE id=?", (key,)).fetchone()
         if existing is not None:
             if existing["status"] != "active":
-                raise ValueError("immutable version already exists and is not active")
+                raise InactiveVersionError("immutable version already exists and is not active")
             fresh = _clean(evidence)
             # Preserve the original release evidence. Each subsequent
             # validation is an immutable event with fresh claims.

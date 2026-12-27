@@ -551,7 +551,7 @@ class _Search:
 def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=None,
                   tolerance=1e-8,max_nodes=64,expanded_node_budget=None,
                   evidence=None,train_ids=None,validation_ids=None,joint=False,priors=(),nested=False,deep=False,protect=False,
-                  growth_budget=0, reserve=None):
+                  growth_budget=0, reserve=None, edits=None):
     """Search an independent scalar task using the experimental scheduler.
 
     Candidate budget counts training score attempts including invalid ones;
@@ -611,6 +611,10 @@ def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=
     if (type(growth_budget) is not int or not 0<=growth_budget<=512
             or (growth_budget and not deep)):
         raise ValueError("graph growth requires deep search and 0..512 extra trials")
+    if edits is not None and (reserve is None or type(edits) is not tuple or len(edits)!=5
+                              or not all(type(op) is str for op in edits)
+                              or set(edits)!={"sin","cos","tanh","abs","mul"}):
+        raise ValueError("edit priorities must permute the five bounded operations")
     if reserve is not None:
         if (type(reserve) is not tuple or len(reserve)>192 or not protect or
                 budget<2 or growth_budget or expanded_node_budget!=budget*max_nodes):
@@ -630,7 +634,7 @@ def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=
         search.budget = search.trials+1
         search.node_budget = search.nodes+max_nodes
         search.max_generated = search.generated+1
-        reserve_fit(search,reserve)
+        reserve_fit(search,reserve,edits=edits)
     if growth_budget:
         extend(search,growth_budget)
         expanded_node_budget += growth_budget*max_nodes

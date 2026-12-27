@@ -1,7 +1,7 @@
 """Optional, one-way observation adapter. The research package never imports the simulator."""
 
 from ywm_research.backends import NumericContract
-from ywm_research.memory import Memory
+from ywm_research.memory import InactiveVersionError, Memory
 from ywm_research.stage_runtime import StageStep
 from ywm_research.stage_tasks import InputBinding, TaskContract, learn_stage_task
 from ywm_research.world import Observation, Value, World
@@ -52,10 +52,12 @@ def refresh_pins(path, data, minds):
     for state, mind, axis in bindings:
         if state.get("release") in inactive:
             state["suspended"] = state.pop("release")
+            state["reason"] = "external"
             if axis is None:
                 mind.forecast = None
             else:
                 mind.metabolism.pop(axis, None)
+                mind.shadow_costs.pop(axis, None)
 
 
 def observe(path, data, s, before, known):
@@ -80,6 +82,8 @@ def observe(path, data, s, before, known):
     if len(state["validation"]) < 6:
         return
     source = f"ywm-map/{data['mode']}/{data['seed']}/{data['agents']}"
+    if "rules" in data:
+        source += "/" + data["rules"]
     task = StageStep(
         "变",
         source,
@@ -166,7 +170,30 @@ def bind_cost(db, state):
         if not 0 < round(rate, 9) <= 100:
             raise ValueError("invalid predicted body consumption")
         costs[level] = round(rate, 9)
-    return costs.__getitem__
+    def predict(level):
+        return costs[level]
+
+    if len(set(costs.values()))>1:
+        # The level is a sufficient state only under this single-axis contract.
+        # Build deadlines once, not once per route. Preserve fractional slack.
+        deadlines = {}
+        for level, rate in costs.items():
+            if not float(rate).is_integer():
+                raise ValueError("nonintegral level transition")
+            deadlines[level] = level/rate if level<=rate else 1+deadlines[level-rate]
+        predict.deadline = deadlines.__getitem__
+    return predict
+
+
+def _install_cost(db, mind, axis, state):
+    # Passing a prediction gate is not permission to control the planner.
+    # Research comparisons explicitly clone these closures onto frozen worlds.
+    model = bind_cost(db, state)
+    state["shadow"] = hasattr(model, "deadline")
+    mind.shadow_costs.pop(axis, None)
+    mind.metabolism.pop(axis, None)
+    target = mind.shadow_costs if state["shadow"] else mind.metabolism
+    target[axis] = model
 
 
 def restore_costs(path, minds):
@@ -174,7 +201,31 @@ def restore_costs(path, minds):
         for mind in minds:
             for axis, state in mind.model.get("published", {}).items():
                 if state.get("release"):
-                    mind.metabolism[int(axis)] = bind_cost(db, state)
+                    _install_cost(db, mind, int(axis), state)
+
+
+def _restart_samples(state, seed, reason):
+    # Never recycle a veto or a counterexample into a fresh admission.
+    state.update(train=[], validation=[], after_map=seed, reason=reason,
+                 attempts=state.get("attempts", 0) + 1)
+    state.pop("frozen", None)
+
+
+def _ready(rows, state):
+    if len(rows)<12:
+        return False
+    changes = sorted((x,x-y) for _,_,x,y in rows)
+    boundaries = [(x,z) for (x,a),(z,b) in zip(changes,changes[1:]) if a!=b]
+    # Only fit a switch if both adjacent levels have been witnessed.
+    if boundaries:
+        return len(boundaries)==1 and boundaries[0][1]-boundaries[0][0]==1
+    # On a retry require coverage of the region where the old contract failed.
+    # Only the live sensor level is carried forward, never a veto label.
+    if "counterexample" in state:
+        return changes[0][0]<=state["counterexample"][2]<=changes[-1][0]
+    if state.get("attempts"):
+        return changes[-1][0]-changes[0][0]>=60
+    return True
 
 
 def observe_costs(path, data, minds, s, before):
@@ -189,21 +240,33 @@ def observe_costs(path, data, minds, s, before):
                 str(axis), dict(train=[], validation=[])
             )
             if state.get("release"):
-                predicted = level - mind.metabolism[axis](level)
+                bound = mind.shadow_costs if axis in mind.shadow_costs else mind.metabolism
+                predicted = level - bound[axis](level)
                 state["checked"] += 1
                 if abs(predicted - end) > 1e-7:
                     state["mismatches"] += 1
+                    rid = state["release"]
+                    with Memory(path) as db:
+                        db.retire(rid, f"cost-drift/{rid}/{s['seed']}/{s['tick']}")
                     state["suspended"] = state.pop("release")
-                    del mind.metabolism[axis]
+                    state["counterexample"] = [s["seed"],s["tick"]-1,level,end,predicted]
+                    del bound[axis]
+                    _restart_samples(state,s["seed"],"drift")
                 continue
-            if state.get("suspended"):
+            if state.get("suspended") and state.get("reason") not in ("drift","rejected"):
+                continue
+            if s["seed"]<=state.get("after_map",-1):
                 continue
             train, valid = state["train"], state["validation"]
-            if len(train) >= 12 and train[-1][0] == s["seed"]:
+            if not state.get("frozen") and _ready(train,state):
+                state["frozen"] = True
+            if state.get("frozen") and train[-1][0] == s["seed"]:
                 continue
             if any(r[2] == level for r in train + valid):
+                if not state.get("frozen") and any(r[2]==level and r[3]!=end for r in train):
+                    _restart_samples(state,s["seed"],"rejected")
                 continue
-            (train if len(train) < 12 else valid).append(
+            (valid if state.get("frozen") else train).append(
                 [s["seed"], s["tick"] - 1, level, end]
             )
             if len(valid) != 6:
@@ -211,6 +274,8 @@ def observe_costs(path, data, minds, s, before):
             source = (
                 f"body/{data['mode']}/{data['seed']}/{data['agents']}/{agent}/{axis}"
             )
+            if "rules" in data:
+                source += "/" + data["rules"]
             step = StageStep(
                 "变",
                 source,
@@ -222,20 +287,31 @@ def observe_costs(path, data, minds, s, before):
                 ),
             )
             with Memory(path) as db:
-                receipt = learn_stage_task(
-                    db,
-                    step,
-                    *_levels(train, agent, axis),
-                    *_levels(valid, agent, axis),
-                    source=source,
-                )
-                if not receipt["published"]:
-                    state["suspended"] = receipt["release_id"]
+                if state.get("suspended") and db.get(state["suspended"])["status"]=="quarantined":
+                    state["reason"]="external"
                     continue
+                try:
+                    receipt = learn_stage_task(
+                        db,
+                        step,
+                        *_levels(train, agent, axis),
+                        *_levels(valid, agent, axis),
+                        source=source, schedule="increments",
+                    )
+                except InactiveVersionError:
+                    _restart_samples(state,s["seed"],"rejected")
+                    continue
+                if not receipt["published"]:
+                    state["rejected"] = receipt["release_id"]
+                    _restart_samples(state,s["seed"],"rejected")
+                    continue
+                if state.pop("suspended",None):
+                    state["recoveries"]=state.get("recoveries",0)+1
+                state.pop("reason",None)
                 state.update(
                     task=step.to_record(),
                     release=receipt["release_id"],
                     checked=0,
                     mismatches=0,
                 )
-                mind.metabolism[axis] = bind_cost(db, state)
+                _install_cost(db, mind, axis, state)

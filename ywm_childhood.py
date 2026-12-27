@@ -12,13 +12,15 @@ from ywm_infant import Mind, end_option, fresh, newborn, record
 from ywm_store import Library
 
 
-def birth(seed, agents, mode, policy="classic", settle=None):
-    if policy not in POLICIES or (
+def birth(seed, agents, mode, policy="classic", settle=None, rules="fixed"):
+    from ywm_habitat import RULES
+    if rules not in RULES or policy not in POLICIES or (
         settle is not None and (type(settle) != int or settle < 1)
     ):
         raise ValueError("invalid policy or settlement episode")
     return dict(
         abi=1,
+        **({"rules": rules} if rules != "fixed" else {}),
         policy=policy,
         settle=settle,
         seed=seed,
@@ -90,7 +92,7 @@ def growth_report(data, i):
         alternative=local.get("alternative"),
         published={
             key: {
-                k: row.get(k) for k in ("release", "suspended", "checked", "mismatches")
+                k: row.get(k) for k in ("release", "suspended", "checked", "mismatches", "reason", "recoveries", "shadow")
             }
             for key, row in g.get("published", {}).items()
         },
@@ -103,6 +105,7 @@ def summary(data):
         return None
     return dict(
         research=data.get("research"),
+        **({"rules": data["rules"]} if "rules" in data else {}),
         policy=data.get("policy", "classic"),
         settled=bool(data.get("settle") and data["episode"] >= data["settle"]),
         age=data["age"],
@@ -171,7 +174,8 @@ class Life:
             refresh_pins(self.research_store, data, self.minds)
         if not data["current"]:
             seed = data["seed"] + data["episode"]
-            data["current"] = habitat(seed, data["mode"], data["agents"])
+            data["current"] = habitat(seed, data["mode"], data["agents"],
+                                      rules=data.get("rules", "fixed"), origin=data["seed"])
             self.locals = data["local"] = [fresh() for _ in self.minds]
             data["episode"] += 1
         s = data["current"]
@@ -296,6 +300,7 @@ def play(
     research_store=None,
     policy=None,
     settle=None,
+    rules=None,
 ):
     if not 1 <= steps <= 1000000 or (replay and steps > 10000):
         raise ValueError("invalid step count")
@@ -312,6 +317,7 @@ def play(
             mode or "grove",
             policy or "classic",
             settle,
+            rules or "fixed",
         )
     data = growth["childhood"]
     if (
@@ -321,6 +327,8 @@ def play(
         and settle != data.get("settle")
     ):
         raise ValueError("cannot change policy or settlement of an existing checkpoint")
+    if rules is not None and rules != data.get("rules", "fixed"):
+        raise ValueError("cannot change rules of an existing checkpoint")
     if data["abi"] != 1 or any(
         v is not None and data[k] != v
         for k, v in (("seed", seed), ("agents", agents), ("mode", mode))

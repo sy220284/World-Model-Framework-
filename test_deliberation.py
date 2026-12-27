@@ -268,3 +268,75 @@ class Growth(unittest.TestCase):
         m["growth"]["programs"]["test"] = {"success": 0, "failed": 0, "kind": "chain"}
         self.assertTrue(Deliberate(m, "adaptive")._trusted("test"))
         self.assertFalse(Deliberate(m, "adaptive", learning=False)._trusted("test"))
+
+
+class ChangingRules(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.db = Path(tmp.name) / "research.sqlite"
+        self.data = birth(19, 1, "grove", "planner", rules="variable")
+        self.life = Life(self.data, research_store=self.db)
+
+    def observe(self, seed, levels, cost):
+        from ywm_world_research import observe_costs
+
+        for t, level in enumerate(levels):
+            sample = dict(seed=seed, tick=t+1, positions=[[1, 0]],
+                          bodies=[[level-cost(level), 0]])
+            observe_costs(self.db, self.data, self.life.minds, sample,
+                          [((0, 0), (level, 1))])
+        return self.life.minds[0].model["published"]["0"]
+
+    def test_dynamic_reachability(self):
+        self.assertIsNotNone(forecast_body((90, 8), (1, 1), 4, (-1, 47)))
+        step = lambda b: (1, 3 if b[1]<=6 else 1)
+        self.assertIsNone(forecast_body((90, 8), (1, 1), 4, (-1, 47), transition=step))
+        self.assertEqual(forecast_body((90, 8), (1, 1), 2, (-1, 47), transition=step),
+                         (87, 53))
+
+    def test_shadow_survives_restart_and_external_revocation(self):
+        from ywm_research.memory import Memory
+        from ywm_world_research import refresh_pins
+
+        cost = lambda x: 3 if x<=50 else 1
+        self.observe(21, range(45, 57), cost)
+        state = self.observe(22, (20, 21, 22, 71, 72, 73), cost)
+        self.assertTrue(state["shadow"])
+        self.life = Life(self.data, research_store=self.db)
+        mind = self.life.minds[0]
+        self.assertNotIn(0, mind.metabolism)
+        self.assertEqual(mind.shadow_costs[0](37), 3)
+        self.assertEqual(mind.shadow_costs[0](59), 1)
+        with Memory(self.db) as db:
+            db.quarantine(state["release"], "manual-hold")
+        refresh_pins(self.db, self.data, self.life.minds)
+        self.assertFalse(mind.shadow_costs)
+        self.observe(23, range(15, 35), cost)
+        self.assertEqual(state["reason"], "external")
+        self.assertNotIn("release", state)
+
+    def test_drift_fresh_labels_and_restart(self):
+        from ywm_research.memory import Memory
+        self.observe(21, range(45, 57), lambda _: 1)
+        state = self.observe(22, range(70, 76), lambda _: 1)
+        old = state["release"]
+        self.observe(23, range(50, 70), lambda _: 3)
+        self.assertFalse(state["train"])
+        self.assertNotIn(0, self.life.minds[0].metabolism)
+        self.life = Life(self.data, research_store=self.db)
+        self.observe(24, range(45, 57), lambda _: 3)
+        self.observe(25, range(70, 76), lambda _: 3)
+        self.assertEqual(state["recoveries"], 1)
+        self.assertNotEqual(old, state["release"])
+        self.assertEqual(self.life.minds[0].metabolism[0](75), 3)
+        with Memory(self.db) as db:
+            self.assertEqual(db.get(old)["status"], "retired")
+            self.assertEqual([r["id"] for r in db.active()], [state["release"]])
+
+    def test_explicit_rules_cannot_change_on_resume(self):
+        path = self.db.with_suffix(".json")
+        play(path, seed=13, steps=4, rules="mixed", policy="planner")
+        with self.assertRaises(ValueError):
+            play(path, steps=4, rules="fixed")
+        self.assertEqual(play(path, steps=4)["rules"], "mixed")
