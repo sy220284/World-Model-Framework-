@@ -116,6 +116,40 @@ class IntegrityTests(unittest.TestCase):
             with self.subTest(metric=metric), self.assertRaises(ValueError):
                 audit.validate(data)
 
+    def test_source_date_format_and_calendar(self):
+        for invalid in ("not-a-date", "2026-02-30", "20261227", " 2026-12-27"):
+            data = copy.deepcopy(DATA)
+            data["source_check"]["checked_at"] = invalid
+            with self.subTest(value=invalid), self.assertRaises(ValueError):
+                audit.validate(data)
+
+    def test_blank_cost_metric_name(self):
+        data = copy.deepcopy(DATA)
+        data["comparisons"][0]["reported_cost"]["metric"] = "  "
+        with self.assertRaises(ValueError):
+            audit.validate(data)
+
+    def test_sample_counts_nonnegative_integer(self):
+        for key in ("samples", "inventory_tasks", "knowledge_tasks"):
+            for invalid in (-1, 1.5, True, [1, 2]):
+                data = copy.deepcopy(DATA)
+                row = next(r for r in data["observations"] if key in r["metrics"])
+                row["metrics"][key] = invalid
+                with self.subTest(key=key, value=invalid), self.assertRaises(ValueError):
+                    audit.validate(data)
+
+    def test_error_metrics_nonnegative_scalar(self):
+        for key in ("max_absolute_error_upper_bound", "candidate_nmse", "source_nrmse",
+                    "penalty_nrmse", "zero_shot_nrmse"):
+            for invalid in (-0.1, [1, 2]):
+                data = copy.deepcopy(DATA)
+                row = next(r for r in data["observations"] if key in r["metrics"])
+                row["metrics"][key] = invalid
+                with self.subTest(key=key, value=invalid), self.assertRaises(ValueError):
+                    audit.validate(data)
+        # Legitimate signed percentage values and missing optional metrics remain valid.
+        audit.validate(DATA)
+
     def test_cross_record_id_duplicate(self):
         data = copy.deepcopy(DATA)
         data['observations'][0]['id'] = data['comparisons'][0]['id']
