@@ -1,5 +1,23 @@
 # 易·世界模型（YWM）｜World Model Framework
 
+## 许可与商业使用
+
+Copyright (C) 2026 sy220284 及 YWM 各贡献者。各权利人保留其各自作品的权利。
+
+| 内容 | 适用许可 | 商业使用 |
+|---|---|---|
+| 程序、测试、实验脚本、配置、HTML 模板、文档代码示例及对应源代码 | [GNU AGPL 第 3 版](LICENSE)（`AGPL-3.0-only`） | 允许，须遵守 AGPL |
+| 独立模型权重、实验数据、评测记录、研究报告及文档正文 | [YWM 独立研究材料许可协议](docs/research-license.md) | 非商业使用免费，商用须事先获得书面授权 |
+| 第三方依赖和另有声明的材料 | 各自原有许可 | 依各自条款 |
+
+**代码使用**　你可以按照自由软件基金会发布的 GNU Affero 通用公共许可证第 3 版（仅该版本）使用、修改和再分发 YWM 程序。若修改后的程序支持网络交互，应按第 13 条向所有通过网络与其远程交互的用户显著提供免费获取该版本对应源代码的途径。程序按现状提供，不附带适销性或特定用途适用性保证，详见 [LICENSE](LICENSE)。
+
+**研究材料**　随仓库提供的 [dense.pt](dense.pt)、[sparse.pt](sparse.pt) 和独立实验记录适用研究材料协议。单独使用代码自行训练，不会仅因此使产物受该协议约束。需要商业使用研究材料，或希望另行协商代码许可，请按[授权申请说明](docs/research-license.md#六授权申请)联系。另行授权以相关权利人有权授予的范围为限。
+
+**Licensing**　YWM software is licensed under the [GNU Affero General Public License, version 3 only](LICENSE). Commercial use of the software is permitted under that license. Independent weights, datasets, reports and documentation are available for noncommercial use under the [YWM Research Materials License](docs/research-license.md). Commercial use of those materials requires prior written permission.
+
+## 研究目标
+
 **YWM 的核心目标是通过「生」实现能力涌现与自我迭代进化。** 系统从有限的基础操作和世界交互出发，发现现有能力解决不了的问题，生成可执行的新能力。经过独立验证的新能力可以参与下一轮生成。更进一步，系统还要利用历次成功和失败的经验，改进自己生成能力的方法。
 
 这一目标来自《易经》“生生之谓易”的启发。**「象」提供观测，「数」组织状态和关系，「理」提取规律，「变」计算状态转移，「势」推演未来，「用」选择行动。**「生」贯穿六个环节。它既可以生成更好的状态估计方法，也可以生成预测规律、规划策略或新的组合方法。世界模型为这些尝试提供推演环境，实际交互检验推演是否可靠。
