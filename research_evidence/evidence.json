@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "repository": "sy220284/World-Model-Framework-",
+  "baseline_commit": "e629fe39a5a166b5d14369f45eae3b28d88ce74d",
+  "sources": [
+    {
+      "id": "early",
+      "ref": "162f3d2b75ffb27e1fb8b5443ce804fa7fd913bf",
+      "path": "experiments/research-core/README.md",
+      "blob": "2b4883e4deebfeac9ef32f2e65a6fc4275aef16b"
+    },
+    {
+      "id": "adaptive",
+      "ref": "64b8cbaaefd5e0bc71de90bdd7c1d66f686842e2",
+      "path": "experiments/adaptive-research/README.md",
+      "blob": "8fd36abdec3fdfdaef70faf3c5b6e693035bdc98"
+    },
+    {
+      "id": "representation",
+      "ref": "ecded731f6630bbd1b42366fd69329f48704750a",
+      "path": "experiments/learned-representation/README.md",
+      "blob": "f68a8818412e8584e625499456b10a97b7e8e4e1"
+    },
+    {
+      "id": "round6",
+      "ref": "e629fe39a5a166b5d14369f45eae3b28d88ce74d",
+      "path": "docs/joint-research.md",
+      "blob": "a85c855376d00f0c15cf7533c248dc465010ac02"
+    },
+    {
+      "id": "round8",
+      "ref": "e629fe39a5a166b5d14369f45eae3b28d88ce74d",
+      "path": "docs/round8.md",
+      "blob": "5cad9fb00c9cd7f1e50f533b53e6bf2627c5b832"
+    },
+    {
+      "id": "round9",
+      "ref": "e629fe39a5a166b5d14369f45eae3b28d88ce74d",
+      "path": "docs/round9.md",
+      "blob": "0c120d1cea8e0eb318a5f4d73913f73364dbf05c"
+    },
+    {
+      "id": "j3",
+      "ref": "e629fe39a5a166b5d14369f45eae3b28d88ce74d",
+      "path": "experiments/five-generations/protocol-j3.md",
+      "blob": "28e64e5d4d2679b9b98ce1e22f8cb3352013fc14"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "i",
+      "source": "round8",
+      "total": 240,
+      "baseline": 48,
+      "candidate": 163,
+      "gained": 115,
+      "lost": 0,
+      "reported_outcome": "cost_gate_not_met",
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical tasks",
+      "reported_cost": {
+        "metric": "fit_cpu_change_pct",
+        "value": 43.1
+      },
+      "qualification": "首次实验，成本门槛未通过。"
+    },
+    {
+      "id": "i2",
+      "source": "round8",
+      "total": 240,
+      "baseline": 48,
+      "candidate": 158,
+      "gained": 110,
+      "lost": 0,
+      "reported_outcome": "reported_pass",
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical tasks",
+      "reported_cost": {
+        "metric": "fit_cpu_change_pct",
+        "value": 4.8
+      },
+      "qualification": "新种子，不是外部盲测。"
+    },
+    {
+      "id": "f-replay",
+      "source": "round8",
+      "total": 240,
+      "baseline": 165,
+      "candidate": 224,
+      "gained": 59,
+      "lost": 0,
+      "reported_outcome": "historical_replay",
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical tasks",
+      "reported_cost": null,
+      "qualification": "旧题回放，不作为新独立种子。"
+    },
+    {
+      "id": "j-fixed",
+      "source": "round8",
+      "total": 480,
+      "baseline": 179,
+      "candidate": 234,
+      "gained": 55,
+      "lost": 0,
+      "reported_outcome": "reported_pass",
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical tasks",
+      "reported_cost": null,
+      "qualification": "同组配对比较。"
+    },
+    {
+      "id": "j-screen",
+      "source": "round8",
+      "total": 480,
+      "baseline": 234,
+      "candidate": 240,
+      "gained": 6,
+      "lost": 0,
+      "reported_outcome": "threshold_not_met",
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical tasks",
+      "reported_cost": null,
+      "qualification": "未达到12题的报告门槛。"
+    },
+    {
+      "id": "j-order",
+      "source": "round8",
+      "total": 480,
+      "baseline": 240,
+      "candidate": 240,
+      "gained": 0,
+      "lost": 0,
+      "reported_outcome": "no_gain",
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical tasks",
+      "reported_cost": null,
+      "qualification": "未见独立收益。"
+    },
+    {
+      "id": "j-regroup",
+      "source": "round8",
+      "total": 480,
+      "baseline": 234,
+      "candidate": 242,
+      "gained": 24,
+      "lost": 16,
+      "reported_outcome": "reported_negative",
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical tasks",
+      "reported_cost": null,
+      "qualification": "新增与丢失必须分别记录。"
+    },
+    {
+      "id": "j2",
+      "source": "round8",
+      "total": 480,
+      "baseline": 226,
+      "candidate": 259,
+      "gained": 33,
+      "lost": 0,
+      "reported_outcome": "reported_pass",
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical tasks",
+      "reported_cost": {
+        "metric": "cpu_change_pct",
+        "value": 8.7
+      },
+      "qualification": "组内配对比较。"
+    },
+    {
+      "id": "j3",
+      "source": "round8",
+      "total": 480,
+      "baseline": 328,
+      "candidate": 387,
+      "gained": 59,
+      "lost": 0,
+      "reported_outcome": "reported_pass",
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical tasks",
+      "reported_cost": {
+        "metric": "cpu_change_pct",
+        "value": 14.4
+      },
+      "qualification": "高结构重复合成任务；不可外推。"
+    },
+    {
+      "id": "j2-replay",
+      "source": "round8",
+      "total": 480,
+      "baseline": 259,
+      "candidate": 262,
+      "gained": 3,
+      "lost": 0,
+      "reported_outcome": "historical_replay",
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical tasks",
+      "reported_cost": null,
+      "qualification": "事后诊断，不作为独立证据。"
+    }
+  ]
+}
