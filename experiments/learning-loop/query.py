@@ -12,7 +12,7 @@ from ywm_research import active_discovery as a
 
 
 def test(i,k,open_pool,arm):
-    seed=731000+1000*i+k
+    seed=1131000+1000*i+k
     rng=Random(seed)
     def label(row):
         u,v=row["u"],row["v"]

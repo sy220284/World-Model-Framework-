@@ -546,8 +546,10 @@ def fit(rows, targets, *, budget, validation_rows=None,
     fitted_sets = set()
     best = None
 
+    contrasting = schedule=="contrast"
+
     def ready():
-        return trials < budget and (schedule=="contrast" or best is None or best.loss > tolerance)
+        return trials < budget and (contrasting or best is None or best.loss > tolerance)
 
     def considered_signature(values):
         if not all(map(math.isfinite, values)):
@@ -711,6 +713,10 @@ def fit(rows, targets, *, budget, validation_rows=None,
                 for outer in ("abs","sin","cos","tanh"):
                     if op!=outer and (op=="abs" or outer=="abs" or op=="sin"):
                         consider(Expr.call(outer,node))
+        # An exact candidate only stops the ordinary fallback, not the
+        # bounded composition sweep. Do not invent aliases like min(f,f).
+        contrasting = False
+
     def correlation(c):
         key = c.expr.digest()
         if key not in correlation_cache:

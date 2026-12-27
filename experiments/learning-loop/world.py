@@ -18,7 +18,7 @@ from ywm_world_research import observe_costs, restore_costs, refresh_pins
 
 def session(job):
     i,rules=job
-    seed=(831000 if rules=="scarce" else 731000)+1000*i
+    seed=(1031000 if rules=="scarce" else 931000)+1000*i
     state=birth(seed,1,"islands","planner",rules=rules)
     learner=Life(state)
     table=[{},{}]
@@ -32,6 +32,8 @@ def session(job):
                 pos,body=tuple(s["positions"][0]),tuple(s["bodies"][0])
                 interact(Habitat(s),learner.minds,local,s["seed"],Random(f"{s['seed']}/{tick}"))
                 observe_costs(path,state,learner.minds,s,[(pos,body)])
+                learner.minds[0].metabolism.update(learner.minds[0].shadow_costs)
+                learner.minds[0].shadow_costs.clear()
                 if tuple(s["positions"][0])!=pos:
                     for j,v in enumerate(body):
                         if s["bodies"][0][j]>0:
@@ -41,11 +43,14 @@ def session(job):
         train=time.process_time()-start
         refresh_pins(path,state,learner.minds)
         learner.minds[0].metabolism.clear()
+        learner.minds[0].shadow_costs.clear()
         restore_costs(path,learner.minds)
-        frozen=learner.minds[0].metabolism
+        frozen={**learner.minds[0].metabolism, **learner.minds[0].shadow_costs}
         published=learner.minds[0].model["published"]
         evidence={k:{n:r.get(n) for n in ("release","reason","recoveries","counterexample")}
                   for k,r in published.items()}
+        for key, model in frozen.items():
+            evidence[str(key)]["variable"]=hasattr(model,"deadline")
         results=[]
         for j in range(4):
             test=seed+100+j

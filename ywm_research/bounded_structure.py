@@ -611,6 +611,10 @@ def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=
     if (type(growth_budget) is not int or not 0<=growth_budget<=512
             or (growth_budget and not deep)):
         raise ValueError("graph growth requires deep search and 0..512 extra trials")
+    if edits is not None and (reserve is None or type(edits) is not tuple or len(edits)!=5
+                              or not all(type(op) is str for op in edits)
+                              or set(edits)!={"sin","cos","tanh","abs","mul"}):
+        raise ValueError("edit priorities must permute the five bounded operations")
     if reserve is not None:
         if (type(reserve) is not tuple or len(reserve)>192 or not protect or
                 budget<2 or growth_budget or expanded_node_budget!=budget*max_nodes):

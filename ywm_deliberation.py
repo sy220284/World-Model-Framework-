@@ -30,8 +30,10 @@ def init_model(m):
     return m["growth"]
 
 
-def choose_goal(body, rates):
-    return min(range(len(body)), key=lambda j: body[j] / rates[j])
+def choose_goal(body, rates, *, deadlines=None):
+    if deadlines is None:
+        deadlines = [v / rate for v, rate in zip(body, rates, strict=True)]
+    return min(range(len(deadlines)), key=deadlines.__getitem__)
 
 
 def forecast_body(body, rates, distance, net, *, transition=None):
@@ -159,6 +161,7 @@ class Deliberate(Mind):
         self.depth = depth
         self.model = init_model(memory)
         self.metabolism = {}
+        self.shadow_costs = {}
 
     def _costs(self, body):
         return tuple(
@@ -403,12 +406,16 @@ class Deliberate(Mind):
         self._register(s, local)
         m = self.m
         rates = self._costs(s.body)
-        goal = choose_goal(s.body, rates) if override is None else override
+        deadlines = [v/rate for v,rate in zip(s.body,rates,strict=True)]
+        for axis,model in self.metabolism.items():
+            if hasattr(model,"deadline"):
+                deadlines[axis]=model.deadline(s.body[axis])
+        goal = choose_goal(s.body, rates, deadlines=deadlines) if override is None else override
         if local["goal"] is not None and local["goal"] != goal:
             self.model["changes"] += 1
         local.update(
             goal=goal,
-            deadline=s.body[goal] / rates[goal],
+            deadline=deadlines[goal],
             calls=[],
             target=None,
             prediction=None,

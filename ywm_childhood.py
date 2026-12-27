@@ -92,7 +92,7 @@ def growth_report(data, i):
         alternative=local.get("alternative"),
         published={
             key: {
-                k: row.get(k) for k in ("release", "suspended", "checked", "mismatches", "reason", "recoveries")
+                k: row.get(k) for k in ("release", "suspended", "checked", "mismatches", "reason", "recoveries", "shadow")
             }
             for key, row in g.get("published", {}).items()
         },
