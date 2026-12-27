@@ -14,7 +14,7 @@ from types import MappingProxyType
 from .backends import NumericContract
 from .memory import canonical_hash
 from .structure import Capability, Expr
-from .world import SixStage, DOMAINS as RESEARCH_DOMAINS
+from .world import SixStage, DOMAINS as RESEARCH_DOMAINS, is_bounded_identifier
 
 
 DOMAINS = frozenset(("inventory", "knowledge"))
@@ -31,7 +31,7 @@ class ReuseError(ValueError):
 
 
 def _text(value):
-    if not isinstance(value,str) or not value.strip() or value!=value.strip() or len(value)>256 or "\0" in value:
+    if not is_bounded_identifier(value):
         raise ValueError("expected nonempty unpadded identifier")
     return value
 

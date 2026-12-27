@@ -19,6 +19,8 @@ import json
 import math
 import sqlite3
 
+from .world import require_identifier as _text
+
 
 class CapacityError(ValueError):
     """A retention limit would be exceeded; nothing was committed."""
@@ -66,13 +68,6 @@ def _size(value):
 def canonical_hash(value):
     """Hash finite JSON content without conflating identity and numeric equality."""
     return hashlib.sha256(_json(value).encode("utf-8")).hexdigest()
-
-
-def _text(value, name):
-    if (not isinstance(value, str) or not value.strip() or value != value.strip()
-            or len(value) > 256 or "\0" in value):
-        raise ValueError(f"invalid {name}")
-    return value
 
 
 def _sample_ref(item):

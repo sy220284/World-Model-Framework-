@@ -11,6 +11,7 @@ from .joint import _Basis, _sum
 from .birth import _TrainingColumns
 from collections import Counter
 from .bounded_structure import fit_structure
+from .world import is_unpadded_text
 from .structure import (Expr, ProgramWitness, ValidationExample, mine_abstractions,
                         _abstract, _nodes)
 
@@ -227,8 +228,7 @@ class TransferStudy:
         if domain not in ("inventory","knowledge","puzzle","numeric") or domain in self.domains:
             raise ValueError("require a new offline study domain")
         if (not isinstance(schema,dict) or not 1<=len(schema)<=4 or
-                any(not isinstance(key,str) or not key.strip() or key!=key.strip()
-                    or unit!="1" for key,unit in schema.items())):
+                any(not is_unpadded_text(key) or unit != "1" for key,unit in schema.items())):
             raise ValueError("require named dimensionless observations")
         origins = {m.capability.id:{self.source_domains[k] for k in m.sources if k in self.source_domains}
                    for m in self.shared}

@@ -9,6 +9,23 @@ from pathlib import Path
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_search_defaults_and_opt_in_boundaries(self):
+        from inspect import signature
+        from ywm_research import birth, routing, runtime, stage_tasks
+
+        for entry in (birth.fit, runtime.learn, stage_tasks.learn_stage_task):
+            self.assertEqual(signature(entry).parameters["schedule"].default, "fixed")
+        for entry in (routing.fit_route, routing.Route):
+            self.assertEqual(signature(entry).parameters["symbolic_schedule"].default, "fixed")
+        self.assertEqual(routing.SCHEDULES, ("fixed", "adaptive"))
+        for command, flag, choices in (
+            ("learn", "--schedule", "fixed,adaptive,bounded,joint,nested,deep"),
+            ("route", "--symbolic-schedule", "fixed,adaptive"),
+        ):
+            help_text = subprocess.check_output(
+                [sys.executable, "-m", "ywm_research", command, "--help"], text=True)
+            self.assertIn(flag + " {" + choices + "}", " ".join(help_text.split()))
+
     def invoke(self, *args):
         result = subprocess.run(
             [sys.executable, "-m", "ywm_research", *args],

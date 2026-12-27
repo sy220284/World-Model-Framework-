@@ -22,14 +22,15 @@ from threading import RLock
 
 from .birth import fit
 from .structure import Capability
-from .world import DOMAINS
+from .world import DOMAINS, is_bounded_identifier
 
 
+# Keep the original four-arm comparison fixed when adding opt-in experiments.
 ARMS = ('random-random', 'active-random', 'random-active', 'active-active')
-
-
+DEFAULT_ARM = 'random-random'
 EXPERIMENTAL_ARM = "value-random"
 CONTRAST_ARM = "random-contrast"
+SUPPORTED_ARMS = (*ARMS, EXPERIMENTAL_ARM, CONTRAST_ARM)
 
 
 def _digest(value):
@@ -38,7 +39,7 @@ def _digest(value):
 
 
 def _identifier(value):
-    if not isinstance(value,str) or not value or value!=value.strip() or len(value)>256 or "\0" in value:
+    if not is_bounded_identifier(value):
         raise ValueError('expected a bounded nonempty identifier')
     return value
 
@@ -619,11 +620,11 @@ def _nominate(tasks,limit,violations):
     return tuple(t.contract.id for t in ranked[:limit])
 
 
-def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',budget=64,
+def run_discovery(domain,fields,offers,measure,*,seed=17,arm=DEFAULT_ARM,budget=64,
                   fit_budget=64,warmup_per_contract=4,rounds=4,max_nominations=2,
                   cpu_limit_seconds=30.):
     """Learn without access to validation/final labels; freeze one nomination list."""
-    if arm not in (*ARMS, EXPERIMENTAL_ARM, CONTRAST_ARM):
+    if arm not in SUPPORTED_ARMS:
         raise ValueError('unknown acquisition arm')
     _int(seed,0,2**63-1)
     _int(budget,1,4096)
@@ -873,7 +874,7 @@ def _validate_frozen(frozen):
     """Validate internal metadata as well as its bound digest before requesting labels."""
     _int(frozen.budget,1,4096);_int(frozen.spent,0,frozen.budget)
     _int(frozen.nomination_limit,1,2)
-    if frozen.arm not in (*ARMS, EXPERIMENTAL_ARM, CONTRAST_ARM):
+    if frozen.arm not in SUPPORTED_ARMS:
         raise ValueError('invalid frozen acquisition arm')
     contracts=enumerate_contracts(frozen.domain,frozen.observable_fields)
     if not contracts or tuple(t.contract for t in frozen.tasks)!=contracts:

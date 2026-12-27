@@ -15,7 +15,7 @@ import random
 from statistics import mean
 
 from .structure import Capability
-from .world import ABI, DOMAINS, Observation, World
+from .world import ABI, DOMAINS, Observation, World, require_text as _text
 
 
 MODEL_ABI = 1
@@ -25,12 +25,6 @@ MAX_HIDDEN = 16
 MAX_EPOCHS = 1000
 MAX_WORK = 5_000_000
 MAX_DATA_MAGNITUDE = 1e12
-
-
-def _text(value):
-    if not isinstance(value, str) or not value.strip() or value != value.strip():
-        raise ValueError("expected nonempty unpadded text")
-    return value
 
 
 def _record(value, fields):

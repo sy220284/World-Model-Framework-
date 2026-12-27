@@ -18,7 +18,7 @@ from .runtime import _content
 from .stage_runtime import StageStep
 from .stage_tasks import DOMAINS, _project
 from .structure import Capability
-from .world import Observation, Value, World
+from .world import Observation, Value, World, is_unpadded_text
 
 
 def _limits(max_mse,max_abs_error):
@@ -116,7 +116,7 @@ def publish_confirmed_discovery(memory:Memory,*,frozen:FrozenDiscovery,expected_
     _limits(max_mse,max_abs_error)
     if not isinstance(memory,Memory) or not isinstance(frozen,FrozenDiscovery):
         raise ValueError("durable Memory and actual frozen discovery required")
-    if not isinstance(source,str) or not source.strip() or source.strip()!=source:
+    if not is_unpadded_text(source):
         raise ValueError("explicit data source required")
     if not isinstance(expected_digest,str) or frozen.digest!=expected_digest:
         raise ValueError("frozen discovery identity differs from independently retained digest")

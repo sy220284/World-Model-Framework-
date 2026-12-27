@@ -14,6 +14,13 @@ from time import perf_counter
 from types import MappingProxyType
 
 from .structure import Capability, Expr, GenerationEvidence, GeneratorPolicy, OPS, OP_ARITY
+from .world import is_unpadded_text
+
+
+DEFAULT_SCHEDULE = "fixed"
+SYMBOLIC_SCHEDULES = ("fixed", "adaptive")
+# Contrast and increment probes have separate acquisition and stage protocols.
+FIT_SCHEDULES = (*SYMBOLIC_SCHEDULES, "contrast", "increments")
 
 
 def _number(value):
@@ -31,7 +38,7 @@ def _number(value):
 
 
 def _identifier(value):
-    if not isinstance(value, str) or not value or value != value.strip():
+    if not is_unpadded_text(value):
         raise ValueError("expected nonempty identifier")
     return value
 
@@ -480,7 +487,7 @@ def _prior_candidates(pattern, atoms):
 def fit(rows, targets, *, budget, validation_rows=None,
         validation_targets=None, library=None, tolerance=1e-8, max_nodes=64,
         operator_order=None, policy=None, evidence=None,
-        train_ids=None, validation_ids=None, schedule="fixed"):
+        train_ids=None, validation_ids=None, schedule=DEFAULT_SCHEDULE):
     """Discover one executable scalar function under a candidate score budget.
 
     The grammar is fixed; coefficients, compositions and references are learned/
@@ -490,7 +497,7 @@ def fit(rows, targets, *, budget, validation_rows=None,
     executable). A rejected candidate remains inspectable, not admitted.
     """
     started = perf_counter()
-    if schedule not in ("fixed", "adaptive", "contrast", "increments"):
+    if schedule not in FIT_SCHEDULES:
         raise ValueError("unknown search schedule")
     adaptive = schedule == "adaptive"
     if type(budget) is not int or not 1 <= budget <= 100000:

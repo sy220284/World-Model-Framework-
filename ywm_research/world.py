@@ -15,7 +15,7 @@ import io
 import json
 import math
 from types import MappingProxyType
-from typing import Protocol, runtime_checkable
+from typing import Protocol, TypeGuard, runtime_checkable
 
 
 DOMAINS = frozenset(("inventory", "numeric", "knowledge", "puzzle"))
@@ -23,8 +23,30 @@ KINDS = frozenset(("number", "string", "boolean", "unknown"))
 ABI = 1
 
 
+def is_unpadded_text(value: object) -> TypeGuard[str]:
+    """Check the supplied text without normalizing stored identities."""
+    return isinstance(value, str) and bool(value) and value == value.strip()
+
+
+def is_bounded_identifier(value: object) -> TypeGuard[str]:
+    """Identifiers in the ledger and discovery protocol share this limit."""
+    return is_unpadded_text(value) and len(value) <= 256 and "\0" not in value
+
+
+def require_identifier(value, name):
+    if not is_bounded_identifier(value):
+        raise ValueError(f"invalid {name}")
+    return value
+
+
+def require_text(value):
+    if not is_unpadded_text(value):
+        raise ValueError("expected nonempty unpadded text")
+    return value
+
+
 def _text(value: object, name: str) -> str:
-    if not isinstance(value, str) or not value.strip() or value != value.strip():
+    if not is_unpadded_text(value):
         raise ValueError(f"{name}: expected nonempty, unpadded text")
     return value
 

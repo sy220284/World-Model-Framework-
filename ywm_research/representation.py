@@ -15,7 +15,7 @@ import math
 import random
 from time import perf_counter, process_time
 
-from .world import DOMAINS
+from .world import DOMAINS, require_text as _text
 
 
 ABI = 1
@@ -25,12 +25,6 @@ MAX_LATENT = 8
 MAX_ROWS = 4096
 MAX_WORK = 30_000_000
 MAX_MAGNITUDE = 1e12
-
-
-def _text(value):
-    if not isinstance(value,str) or not value.strip() or value!=value.strip():
-        raise ValueError("expected nonempty unpadded text")
-    return value
 
 
 def _number(value):

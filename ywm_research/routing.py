@@ -17,14 +17,13 @@ from statistics import median
 from time import perf_counter, process_time
 
 from .backends import LearnedBackend, NumericContract, SymbolicBackend
-from .birth import fit as symbolic_fit
+from .birth import DEFAULT_SCHEDULE, SYMBOLIC_SCHEDULES as SCHEDULES, fit as symbolic_fit
 from .world import World
 
 
 ABI = 1
 BACKENDS = ("symbolic", "learned")
 STRATEGIES = ("eager", "staged")
-SCHEDULES = ("fixed", "adaptive")
 
 
 def _number(value):
@@ -309,7 +308,7 @@ class Route:
     exposed_inputs: tuple[str, ...]
     strategy: str = "eager"
     shortcut_error_limit: float | None = None
-    symbolic_schedule: str = "fixed"
+    symbolic_schedule: str = DEFAULT_SCHEDULE
 
     def __post_init__(self):
         if self.strategy not in STRATEGIES or self.symbolic_schedule not in SCHEDULES:
@@ -483,7 +482,7 @@ class Route:
 def fit_route(train:World, selection:World, feature_names:Sequence[str], target:str, *,
               criteria:RoutingCriteria, symbolic_budget:int=96,
               learned_options:Mapping|None=None,strategy:str="eager",
-              symbolic_schedule:str="fixed")->Route:
+              symbolic_schedule:str=DEFAULT_SCHEDULE)->Route:
     """Select once, without accepting holdout data.
 
     Eager compares both fitted models. Staged may skip the learned model only

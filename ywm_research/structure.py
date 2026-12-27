@@ -14,6 +14,8 @@ import operator
 from types import MappingProxyType
 from typing import Mapping, Sequence
 
+from .world import is_unpadded_text
+
 OPS = MappingProxyType({
     "add": (2, operator.add), "sub": (2, operator.sub),
     "mul": (2, operator.mul), "div": (2, operator.truediv),
@@ -46,7 +48,7 @@ def _number(value):
 
 
 def _name(value):
-    if not isinstance(value, str) or not value or len(value) > 128 or value != value.strip():
+    if not is_unpadded_text(value) or len(value) > 128:
         raise ValueError("nonempty identifier required")
     return value
 

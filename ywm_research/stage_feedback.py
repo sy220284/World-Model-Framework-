@@ -8,7 +8,7 @@ supplies trustworthy role/source identities; this is not provenance proof.
 from .gaps import GapDetector
 from .memory import Memory, canonical_hash
 from .stage_runtime import ABI, SCOPE, _steps, run_stages
-from .world import Observation, SixStage, Value, World
+from .world import Observation, SixStage, Value, World, is_unpadded_text
 
 
 def _verify_prefix(memory, plan, query, receipt, index):
@@ -46,7 +46,7 @@ def review_stage_feedback(memory, steps, query, receipt, outcomes, *, source,
         raise ValueError("stage feedback requires durable memory and explicit worlds")
     if role not in ("learning", "train"):
         raise ValueError("only later learning observations may enter gap diagnosis")
-    if not isinstance(source, str) or not source.strip() or source.strip() != source:
+    if not is_unpadded_text(source):
         raise ValueError("explicit learning data source required")
     stage = SixStage(stage)
     plan = _steps(steps)

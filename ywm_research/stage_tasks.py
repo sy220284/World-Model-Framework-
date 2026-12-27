@@ -8,15 +8,16 @@ Caller-declared meanings and observation identities are not causal proof.
 from dataclasses import dataclass
 
 from .backends import NumericContract
+from .birth import DEFAULT_SCHEDULE
 from .memory import Memory, canonical_hash, stage_label_id
-from .world import SixStage, World
+from .world import SixStage, World, is_bounded_identifier
 
 DOMAINS=frozenset(("inventory","knowledge","puzzle"))
 VERSION=1
 
 
 def _text(value):
-    if not isinstance(value,str) or not value or value.strip()!=value or len(value)>256 or "\0" in value:
+    if not is_bounded_identifier(value):
         raise ValueError("expected bounded task identifier")
     return value
 
@@ -321,7 +322,7 @@ def _project(memory,step,query,outcomes,source,steps,receipt,split):
 
 def learn_stage_task(memory,step,train_query,train_outcomes,validation_query,validation_outcomes,
                      *,source,budget=100,producer_steps=(),train_receipt=None,validation_receipt=None,
-                     _supersedes=None, schedule="fixed"):
+                     _supersedes=None, schedule=DEFAULT_SCHEDULE):
     """Fit a task from separate raw fact/outcome pairs; re-run all producer evidence.
 
     No exported derived table by itself can admit a task. Future labels are

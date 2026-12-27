@@ -15,7 +15,7 @@ import json
 import math
 from types import MappingProxyType
 
-from .world import DOMAINS, Value, World
+from .world import DOMAINS, Value, World, _text
 
 
 RELATION_ABI = 1
@@ -25,9 +25,7 @@ _KINDS = frozenset(("number", "string", "boolean"))
 
 
 def _name(value, label):
-    if not isinstance(value, str) or not value or value != value.strip():
-        raise ValueError(f"{label}: expected nonempty, unpadded text")
-    return value
+    return _text(value, label)
 
 
 def _sequence(value, label):

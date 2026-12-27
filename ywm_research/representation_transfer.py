@@ -22,6 +22,7 @@ from .birth import fit
 from .representation import PredictiveRepresentation
 from .structure import Capability, Expr
 from .temporal import TemporalSample, TemporalSpec
+from .world import is_unpadded_text
 
 
 _ARMS = ("raw", "latent", "hybrid")
@@ -29,7 +30,7 @@ _ROLES = {"train":"support", "validation":"selection", "blind":"test"}
 
 
 def _text(value):
-    if not isinstance(value, str) or not value or value != value.strip():
+    if not is_unpadded_text(value):
         raise ValueError("nonempty unpadded identifier required")
     return value
 
