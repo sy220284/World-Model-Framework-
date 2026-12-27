@@ -1,0 +1,6 @@
+[project]
+name = "ywm-research-evidence"
+version = "0.1.0"
+description = "Offline catalog and arithmetic audit of published numerical research summaries"
+requires-python = ">=3.12"
+dependencies = []
