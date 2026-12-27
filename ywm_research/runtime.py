@@ -2,12 +2,23 @@
 import json
 from statistics import mean
 from pathlib import Path
+from types import MappingProxyType
 
 from .backends import NumericContract, SymbolicBackend
-from .birth import PredictionTracker, fit
+from .birth import DEFAULT_SCHEDULE, SYMBOLIC_SCHEDULES, PredictionTracker, fit
 from .memory import Memory
 from .structure import Capability, Expr, canonical
 from .world import World
+
+
+# The same stage selection controls search and the resource report.
+_STRUCTURE_STAGES = MappingProxyType({
+    "bounded": (),
+    "joint": ("joint",),
+    "nested": ("joint", "nested"),
+    "deep": ("joint", "deep", "nested"),
+})
+LEARN_SCHEDULES = (*SYMBOLIC_SCHEDULES, *_STRUCTURE_STAGES)
 
 
 _DOMAIN = "inventory"
@@ -265,7 +276,7 @@ def _load_world(path):
 
 
 def learn(*, store, train_path, validation_path, features, target, source, context, budget=100,
-          schedule='fixed', stage=None, reuse=False, reuse_bindings=(), growth_budget=0):
+          schedule=DEFAULT_SCHEDULE, stage=None, reuse=False, reuse_bindings=(), growth_budget=0):
     """Learn from explicitly sourced, episode-disjoint table observations.
 
     The candidate is generated only from training labels; validation comes
@@ -273,7 +284,7 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
     A receipt retries that precise experiment, never resets its exposure.
     """
     from .memory import canonical_hash
-    if schedule not in ("fixed", "adaptive", "bounded", "joint", "nested", "deep"):
+    if schedule not in LEARN_SCHEDULES:
         raise ValueError("unknown search schedule")
     if (type(growth_budget) is not int or not 0<=growth_budget<=512
             or (growth_budget and schedule!="deep")):
@@ -380,10 +391,11 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
                           "candidate_trials":candidate.trials,"reference_trials":candidate.reference_trials}
             extra_evidence["reuse_search"]={k:v for k,v in reuse_report.items() if k!="library"}
         else:
-            if schedule in ("bounded", "joint", "nested", "deep"):
+            if schedule in _STRUCTURE_STAGES:
                 from .bounded_structure import fit_structure
-                candidate=fit_structure(rows,targets,budget=budget,joint=schedule!="bounded",
-                                        nested=schedule in ("nested","deep"), deep=schedule=="deep",
+                stages = _STRUCTURE_STAGES[schedule]
+                candidate=fit_structure(rows,targets,budget=budget,joint="joint" in stages,
+                                        nested="nested" in stages, deep="deep" in stages,
                                         growth_budget=growth_budget)
                 counters={"experimental":True,"candidate_resources":{
                     "trials":candidate.trials,"expanded_nodes":candidate.expanded_nodes,
@@ -391,15 +403,9 @@ def learn(*, store, train_path, validation_path, features, target, source, conte
                     "execution_node_rows":candidate.execution_node_rows,
                     "cpu_seconds":candidate.cpu_seconds,"wall_seconds":candidate.wall_seconds,
                     "stop_reason":candidate.stop_reason}}
-                if schedule in ("joint","nested","deep"):
-                    counters["candidate_resources"]["joint"]=next(
-                        (stage for stage in candidate.stages if stage["stage"]=="joint"), None)
-                if schedule=="deep":
-                    counters["candidate_resources"]["deep"]=next(
-                        (stage for stage in candidate.stages if stage["stage"]=="deep"), None)
-                if schedule in ("nested","deep"):
-                    counters["candidate_resources"]["nested"]=next(
-                        (stage for stage in candidate.stages if stage["stage"]=="nested"), None)
+                for name in stages:
+                    counters["candidate_resources"][name] = next(
+                        (stage for stage in candidate.stages if stage["stage"] == name), None)
                 if growth_budget:
                     counters["candidate_resources"].update(
                         base_budget=budget,growth_budget=growth_budget,

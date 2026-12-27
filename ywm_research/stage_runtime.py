@@ -13,7 +13,7 @@ from .backends import NumericContract
 from .memory import Memory, canonical_hash
 from .runtime import _resolve_release
 from .stage_tasks import TaskContract, verify_task_admission
-from .world import SixStage, Value, World
+from .world import SixStage, Value, World, is_bounded_identifier
 
 
 ABI = 1
@@ -36,9 +36,7 @@ class StageStep:
             stage = SixStage(self.stage)
         except (ValueError, TypeError) as exc:
             raise ValueError("unknown semantic stage") from exc
-        if (not isinstance(self.context, str) or not self.context.strip()
-                or self.context != self.context.strip() or len(self.context) > 256
-                or "\0" in self.context):
+        if not is_bounded_identifier(self.context):
             raise ValueError("invalid stage capability context")
         if not isinstance(self.contract, NumericContract):
             raise ValueError("stage requires a numeric contract")

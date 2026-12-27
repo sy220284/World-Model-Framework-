@@ -5,6 +5,7 @@ import sqlite3
 from contextlib import closing
 from .joint_transfer import TransferStudy
 from .memory import canonical_hash
+from .world import is_unpadded_text
 
 
 def _run(study, request):
@@ -12,10 +13,7 @@ def _run(study, request):
     if not isinstance(tasks, list) or not 1 <= len(tasks) <= 32:
         raise ValueError("one to 32 generation tasks required")
     for source, family, train, valid in tasks:
-        if any(
-            not isinstance(v, str) or not v.strip() or v != v.strip()
-            for v in (source, family)
-        ):
+        if not all(is_unpadded_text(v) for v in (source, family)):
             raise ValueError("explicit task and family identities required")
         if not train or not valid:
             raise ValueError("missing independent examples")

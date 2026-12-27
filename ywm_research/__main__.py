@@ -34,11 +34,13 @@ def main():
                        help="Extra residual graph trials after deep training failure (0..512)")
     learn.add_argument("--reuse",action="store_true",help="Try explicitly compatible validated capabilities within the fixed search budget")
     learn.add_argument("--reuse-bindings",type=Path,help="JSON array of declared source/target semantic bindings; requires --reuse")
+    from .birth import DEFAULT_SCHEDULE, SYMBOLIC_SCHEDULES
+    from .runtime import LEARN_SCHEDULES
     from .world import SixStage
     learn.add_argument("--stage", choices=tuple(stage.value for stage in SixStage),
                        help="Explicit semantic stage for the independently validated numeric release")
-    learn.add_argument("--schedule", choices=("fixed", "adaptive", "bounded", "joint", "nested", "deep"), default="fixed",
-                       help="Fixed symbolic search by default; adaptive, bounded, joint, nested and deep are opt-in research")
+    learn.add_argument("--schedule", choices=LEARN_SCHEDULES, default=DEFAULT_SCHEDULE,
+                       help="Default: %(default)s. Other schedules are opt-in research.")
     predict = sub.add_parser("predict", help="Predict without training from an active release")
     predict.add_argument("--store", required=True, type=Path)
     predict.add_argument("--release", required=True)
@@ -80,7 +82,7 @@ def main():
     route.add_argument("--max-inference-seconds-per-row", type=float)
     route.add_argument("--strategy", choices=("eager","staged"), default="eager",
                        help="Research comparison: eager trains both; staged may skip the learned backend")
-    route.add_argument("--symbolic-schedule", choices=("fixed","adaptive"), default="fixed",
+    route.add_argument("--symbolic-schedule", choices=SYMBOLIC_SCHEDULES, default=DEFAULT_SCHEDULE,
                        help="Fixed symbolic search unless explicitly studying adaptive scheduling")
     route.add_argument("--output", required=True, type=Path)
     route_predict = sub.add_parser("route-predict", help="Use an existing frozen experimental routing model; no retraining")

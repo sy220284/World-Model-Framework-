@@ -11,6 +11,16 @@ from ywm_research.active_demo import make_public_pool, run_active_demo
 
 
 class ActiveDiscoveryTests(unittest.TestCase):
+    def test_default_matches_explicit_random_discovery(self):
+        pool = make_public_pool("inventory", seed=84, pool_size=24)
+        def observe(**options):
+            return run_discovery(pool.domain, pool.fields, pool.offers, pool.measure,
+                                 seed=84, budget=40, fit_budget=16, **options)
+        default = observe()
+        self.assertEqual(default.arm, "random-random")
+        self.assertGreater(default.spent, 0)
+        self.assertEqual(default.digest, observe(arm="random-random").digest)
+
     def fields(self):
         return (
             ObservableField('current', 'count', visible=True, horizons=(1,), alias_group='value'),

@@ -17,7 +17,7 @@ from hashlib import sha256
 import json
 import math
 
-from .world import DOMAINS, World
+from .world import DOMAINS, World, require_identifier as _text
 
 
 ABI = 1
@@ -28,13 +28,6 @@ MAX_WINDOW = 64
 MAX_AHEAD = 4096
 MAX_OBSERVATIONS = 100_000
 MAX_SAMPLES = 16_384
-
-
-def _text(value, name):
-    if (not isinstance(value,str) or not value.strip() or value != value.strip()
-            or len(value)>256 or "\0" in value):
-        raise ValueError(f"invalid {name}")
-    return value
 
 
 def _number(value):

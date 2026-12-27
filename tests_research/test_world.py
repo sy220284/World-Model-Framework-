@@ -8,6 +8,53 @@ import unittest
 from ywm_research.world import ModelBackend, Observation, Relation, SixStage, Value, World
 
 
+class SharedTextTests(unittest.TestCase):
+    def test_text_contracts_keep_labels_and_boundaries(self):
+        from ywm_research import (active_discovery, backends, birth, gaps, growth_memory,
+                                  memory, relational, representation, representation_transfer,
+                                  stage_tasks, structure, temporal, world)
+        plain = (
+            (lambda x: world._text(x, name="unit"), "unit: expected nonempty, unpadded text"),
+            (lambda x: relational._name(x, label="unit"), "unit: expected nonempty, unpadded text"),
+            (backends._text, "expected nonempty unpadded text"),
+            (representation._text, "expected nonempty unpadded text"),
+            (representation_transfer._text, "nonempty unpadded identifier required"),
+            (birth._identifier, "expected nonempty identifier"),
+        )
+        bounded = (
+            (lambda x: memory._text(x, name="source"), "invalid source"),
+            (lambda x: temporal._text(x, name="source"), "invalid source"),
+            (gaps._id, "expected a nonempty, bounded identifier"),
+            (active_discovery._identifier, "expected a bounded nonempty identifier"),
+            (growth_memory._text, "expected nonempty unpadded identifier"),
+            (stage_tasks._text, "expected bounded task identifier"),
+        )
+        for check, message in (*plain, *bounded, (structure._name, "nonempty identifier required")):
+            self.assertEqual(check("库 存"), "库 存")
+            for value in (None, 1, b"x", "", " ", " x", "x\n", "\u3000x"):
+                with self.subTest(check=check, value=value), self.assertRaises(ValueError) as error:
+                    check(value)
+                self.assertEqual(str(error.exception), message)
+        for check, _ in plain:
+            self.assertEqual(check("库"*257), "库"*257)
+            self.assertEqual(check("a\0b"), "a\0b")
+        for check, message in bounded:
+            self.assertEqual(check("库"*256), "库"*256)
+            for value in ("库"*257, "a\0b"):
+                with self.assertRaises(ValueError) as error:
+                    check(value)
+                self.assertEqual(str(error.exception), message)
+        self.assertEqual(structure._name("x"*128), "x"*128)
+        with self.assertRaises(ValueError):
+            structure._name("x"*129)
+
+    def test_offline_publication_rejects_nontext_source_before_search(self):
+        from ywm_research.offline_tasks import publish_offline
+        world = World("inventory", (stock(),))
+        with self.assertRaisesRegex(ValueError, "explicit field selector and source required"):
+            publish_offline(None, world, world, world, world, source=123, context="test", fields=["x"])
+
+
 def stock(record_id="o1", *, episode="supply-01", time=0, domain="inventory", entity="SKU-A"):
     return Observation(record_id, episode, domain, entity, time, {
         "received": Value("number", 3, "items"),

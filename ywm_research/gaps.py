@@ -15,6 +15,8 @@ import json
 import math
 from types import MappingProxyType
 
+from .world import is_bounded_identifier
+
 
 # Saturation avoids infinite ratios for extremely small tolerances. It cannot
 # change which side of the tolerance a finite residual falls on.
@@ -23,7 +25,7 @@ GAP_KINDS = frozenset({"systematic_bias", "persistent_change", "structural_patte
 
 
 def _id(value):
-    if not isinstance(value, str) or not value or value != value.strip() or len(value) > 256 or "\0" in value:
+    if not is_bounded_identifier(value):
         raise ValueError("expected a nonempty, bounded identifier")
     return value
 

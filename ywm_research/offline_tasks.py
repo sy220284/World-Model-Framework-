@@ -10,7 +10,7 @@ from .runtime import _content
 from .stage_runtime import StageStep
 from .stage_tasks import InputBinding, TaskContract, _project
 from .structure import Capability, Expr
-from .world import Observation, Value, World
+from .world import Observation, Value, World, is_unpadded_text
 
 
 def _examples(world, names, hit, target, changed):
@@ -74,8 +74,7 @@ def publish_offline(
     if any(w.domain != train.domain or w.schema != train.schema for w in worlds):
         raise ValueError("incompatible discovery schema")
     if (
-        not source
-        or source.strip() != source
+        not is_unpadded_text(source)
         or not isinstance(fields, (list, tuple))
         or not 1 <= len(fields) <= 2
     ):
