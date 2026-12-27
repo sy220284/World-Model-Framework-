@@ -44,6 +44,12 @@
       "ref": "e629fe39a5a166b5d14369f45eae3b28d88ce74d",
       "path": "experiments/five-generations/protocol-j3.md",
       "blob": "28e64e5d4d2679b9b98ce1e22f8cb3352013fc14"
+    },
+    {
+      "id": "cross-epoch-archive",
+      "ref": "e629fe39a5a166b5d14369f45eae3b28d88ce74d",
+      "path": "experiments/five-generations/records-cross-epoch.json.gz",
+      "blob": "c7a4107003a12672ff962a56d748518ecb2fd325"
     }
   ],
   "comparisons": [
@@ -198,6 +204,985 @@
       "scope": "controlled numerical tasks",
       "reported_cost": null,
       "qualification": "事后诊断，不作为独立证据。"
+    },
+    {
+      "id": "cross-epoch-initial",
+      "source": "cross-epoch-archive",
+      "total": 480,
+      "baseline": 247,
+      "candidate": 289,
+      "gained": 42,
+      "lost": 0,
+      "reported_outcome": "reported_pass",
+      "evidence_kind": "archive_recount",
+      "scope": "controlled abstract numerical tasks; paired by seed, generation and row position",
+      "reported_cost": null,
+      "qualification": "仅复核冻结逐题成功标记，未重新执行模型。"
+    },
+    {
+      "id": "cross-epoch-independent",
+      "source": "cross-epoch-archive",
+      "total": 480,
+      "baseline": 241,
+      "candidate": 288,
+      "gained": 47,
+      "lost": 0,
+      "reported_outcome": "reported_pass",
+      "evidence_kind": "archive_recount",
+      "scope": "controlled abstract numerical tasks; paired by seed, generation and row position",
+      "reported_cost": null,
+      "qualification": "仅复核冻结逐题成功标记，未重新执行模型。"
+    }
+  ],
+  "source_check": {
+    "checked_at": "2026-12-27",
+    "method": "GitHub blob identifiers matched every frozen source; compressed archive bytes also hashed locally",
+    "matched_sources": 8
+  },
+  "observations": [
+    {
+      "id": "early-one-a",
+      "source": "early",
+      "group": "单批次",
+      "label": "A",
+      "metrics": {
+        "development": [
+          7,
+          20
+        ],
+        "retention": [
+          1,
+          4
+        ],
+        "selection": [
+          2,
+          4
+        ],
+        "unseen": [
+          1,
+          8
+        ],
+        "total": [
+          11,
+          36
+        ],
+        "cpu_seconds": 42.61
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "early-one-b",
+      "source": "early",
+      "group": "单批次",
+      "label": "B",
+      "metrics": {
+        "development": [
+          10,
+          20
+        ],
+        "retention": [
+          2,
+          4
+        ],
+        "selection": [
+          1,
+          4
+        ],
+        "unseen": [
+          1,
+          8
+        ],
+        "total": [
+          14,
+          36
+        ],
+        "cpu_seconds": 53.49
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "early-one-c",
+      "source": "early",
+      "group": "单批次",
+      "label": "C",
+      "metrics": {
+        "development": [
+          7,
+          20
+        ],
+        "retention": [
+          1,
+          4
+        ],
+        "selection": [
+          1,
+          4
+        ],
+        "unseen": [
+          0,
+          8
+        ],
+        "total": [
+          9,
+          36
+        ],
+        "cpu_seconds": 50.16
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "early-one-d",
+      "source": "early",
+      "group": "单批次",
+      "label": "D",
+      "metrics": {
+        "development": [
+          11,
+          20
+        ],
+        "retention": [
+          3,
+          4
+        ],
+        "selection": [
+          1,
+          4
+        ],
+        "unseen": [
+          1,
+          8
+        ],
+        "total": [
+          16,
+          36
+        ],
+        "cpu_seconds": 73.19
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "early-one-f",
+      "source": "early",
+      "group": "单批次",
+      "label": "F",
+      "metrics": {
+        "development": null,
+        "retention": [
+          2,
+          4
+        ],
+        "selection": [
+          1,
+          4
+        ],
+        "unseen": [
+          1,
+          8
+        ],
+        "total": [
+          4,
+          16
+        ],
+        "cpu_seconds": 29.53
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "early-one-g",
+      "source": "early",
+      "group": "单批次",
+      "label": "G",
+      "metrics": {
+        "development": null,
+        "retention": [
+          3,
+          4
+        ],
+        "selection": [
+          1,
+          4
+        ],
+        "unseen": [
+          1,
+          8
+        ],
+        "total": [
+          5,
+          16
+        ],
+        "cpu_seconds": 50.9
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "early-three-a",
+      "source": "early",
+      "group": "三种子",
+      "label": "A",
+      "metrics": {
+        "development": [
+          20,
+          60
+        ],
+        "retention": [
+          3,
+          12
+        ],
+        "unseen": [
+          3,
+          24
+        ],
+        "cpu_seconds": 116.08
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "early-three-b",
+      "source": "early",
+      "group": "三种子",
+      "label": "B",
+      "metrics": {
+        "development": [
+          26,
+          60
+        ],
+        "retention": [
+          6,
+          12
+        ],
+        "unseen": [
+          2,
+          24
+        ],
+        "cpu_seconds": 215.82
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "early-three-c",
+      "source": "early",
+      "group": "三种子",
+      "label": "C",
+      "metrics": {
+        "development": [
+          18,
+          60
+        ],
+        "retention": [
+          3,
+          12
+        ],
+        "unseen": [
+          1,
+          24
+        ],
+        "cpu_seconds": 166.11
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "early-three-d",
+      "source": "early",
+      "group": "三种子",
+      "label": "D",
+      "metrics": {
+        "development": [
+          23,
+          60
+        ],
+        "retention": [
+          7,
+          12
+        ],
+        "unseen": [
+          1,
+          24
+        ],
+        "cpu_seconds": 208.28
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "early-three-f",
+      "source": "early",
+      "group": "三种子",
+      "label": "F",
+      "metrics": {
+        "development": null,
+        "retention": null,
+        "unseen": [
+          3,
+          24
+        ],
+        "cpu_seconds": 99.91
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "early-three-g",
+      "source": "early",
+      "group": "三种子",
+      "label": "G",
+      "metrics": {
+        "development": null,
+        "retention": null,
+        "unseen": [
+          1,
+          24
+        ],
+        "cpu_seconds": 124.61
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "adaptive-fixed",
+      "source": "adaptive",
+      "group": "第二轮",
+      "label": "固定符号",
+      "metrics": {
+        "total": [
+          13,
+          36
+        ],
+        "unseen": [
+          4,
+          27
+        ],
+        "retention": [
+          9,
+          9
+        ],
+        "penalty_nrmse": 0.322,
+        "cpu_seconds": 10.075,
+        "wall_seconds": 11.323
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "adaptive-adaptive",
+      "source": "adaptive",
+      "group": "第二轮",
+      "label": "自适应符号",
+      "metrics": {
+        "total": [
+          11,
+          36
+        ],
+        "unseen": [
+          2,
+          27
+        ],
+        "retention": [
+          9,
+          9
+        ],
+        "penalty_nrmse": 0.408,
+        "cpu_seconds": 9.906,
+        "wall_seconds": 11.29
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "adaptive-neural",
+      "source": "adaptive",
+      "group": "第二轮",
+      "label": "固定神经",
+      "metrics": {
+        "total": [
+          10,
+          36
+        ],
+        "unseen": [
+          1,
+          27
+        ],
+        "retention": [
+          9,
+          9
+        ],
+        "penalty_nrmse": 0.882,
+        "cpu_seconds": 16.619,
+        "wall_seconds": 17.81
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "adaptive-eager",
+      "source": "adaptive",
+      "group": "第二轮",
+      "label": "Eager+固定搜索",
+      "metrics": {
+        "total": [
+          13,
+          36
+        ],
+        "unseen": [
+          4,
+          27
+        ],
+        "retention": [
+          9,
+          9
+        ],
+        "penalty_nrmse": 3.474,
+        "cpu_seconds": 17.084,
+        "wall_seconds": 18.328
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "adaptive-staged",
+      "source": "adaptive",
+      "group": "第二轮",
+      "label": "Staged+固定搜索",
+      "metrics": {
+        "total": [
+          13,
+          36
+        ],
+        "unseen": [
+          4,
+          27
+        ],
+        "retention": [
+          9,
+          9
+        ],
+        "penalty_nrmse": 3.474,
+        "cpu_seconds": 16.578,
+        "wall_seconds": 17.695
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "adaptive-staged-adaptive",
+      "source": "adaptive",
+      "group": "第二轮",
+      "label": "Staged+自适应搜索",
+      "metrics": {
+        "total": [
+          11,
+          36
+        ],
+        "unseen": [
+          2,
+          27
+        ],
+        "retention": [
+          9,
+          9
+        ],
+        "penalty_nrmse": 5.127,
+        "cpu_seconds": 16.085,
+        "wall_seconds": 17.18
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "rep-last",
+      "source": "representation",
+      "group": "第三轮",
+      "label": "末次可见",
+      "metrics": {
+        "source_nrmse": 0.5585,
+        "early_nrmse": 0.524,
+        "support8_nrmse": 0.5262,
+        "passed": [
+          51,
+          72
+        ],
+        "failed_targets": [
+          0,
+          20057
+        ]
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "rep-mean",
+      "source": "representation",
+      "group": "第三轮",
+      "label": "训练均值",
+      "metrics": {
+        "source_nrmse": 0.948,
+        "early_nrmse": 1.1363,
+        "support8_nrmse": 1.1265,
+        "passed": [
+          13,
+          72
+        ],
+        "failed_targets": [
+          0,
+          20057
+        ]
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "rep-raw",
+      "source": "representation",
+      "group": "第三轮",
+      "label": "原始窗口",
+      "metrics": {
+        "source_nrmse": 0.5892,
+        "early_nrmse": 0.6559,
+        "support8_nrmse": 0.5673,
+        "passed": [
+          44,
+          72
+        ],
+        "failed_targets": [
+          0,
+          20057
+        ]
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "rep-latent",
+      "source": "representation",
+      "group": "第三轮",
+      "label": "冻结表示",
+      "metrics": {
+        "source_nrmse": 6.8967,
+        "early_nrmse": 6.9449,
+        "support8_nrmse": 6.9227,
+        "passed": [
+          9,
+          72
+        ],
+        "failed_targets": [
+          13301,
+          20057
+        ]
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "rep-hybrid",
+      "source": "representation",
+      "group": "第三轮",
+      "label": "原始+冻结表示",
+      "metrics": {
+        "source_nrmse": 6.8873,
+        "early_nrmse": 6.8998,
+        "support8_nrmse": 6.8709,
+        "passed": [
+          10,
+          72
+        ],
+        "failed_targets": [
+          13301,
+          20057
+        ]
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "rep-direct",
+      "source": "representation",
+      "group": "第三轮",
+      "label": "直接预测",
+      "metrics": {
+        "source_nrmse": 6.9542,
+        "support8_nrmse": null,
+        "passed": [
+          3,
+          72
+        ],
+        "failed_targets": [
+          5306,
+          7979
+        ],
+        "zero_shot_nrmse": 7.0859
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round6-d-fixed",
+      "source": "round6",
+      "group": "D组",
+      "label": "fixed",
+      "metrics": {
+        "simple": 60,
+        "compound": 20,
+        "mixed": 0,
+        "deep": 0,
+        "total": [
+          80,
+          240
+        ],
+        "cpu_seconds": 125.93,
+        "wall_seconds": 130.8
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round6-d-bounded",
+      "source": "round6",
+      "group": "D组",
+      "label": "bounded",
+      "metrics": {
+        "simple": 60,
+        "compound": 16,
+        "mixed": 3,
+        "deep": 0,
+        "total": [
+          79,
+          240
+        ],
+        "cpu_seconds": 65.29,
+        "wall_seconds": 70.27
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round6-d-joint",
+      "source": "round6",
+      "group": "D组",
+      "label": "joint",
+      "metrics": {
+        "simple": 60,
+        "compound": 56,
+        "mixed": 44,
+        "deep": 0,
+        "total": [
+          160,
+          240
+        ],
+        "cpu_seconds": 62.23,
+        "wall_seconds": 67.13
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round6-e-joint",
+      "source": "round6",
+      "group": "E组",
+      "label": "joint",
+      "metrics": {
+        "control": 53,
+        "second": 0,
+        "challenge": 0,
+        "total": [
+          53,
+          180
+        ],
+        "cpu_seconds": 79.88,
+        "wall_seconds": 85.11
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round6-e-nested",
+      "source": "round6",
+      "group": "E组",
+      "label": "nested",
+      "metrics": {
+        "control": 53,
+        "second": 59,
+        "challenge": 0,
+        "total": [
+          112,
+          180
+        ],
+        "cpu_seconds": 79.67,
+        "wall_seconds": 84.85
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round6-generation-none",
+      "source": "round6",
+      "group": "受控三代",
+      "label": "无历史",
+      "metrics": {
+        "generation1": [
+          36,
+          36
+        ],
+        "generation2": [
+          0,
+          36
+        ],
+        "generation3": [
+          0,
+          36
+        ],
+        "cpu_seconds": 3.19
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round6-generation-first",
+      "source": "round6",
+      "group": "受控三代",
+      "label": "只用第一代",
+      "metrics": {
+        "generation1": [
+          36,
+          36
+        ],
+        "generation2": [
+          36,
+          36
+        ],
+        "generation3": [
+          0,
+          36
+        ],
+        "cpu_seconds": 2.3
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round6-generation-update",
+      "source": "round6",
+      "group": "受控三代",
+      "label": "逐代固定",
+      "metrics": {
+        "generation1": [
+          36,
+          36
+        ],
+        "generation2": [
+          36,
+          36
+        ],
+        "generation3": [
+          36,
+          36
+        ],
+        "cpu_seconds": 0.98
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round6-generation-ordered",
+      "source": "round6",
+      "group": "受控三代",
+      "label": "逐代排序",
+      "metrics": {
+        "generation1": [
+          36,
+          36
+        ],
+        "generation2": [
+          36,
+          36
+        ],
+        "generation3": [
+          36,
+          36
+        ],
+        "cpu_seconds": 0.94
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round8-k-base",
+      "source": "round8",
+      "group": "K组",
+      "label": "对照",
+      "metrics": {
+        "control": [
+          72,
+          72
+        ],
+        "nonlinear": [
+          0,
+          36
+        ],
+        "new": [
+          0,
+          36
+        ],
+        "double": [
+          0,
+          36
+        ],
+        "triple": [
+          0,
+          36
+        ],
+        "false_positive": [
+          0,
+          4320
+        ],
+        "cpu_seconds": 25.51
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round8-k-candidate",
+      "source": "round8",
+      "group": "K组",
+      "label": "实验组",
+      "metrics": {
+        "control": [
+          72,
+          72
+        ],
+        "nonlinear": [
+          36,
+          36
+        ],
+        "new": [
+          36,
+          36
+        ],
+        "double": [
+          23,
+          36
+        ],
+        "triple": [
+          0,
+          36
+        ],
+        "false_positive": [
+          0,
+          4320
+        ],
+        "cpu_seconds": 61.53
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round9-difference",
+      "source": "round9",
+      "group": "独立样本",
+      "label": "字段差",
+      "metrics": {
+        "samples": 24,
+        "max_absolute_error_upper_bound": 1.12e-16
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round9-paired",
+      "source": "round9",
+      "group": "独立样本",
+      "label": "配对响应",
+      "metrics": {
+        "samples": 32,
+        "max_absolute_error_upper_bound": 1.23e-15
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round9-crossdomain",
+      "source": "round9",
+      "group": "领域样例",
+      "label": "库存与知识",
+      "metrics": {
+        "inventory_tasks": 3,
+        "knowledge_tasks": 3
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "round9-representation",
+      "source": "round9",
+      "group": "表征否决",
+      "label": "候选与对照",
+      "metrics": {
+        "candidate_nmse": 0.06204,
+        "baseline_nmse": 2.12e-32
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "j3-original-summary",
+      "source": "j3",
+      "group": "后四代",
+      "label": "原确认组复跑",
+      "metrics": {
+        "baseline": [
+          247,
+          480
+        ],
+        "history": [
+          273,
+          480
+        ],
+        "selector": [
+          269,
+          480
+        ],
+        "combined": [
+          289,
+          480
+        ],
+        "cpu_change_pct": -3.7
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
+    },
+    {
+      "id": "j3-independent-summary",
+      "source": "j3",
+      "group": "后四代",
+      "label": "新种子",
+      "metrics": {
+        "baseline": [
+          241,
+          480
+        ],
+        "history": [
+          267,
+          480
+        ],
+        "selector": [
+          259,
+          480
+        ],
+        "combined": [
+          288,
+          480
+        ],
+        "cpu_change_pct": -1.9
+      },
+      "evidence_kind": "reported_summary",
+      "scope": "controlled numerical research; group-specific denominator"
     }
   ]
 }
