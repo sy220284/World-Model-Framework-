@@ -3,6 +3,7 @@
 No runtime imports, training, network access, or execution of source records.
 """
 import argparse
+from datetime import date
 import gzip
 import hashlib
 import json
@@ -99,6 +100,13 @@ def _validate_sources(data):
     for key in ("checked_at", "method"):
         require(isinstance(checked.get(key), str) and checked[key].strip(),
                 f"missing source check {key}")
+    raw_date = checked["checked_at"]
+    require(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", raw_date),
+            "invalid source check date")
+    try:
+        date.fromisoformat(raw_date)
+    except ValueError as exc:
+        raise ValueError("invalid source check date") from exc
     return source_paths
 
 
@@ -118,7 +126,7 @@ def _validate_comparison(row, source_paths, ids):
             f"{rid}: missing qualification")
     cost = row.get("reported_cost")
     require(cost is None or (isinstance(cost, dict)
-            and isinstance(cost.get("metric"), str) and cost["metric"]
+            and isinstance(cost.get("metric"), str) and cost["metric"].strip()
             and finite_number(cost.get("value"))), f"{rid}: invalid reported cost")
     if cost is not None and cost["metric"] in ("cpu_seconds", "wall_seconds"):
         require(cost["value"] >= 0, f"{rid}: negative duration")
@@ -149,6 +157,10 @@ def _validate_observation(row, source_paths, ids):
         check_measurement(value, f"{rid}.{key}")
         if key in ("cpu_seconds", "wall_seconds") and value is not None:
             require(finite_number(value) and value >= 0, f"{rid}.{key}: invalid duration")
+        if key in ("samples", "inventory_tasks", "knowledge_tasks") and value is not None:
+            require(type(value) is int and value >= 0, f"{rid}.{key}: invalid count")
+        if (key.endswith(("_nmse", "_nrmse")) or key == "max_absolute_error_upper_bound") and value is not None:
+            require(finite_number(value) and value >= 0, f"{rid}.{key}: invalid error metric")
 
 
 def validate(data):
