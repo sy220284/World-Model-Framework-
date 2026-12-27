@@ -7,6 +7,17 @@ import time
 signal.setitimer(signal.ITIMER_PROF,30.)
 from ywm_research.joint_transfer import TransferStudy
 
+# Ablations live only in this isolated experiment process.
+audit = sys.argv[1] if len(sys.argv)>1 else None
+if audit:
+    from ywm_research import joint_transfer as transfer
+    if audit == "history_only":
+        transfer._DUAL = {}
+    elif audit == "selector_only":
+        transfer._shared_modules = lambda history, known: ()
+    elif audit not in ("baseline","combined"):
+        raise ValueError("unknown ablation")
+
 mode,batches = json.load(sys.stdin)
 study = TransferStudy(('u','v'),mode='protected' if mode=='wide' else mode)
 records = []
@@ -22,9 +33,16 @@ for turn,batch in enumerate(batches):
                           recovered=row['screening'].get('recovered',False),
                           parents=row['screening'].get('supplement',[]),
                           linked=bool(row['matched_parents']),model=cap.to_json() if cap else None))
+        if audit:
+            group[-1].update(donors=row["matched_parents"],
+                             shared=row["screening"].get("shared",[]),
+                             dual=row["screening"].get("dual",False))
     policy = getattr(study,'policy',None)
     records.append(dict(group=group,modules=len(study.modules),
         evidence={m.capability.id:list(m.sources) for m in study.supplement},
         hits=sum(policy.hits.values()) if policy else 0,
         delayed=sum(policy.delayed.values()) if policy else 0))
+    if audit:
+        records[-1]["sources"] = {m.capability.id:list(m.sources) for m in
+            (*study.modules,*study.supplement,*getattr(study,"shared",()))}
 print(json.dumps(dict(cpu=time.process_time(),records=records),allow_nan=False))

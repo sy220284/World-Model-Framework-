@@ -239,6 +239,111 @@ class RecursiveTests(unittest.TestCase):
                 rows.append((dict(u=a,v=b),x+.57*(a,b,b*b)[j]+int(corrupt and i>=32)))
             yield f'{turn}/{j}',f'family{j}',rows[:32],rows[32:]
 
+    @staticmethod
+    def sparse(seed, family, fn, offset=0, *, corrupt=False):
+        rng = random.Random(seed)
+        rows = []
+        for i in range(44):
+            a,b = [rng.uniform(-1.8,1.8) for _ in range(2)]
+            y = fn(a,b) + .57*(a,b)[offset] + int(corrupt and i>=32)
+            rows.append((dict(u=a,v=b),y))
+        return str(seed),family,rows[:32],rows[32:]
+
+    def test_sparse_evidence_survives_restart_and_records_exact_parents(self):
+        from ywm_research.recursive_store import advance
+        root = lambda a,b: abs(a-b)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)/"generations.db"
+            opts = dict(names=["u","v"],budget=65)
+            for i in range(2):
+                r = advance(path,[self.sparse(402+i,"ab"[i],root,i)],**opts)
+                self.assertTrue(r["reports"][0]["verified"])
+                self.assertEqual((r["primary"],r["supplement"]),([],[]))
+                opts["expected"] = r["digest"]
+            task = self.sparse(404,"c",lambda a,b: math.sin(math.cos(root(a,b))))
+            r = advance(path,[task],**opts)
+            row = r["reports"][0]
+            self.assertTrue(row["verified"])
+            self.assertTrue(row["screening"]["shared"])
+            for source in r["shared_sources"]:
+                self.assertEqual(set(source["sources"]),{"402","403"})
+                self.assertEqual(set(source["families"]),{"a","b"})
+            self.assertLessEqual(row["trials"],65)
+            self.assertLessEqual(row["screening"]["reserve_columns"],192)
+            follow = self.sparse(405,"d",root)
+            self.assertEqual(advance(path,[follow],names=["u","v"],budget=65,
+                                     expected=r["digest"])["generation"],4)
+
+    def test_shared_program_credits_both_domains(self):
+        study = TransferStudy(("u","v"),mode="recursive")
+        schema = {"u":"1","v":"1"}
+        root = lambda a,b: abs(a-b)
+        for i,domain in enumerate(("inventory","knowledge")):
+            study.domain(domain,schema,[self.sparse(402+i,"ab"[i],root,i)],budget=65)
+        task = self.sparse(404,"c",lambda a,b: math.sin(math.cos(root(a,b))))
+        row, = study.domain("puzzle",schema,[task],budget=65)
+        self.assertTrue(row["verified"])
+        self.assertEqual(row["parent_domains"],["inventory","knowledge"])
+
+    def test_sparse_evidence_needs_independent_families_and_expires(self):
+        root = lambda a,b: abs(a-b)
+        for family,corrupt in (("a",False),("b",True)):
+            study = TransferStudy(("u","v"),mode="recursive")
+            study.generation([self.sparse(402,"a",root)],budget=65)
+            study.generation([self.sparse(403,family,root,1,corrupt=corrupt)],budget=65)
+            self.assertEqual(study.shared,())
+        study = TransferStudy(("u","v"),mode="recursive")
+        for i in range(5):
+            study.generation([self.sparse(402+i,"a" if not i else "b",root,i%2)],budget=65)
+            self.assertEqual(bool(study.shared),0<i<4)
+        self.assertEqual(len(study.history),4)
+
+    def test_equivalent_selector_needs_both_terms_and_another_family(self):
+        from ywm_research.joint_transfer import _selector_witness, _shared_modules
+        from ywm_research.structure import ProgramWitness, ValidationExample
+        c = Expr.call
+        a,b,z = (Expr.var(k) for k in "abz")
+        def evidence(key,family,expr,delta):
+            rows = [dict(a=2+i+delta,b=9-2*i+delta,z=i-2) for i in (0,1,3,4)]
+            return ProgramWitness(key,family,expr,tuple(
+                ValidationExample.from_row(x,expr.evaluate(x)) for x in rows))
+        def selectors(left,right):
+            return [m for m in _shared_modules(((left,),(right,)),())
+                    if m.capability.expr.name in ("min","max")]
+        for first,second in (("min","max"),("max","min")):
+            negative = c("neg",c(first,a,b))
+            implicit = c("add",c("add",b,z),c("add",negative,a))
+            explicit = c("add",c(second,a,b),c("mul",z,z))
+            w = evidence("one","family1",implicit,0)
+            v = evidence("two","family2",explicit,21)
+            self.assertTrue(_selector_witness(w).verify())
+            self.assertEqual([m.capability.expr.name for m in selectors(w,v)],[second])
+            self.assertEqual(selectors(w,evidence("three","family1",explicit,31)),[])
+            for expr in (c("add",c("add",a,z),negative),
+                         c("add",c("add",a,a),negative),
+                         c("add",c("add",a,b),negative)):
+                bad = evidence("bad","family1",expr,4)
+                self.assertIs(_selector_witness(bad),bad)
+                self.assertEqual(selectors(bad,v),[])
+
+    def test_mirrored_selector_is_only_a_proposal(self):
+        root = lambda a,b: min(a*a,b*b)
+        target = lambda a,b: math.cos(max(a*a,b*b))
+        for corrupt in (True,False):
+            study = TransferStudy(("u","v"),mode="recursive")
+            for i in range(2):
+                study.generation([self.sparse(402+i,"ab"[i],root,i)],budget=65)
+            task = self.sparse(405,"c",target,corrupt=corrupt)
+            before = repr(vars(study))
+            with self.assertRaisesRegex(ValueError,"unverified"):
+                study.generation([task],budget=65,donors=["not-an-ancestor"])
+            self.assertEqual(before,repr(vars(study)))
+            row, = study.generation([task],budget=65)
+            self.assertTrue(row["screening"]["dual"])
+            self.assertEqual(row["verified"],not corrupt)
+            if corrupt:
+                self.assertEqual(study.history[-1],())
+
     def test_two_families_required_and_primary_intact(self):
         base = TransferStudy(('u','v'),mode='reserve')
         learned = TransferStudy(('u','v'),mode='recursive')
