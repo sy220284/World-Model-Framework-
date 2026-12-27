@@ -39,10 +39,29 @@ def _worlds(rows):
     return World("puzzle", questions), World("puzzle", answers)
 
 
+def refresh_pins(path, data, minds):
+    """Revoke cached closures at the decision boundary, including on restart."""
+    motion = data.get("research", {})
+    bindings = [(motion, minds[0], None)]
+    for mind in minds:
+        for axis, state in getattr(mind, "model", {}).get("published", {}).items():
+            bindings.append((state, mind, int(axis)))
+    inactive = Memory.inactive_pins(
+        path, (state["release"] for state, _, _ in bindings if state.get("release"))
+    )
+    for state, mind, axis in bindings:
+        if state.get("release") in inactive:
+            state["suspended"] = state.pop("release")
+            if axis is None:
+                mind.forecast = None
+            else:
+                mind.metabolism.pop(axis, None)
+
+
 def observe(path, data, s, before, known):
     """Learn free translation, excluding collisions and previously unknown actions."""
     state = data.setdefault("research", dict(train=[], validation=[], release=None))
-    if state["release"] or known is None:
+    if state.get("release") or state.get("suspended") or known is None:
         return
     end = s["positions"][0]
     if list(before) == end:
@@ -110,3 +129,113 @@ def predictor(path, state):
         return tuple(result)
 
     return forecast
+
+
+def _levels(rows, agent, axis):
+    questions, answers = [], []
+    for seed, tick, start, end in rows:
+        episode = f"map-{seed}"
+        entity = f"agent-{agent}-need-{axis}"
+
+        def observation(field, t, value, episode=episode, entity=entity):
+            return Observation(
+                f"{episode}/{entity}/{t}/{field}",
+                episode,
+                "puzzle",
+                entity,
+                t,
+                {field: Value("number", value, "points")},
+            )
+
+        questions.append(observation("level", tick, start))
+        answers.append(observation("next_level", tick + 1, end))
+    return World("puzzle", questions), World("puzzle", answers)
+
+
+def bind_cost(db, state):
+    """Pin the accepted predictor. Invalid predictions must not set survival deadlines."""
+    from ywm_research.stage_runtime import _resolve
+
+    release, cap, _ = _resolve(db, StageStep.from_record(state["task"]))
+    if release["id"] != state["release"]:
+        raise ValueError("body model release changed")
+    # The finite sensor domain permits an exact lookup, with no SQLite in the planner.
+    costs = {}
+    for level in range(1, 101):
+        rate = level - cap.expr.evaluate({"level": level})
+        if not 0 < round(rate, 9) <= 100:
+            raise ValueError("invalid predicted body consumption")
+        costs[level] = round(rate, 9)
+    return costs.__getitem__
+
+
+def restore_costs(path, minds):
+    with Memory(path) as db:
+        for mind in minds:
+            for axis, state in mind.model.get("published", {}).items():
+                if state.get("release"):
+                    mind.metabolism[int(axis)] = bind_cost(db, state)
+
+
+def observe_costs(path, data, minds, s, before):
+    """Only successful free moves supply training labels. Validate on later maps."""
+    for agent, (mind, (pos, body)) in enumerate(zip(minds, before, strict=True)):
+        if pos == tuple(s["positions"][agent]):
+            continue
+        for axis, (level, end) in enumerate(zip(body, s["bodies"][agent], strict=True)):
+            if end <= 0:
+                continue
+            state = mind.model.setdefault("published", {}).setdefault(
+                str(axis), dict(train=[], validation=[])
+            )
+            if state.get("release"):
+                predicted = level - mind.metabolism[axis](level)
+                state["checked"] += 1
+                if abs(predicted - end) > 1e-7:
+                    state["mismatches"] += 1
+                    state["suspended"] = state.pop("release")
+                    del mind.metabolism[axis]
+                continue
+            if state.get("suspended"):
+                continue
+            train, valid = state["train"], state["validation"]
+            if len(train) >= 12 and train[-1][0] == s["seed"]:
+                continue
+            if any(r[2] == level for r in train + valid):
+                continue
+            (train if len(train) < 12 else valid).append(
+                [s["seed"], s["tick"] - 1, level, end]
+            )
+            if len(valid) != 6:
+                continue
+            source = (
+                f"body/{data['mode']}/{data['seed']}/{data['agents']}/{agent}/{axis}"
+            )
+            step = StageStep(
+                "变",
+                source,
+                NumericContract(
+                    "puzzle", (("level", "points"),), "next_level", "points"
+                ),
+                TaskContract(
+                    "free-step-consumption", (InputBinding("level", "observed"),), 1
+                ),
+            )
+            with Memory(path) as db:
+                receipt = learn_stage_task(
+                    db,
+                    step,
+                    *_levels(train, agent, axis),
+                    *_levels(valid, agent, axis),
+                    source=source,
+                )
+                if not receipt["published"]:
+                    state["suspended"] = receipt["release_id"]
+                    continue
+                state.update(
+                    task=step.to_record(),
+                    release=receipt["release_id"],
+                    checked=0,
+                    mismatches=0,
+                )
+                mind.metabolism[axis] = bind_cost(db, state)

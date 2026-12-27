@@ -57,6 +57,18 @@ class StageFeedbackTests(unittest.TestCase):
             return review_stage_feedback(memory,self.steps,self.query,self.receipt,self.actual,
                 source=self.source,context=self.context,stage="变",abs_tol=.1,**kwargs)
 
+    def test_feedback_facts_are_checked_by_later_intake(self):
+        self.feedback()
+        with Memory(self.db) as m:
+            row = self.actual.observations[0].to_record()
+            row["id"] = "other-source-record-id"
+            row["attributes"]["opening"]["value"] += 100
+            sample = dict(source=self.source,episode=row["episode"],sample_id=row["id"],payload=row)
+            before = m.status()
+            with self.assertRaisesRegex(ValueError,"inconsistent observed fact"):
+                m.record_samples([sample],"train","conflicting-feedback")
+            self.assertEqual(m.status(),before)
+
     def test_feedback_replay_and_independent_relearn(self):
         result=self.feedback()
         self.assertEqual(result["training_count"],12)

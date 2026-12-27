@@ -53,7 +53,7 @@ class RepresentationTransferTests(unittest.TestCase):
     def setUpClass(cls):
         spec, cls.pretrain = events("pretrain-development",64,41,"train")
         _, select = events("pretrain-development",24,51,"validation")
-        cls.fitted = fit_representation(cls.pretrain, select,
+        cls.fitted = fit_representation(cls.pretrain, select,require_superiority=False,
                                        spec=RepresentationSpec.from_temporal(spec),
                                        latent_dim=2, seed=7, epochs=350, learning_rate=.04)
         if cls.fitted.model is None:
@@ -178,7 +178,7 @@ class RepresentationTransferTests(unittest.TestCase):
     def test_wide_interface_uses_same_linear_only_candidates_without_truncation(self):
         spec, train = events("wide-pretrain",48,141,"train",window=6)
         _, select = events("wide-pretrain",20,142,"validation",window=6)
-        fitted=fit_representation(train,select,spec=RepresentationSpec.from_temporal(spec),
+        fitted=fit_representation(train,select,spec=RepresentationSpec.from_temporal(spec),require_superiority=False,
                                   latent_dim=2,seed=7,epochs=300,learning_rate=.04)
         self.assertIsNotNone(fitted.model,fitted.reason)
         ts,a=events("wide-transfer",12,151,"train",transfer=True,window=6)

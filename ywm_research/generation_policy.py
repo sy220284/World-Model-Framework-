@@ -34,6 +34,8 @@ def variations(pool, *, depth_first=False):
         for op in ('sin','cos','tanh','abs'):
             add(Expr.call(op,p.feature),p.parent,p.operation+'/'+op)
     for a,b in combinations(pool[:16],2):
+        if len(result)>=192:
+            break
         if a.parent!=b.parent:
             add(Expr.call('mul',a.feature,b.feature),a.parent,'recombine',b.parent)
     return tuple(result.values())[:192]

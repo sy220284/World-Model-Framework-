@@ -39,6 +39,16 @@ class Bridge(unittest.TestCase):
         self.assertLess(loss(r, rows), 1e-9)
         self.assertLess(abs(residual_data(r.model(), rows)[1]).max(), 1e-5)
 
+    def test_gain_on_another_seed_cannot_hide_a_loss(self):
+        def row(success, distance):
+            return dict(status="executed", success=success,
+                        mean_distance=distance, final_distance=distance)
+
+        pairs = [[row(True, 2), row(False, 1)], [row(False, 2), row(True, 1)]]
+        self.assertFalse(gate({"2": pairs, "3": pairs}))
+        pairs[0][1]["success"] = True
+        self.assertTrue(gate({"2": pairs, "3": pairs}))
+
     def test_gate_and_reuse(self):
         self.assertEqual(len(self.report["lineage"]), 4)
         self.assertEqual(self.route["accepted"], gate(self.report["audit"]))

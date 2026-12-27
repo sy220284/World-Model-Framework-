@@ -45,7 +45,7 @@ def task(seed,turn,index,role):
     return name,family,[sample() for _ in range(dict(train=32,validation=12,final=24)[role])]
 
 
-def run(job, generator=task):
+def run(job, generator=task, *, audit=None):
     root,seed,mode = job
     batches = []
     for turn in range(5):
@@ -57,7 +57,10 @@ def run(job, generator=task):
         batches.append(batch)
     start = time.perf_counter()
     try:
-        p = subprocess.run([sys.executable,'-E','-S','-B','worker.py'],cwd=root,
+        args = [sys.executable,'-E','-S','-B','worker.py']
+        if audit is not None:
+            args.append(audit)
+        p = subprocess.run(args,cwd=root,
             input=json.dumps([mode,batches]),capture_output=True,text=True,timeout=90,check=True)
         wall = time.perf_counter()-start
         data = json.loads(p.stdout)

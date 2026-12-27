@@ -95,6 +95,10 @@ class Integration(unittest.TestCase):
                     *data("consumer-t", fixtures.TRAIN),
                     *data("consumer-v", fixtures.VALID),
                 )
+            before = m.status()
+            with self.assertRaisesRegex(ValueError, "stage-migrate"):
+                s.learn_consumer(m, s.consumer(new), tag="duplicate")
+            self.assertEqual(m.status(),before)
             r = revalidate_downstream(
                 m,
                 rid,
@@ -103,6 +107,10 @@ class Integration(unittest.TestCase):
                 *data("v", fixtures.VALID),
             )
             self.assertTrue(r["published"])
+            self.assertEqual(m.get(rid)["status"], "retired")
+            self.assertEqual([row["id"] for row in m.active(context=task.context)], [r["release_id"]])
+            with self.assertRaisesRegex(ValueError, "stale producers"):
+                m.activate(rid, "stale-route")
             plan = suggest_plan(m, q, goal)
             self.assertEqual(plan["release_ids"], [new, r["release_id"]])
             self.assertEqual(run_stages(m, plan["plan"], q)["status"], "completed")
@@ -251,7 +259,6 @@ class Integration(unittest.TestCase):
             latent_dim=2,
             seed=7,
             epochs=350,
-            require_superiority=True,
         )
         self.assertIsNone(r.model)
         self.assertEqual(r.reason, "no_strong_baseline_gain")

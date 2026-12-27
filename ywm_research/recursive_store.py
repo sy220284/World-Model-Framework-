@@ -19,13 +19,19 @@ def _run(study, request):
             raise ValueError("explicit task and family identities required")
         if not train or not valid:
             raise ValueError("missing independent examples")
+    # Old receipts nominated no extra donors. Replay the same nomination
+    # set while still accumulating their validated witnesses for future use.
+    shared = study.shared
+    donors = request.get("donors", [])
+    if "donors" in request and donors != study.donors():
+        raise ValueError("mismatched frozen transfer donors")
     if request["domain"] is None:
         if request["schema"] is not None:
             raise ValueError("domain required for schema transfer")
-        rows = study.generation(tasks, budget=request["budget"])
+        rows = study.generation(tasks, budget=request["budget"], donors=donors)
     else:
         rows = study.domain(
-            request["domain"], request["schema"], tasks, budget=request["budget"]
+            request["domain"], request["schema"], tasks, budget=request["budget"], donors=donors
         )
     reports = []
     for row, (_, _, train, valid) in zip(rows, tasks, strict=True):
@@ -55,6 +61,7 @@ def _run(study, request):
         reports=reports,
         primary=lineage(study.modules),
         supplement=lineage(study.supplement),
+        **({"shared_sources": lineage(shared)} if donors and shared else {}),
     )
 
 
@@ -101,6 +108,8 @@ def advance(path, tasks, *, names, budget=96, domain=None, schema=None, expected
             study = TransferStudy(names, mode="recursive")
         if tuple(sorted(names)) != study.names:
             raise ValueError("wrong initial interface")
+        if study.donors():
+            request["donors"] = study.donors()
         result = _run(study, request)
         item = dict(
             previous=previous, names=study.names, request=request, result=result

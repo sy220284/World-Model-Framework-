@@ -620,7 +620,8 @@ def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=
                 raise ValueError("invalid reserve feature")
             prior.validate(allowed_vars=names)
         search = _Search(rows,targets,names,budget-1,max_nodes,(budget-1)*max_nodes,tolerance)
-    if growth_budget:
+    if growth_budget or reserve is not None:
+        # Both paths materialize many columns on the same normalized rows.
         from .residual_graph import _VectorColumns, extend
         search.cache = _VectorColumns(rows,{})
     search.run(joint,priors,nested,deep,protect)

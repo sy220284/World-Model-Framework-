@@ -1,13 +1,15 @@
 """Public V10 entry point. All stages share one checkpoint and one live route."""
 
-from pathlib import Path
 import argparse
 import json
+from pathlib import Path
+
 import torch
+
+from ywm_childhood import play, summary
+from ywm_continual import describe, process, revert
 from ywm_store import Library
-from ywm_childhood import summary, play
-from ywm_continual import process, revert, describe
-from ywm_transfer import enabled, camera
+from ywm_transfer import camera, enabled
 from ywm_v3 import build, current, deploy, iterate
 from ywm_v4 import grow, rollback, slots
 from ywm_v5 import improve, undo
@@ -127,10 +129,21 @@ class Runtime:
         replay=None,
         live=False,
         research_store=None,
+        policy=None,
+        settle=None,
     ):
         if mode == "world":
             return play(
-                self.path, seed, agents, habitat, steps, replay, live, research_store
+                self.path,
+                seed,
+                agents,
+                habitat,
+                steps,
+                replay,
+                live,
+                research_store,
+                policy,
+                settle,
             )
         if mode == "revert":
             return revert(self.path)
@@ -204,6 +217,12 @@ if __name__ == "__main__":
     parser.add_argument("--steps", type=int, default=600)
     parser.add_argument("--agents", type=int, choices=(1, 2))
     parser.add_argument("--habitat", choices=("grove", "islands"))
+    from ywm_deliberation import POLICIES
+
+    parser.add_argument("--policy", choices=POLICIES)
+    parser.add_argument(
+        "--settle", type=int, help="Keep this map and its clock starting with episode N"
+    )
     parser.add_argument("--research-store")
     parser.add_argument("--live", action="store_true")
     parser.add_argument("--replay")

@@ -432,7 +432,7 @@ def fit_representation(train,selection,*,spec:RepresentationSpec,latent_dim:int=
                        epochs:int=250,learning_rate:float=.04,variance_floor:float=.05,
                        variance_weight:float=1.0,covariance_weight:float=.3,
                        minimum_variance:float=.005,minimum_effective_rank:float|None=None,
-                       min_relative_gain:float=.01,strict_context_isolation:bool=False,require_superiority:bool=False):
+                       min_relative_gain:float=.01,strict_context_isolation:bool=False,require_superiority:bool=True):
     """Learn a frozen representation using future observations, not task labels.
 
     Selection is used once to veto the candidate; it never enters normalization
@@ -441,6 +441,8 @@ def fit_representation(train,selection,*,spec:RepresentationSpec,latent_dim:int=
     unless optional strict_context_isolation is explicitly set.
     """
     started,cpu=perf_counter(),process_time()
+    if type(require_superiority) is not bool:
+        raise ValueError("require_superiority must be an explicit boolean")
     if not isinstance(spec,RepresentationSpec):
         raise ValueError("explicit temporal representation spec required")
     d,f=len(spec.context_schema),len(spec.future_schema)

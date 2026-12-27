@@ -230,9 +230,9 @@ def gate(rows):
         ):
             return False
         old, new = zip(*pairs)
-        if not any(r["success"] for r in new) or sum(r["success"] for r in new) < sum(
-            r["success"] for r in old
-        ):
+        if any(a["success"] and not b["success"] for a, b in pairs):
+            return False
+        if not any(r["success"] for r in new):
             return False
         for k in ("mean_distance", "final_distance"):
             if not sum(r[k] for r in new) < sum(r[k] for r in old):
