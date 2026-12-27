@@ -34,8 +34,15 @@ def choose_goal(body, rates):
     return min(range(len(body)), key=lambda j: body[j] / rates[j])
 
 
-def forecast_body(body, rates, distance, net):
-    """Movement steps followed by one interaction. A dead agent cannot interact."""
+def forecast_body(body, rates, distance, net, *, transition=None):
+    if transition is not None:
+        for _ in range(distance):
+            rates = transition(body)
+            body = tuple(v-cost for v,cost in zip(body,rates,strict=True))
+            if min(body)<=0:
+                return None
+        distance = 0
+
     a, b = body[0] - rates[0] * distance, body[1] - rates[1] * distance
     if min(a, b, a + net[0], b + net[1]) <= 0:
         return None
@@ -211,6 +218,16 @@ class Deliberate(Mind):
                 net = self.model["gains"].get(key, [x / n, y / n])
                 outcomes.setdefault(t, []).append((a, net))
         unknown = {}
+        # Cache by depth for level-only models. Re-evaluate every transition,
+        # including intermediate failure, before allowing a longer prefix.
+        arrivals = [s.body]
+        if self.metabolism:
+            for _ in range(self.depth):
+                current = arrivals[-1]
+                nxt = forecast_body(current, rates, 1, (0,0), transition=self._costs)
+                if nxt is None:
+                    break
+                arrivals.append(nxt)
         queue = deque([(s.position, 0, None)])
         seen = {s.position}
         frontier = []
@@ -243,12 +260,16 @@ class Deliberate(Mind):
                     t = old
                     anticipated = True
             for a, net in outcomes.get(t, ()):
-                future = forecast_body(s.body, rates, d, net)
+                if self.metabolism:
+                    future = forecast_body(arrivals[d], rates, 0, net)
+                else:
+                    future = forecast_body(s.body, rates, d, net)
                 self.model["rollouts"] += 1
                 if future is None:
                     continue
                 j = int(net[1] > net[0])
-                improvement = future[j] - s.body[j] + d * rates[j]
+                improvement = (future[j]-arrivals[d][j] if self.metabolism
+                               else future[j] - s.body[j] + d * rates[j])
                 if improvement <= 0:
                     continue
                 # Improvement over not interacting at arrival, weighted by urgency.
@@ -264,7 +285,8 @@ class Deliberate(Mind):
                 choices.append((value, k, t, a, j, a if not d else first, d, future))
             if (
                 d >= self.depth
-                or min(s.body[j] - rates[j] * (d + 1) for j in (0, 1)) <= 0
+                or (d+1 >= len(arrivals) if self.metabolism
+                    else min(s.body[j] - rates[j] * (d + 1) for j in (0, 1)) <= 0)
             ):
                 continue
             for action, delta in motion:

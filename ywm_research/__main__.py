@@ -122,6 +122,8 @@ def main():
     relations = sub.add_parser("discover-relations", help="Find next-step fields and equal-unit contrasts")
     for split in ("train","validation","final"):
         relations.add_argument("--"+split,type=Path,required=True)
+    for command in (paired, relations):
+        command.add_argument("--max-horizon",type=int,choices=range(1,9),default=1)
     relations.add_argument("--budget",type=int,default=96,help="Candidate limit per relation")
     growth = sub.add_parser("growth-demo", help="Public bounded capability abstraction and reuse experiment")
     growth.add_argument("--seed",type=int,default=17)
@@ -306,12 +308,12 @@ def main():
         from .interventions import discover_interventions
         from .runtime import _load_world
         result=discover_interventions(_load_world(args.train),_load_world(args.validation),
-                                      _load_world(args.final),contrasts=not args.single_only,grow=args.grow)
+                                      _load_world(args.final),contrasts=not args.single_only,grow=args.grow,max_horizon=args.max_horizon)
     elif args.command == "discover-relations":
         from .relation_discovery import discover_relations
         from .runtime import _load_world
         result=discover_relations(_load_world(args.train),_load_world(args.validation),
-                                  _load_world(args.final),budget=args.budget)
+                                  _load_world(args.final),budget=args.budget,max_horizon=args.max_horizon)
     elif args.command == "growth-demo":
         from .growth_demo import run_growth_demo
         result=run_growth_demo(seed=args.seed,budget=args.budget,growth_budget=args.growth_budget,

@@ -31,7 +31,12 @@ MOVES = ((0, -1), (1, 0), (0, 1), (-1, 0), (0, 0))
 MODES = ("grove", "islands")
 
 
-def habitat(seed, mode="grove", agents=1):
+RULES = ("fixed", "variable", "drift", "mixed", "scarce")
+
+
+def habitat(seed, mode="grove", agents=1, *, rules="fixed", origin=None):
+    if rules not in RULES:
+        raise ValueError("unknown habitat rules")
     if mode not in MODES or agents not in (1, 2) or seed < 0:
         raise ValueError("invalid habitat")
     rng = Random(seed)
@@ -49,10 +54,10 @@ def habitat(seed, mode="grove", agents=1):
     rng.shuffle(spaces)
     for x, y in spaces:
         grid[y][x] = 1
-    for n in range(len(spaces) // 7):
+    for n in range(len(spaces) // (16 if rules == "scarce" else 7)):
         x, y = spaces.pop()
         grid[y][x] = 2 + n % 2
-    return dict(
+    state = dict(
         seed=seed,
         mode=mode,
         grid=grid,
@@ -63,6 +68,16 @@ def habitat(seed, mode="grove", agents=1):
         harvest=[0] * agents,
         blocked=[0] * agents,
     )
+
+    if rules != "fixed":
+        # Private simulation state. Sight has no access to the generating rules.
+        start = seed if origin is None else origin
+        r = Random(f"metabolism/{start}")
+        state["rules"] = rules
+        state["thresholds"] = [[r.randint(38, 68), r.randint(38, 68)]
+                               for _ in range(agents)]
+        state["shifted"] = rules == "drift" and seed-start >= 8
+    return state
 
 
 class Habitat:
@@ -100,8 +115,20 @@ class Habitat:
         for i, a in enumerate(actions):
             x, y = q = intents[i]
             b = s["bodies"][i]
-            b[0] = max(0, b[0] - 1)
-            b[1] = max(0, b[1] - 2)
+            free = a != 4 and s["grid"][y][x] and q not in old and intents.count(q) == 1
+            costs = (1, 2)
+            if free and "rules" in s:
+                if s["rules"] == "drift":
+                    costs = (3, 1) if s["shifted"] else (1, 2)
+                else:
+                    costs = tuple(1 + (2+j) * (b[j] <= s["thresholds"][i][j])
+                                  for j in range(2))
+                    if s["rules"] == "mixed":
+                        # Terrain, periodic scarcity and coupling are hidden.
+                        costs = (costs[0] + int(x % 4 == 0 and s["tick"] % 16 < 6),
+                                 costs[1] + int(b[0] < 20))
+            b[0] = max(0, b[0] - costs[0])
+            b[1] = max(0, b[1] - costs[1])
             cell = s["grid"][y][x]
             if a == 4:
                 if cell > 1:
@@ -111,7 +138,7 @@ class Habitat:
                     s["cooldown"].append(
                         [s["tick"] + (22 if s["mode"] == "grove" else 36), x, y, cell]
                     )
-            elif not cell or q in old or intents.count(q) > 1:
+            elif not free:
                 s["blocked"][i] += 1
             else:
                 # A simultaneous move cannot use another's original position.

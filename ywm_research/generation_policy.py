@@ -74,6 +74,21 @@ class Policy:
         return tuple(p for score,p in ranked[:36]), keys, dict(
             sketch_node_rows=cache.node_rows,pool=len(pool),high_linear=ctx[1])
 
+    def edit_order(self, mode, source):
+        """Frozen before a batch. Counts never depend on admission or test errors."""
+        from random import Random
+        ops = ["sin", "cos", "tanh", "abs", "mul"]
+        if mode == "random":
+            Random(source).shuffle(ops)
+        elif mode == "frequency":
+            ops.sort(key=lambda op: -self.hits[op])
+        elif mode == "learn":
+            # Smoothed return per attempted edit with an exploration bonus.
+            ops.sort(key=lambda op: -(self.hits[op]+1)/(self.attempts[op]+2))
+        elif mode != "fixed":
+            raise ValueError("invalid edit ordering")
+        return tuple(ops)
+
     def advance(self,events,modules):
         """Update once, after all training nominations of a generation freeze."""
         pending = {}
@@ -104,12 +119,12 @@ class Policy:
         self.epoch += 1
 
 
-def reserve_fit(search, priors):
+def reserve_fit(search, priors, *, edits=None):
     """Use the final reserved score only after a failed primary training fit."""
     from itertools import combinations_with_replacement
     from .joint import _Basis
     from .residual_graph import _projected_energy
-    if (not priors or not search.ready() or len(search.names)>4
+    if ((not priors and not edits) or not search.ready() or len(search.names)>4
             or not 16<=len(search.rows)<=128):
         return
     original = search.best
@@ -127,15 +142,47 @@ def reserve_fit(search, priors):
         for q,w in zip(basis.q,basis.qty):
             residual = [v-w*a for v,a in zip(residual,q)]
         best,score = None,0.
-        for prior in priors:
+        ranked, seen, attempted = [], set(), Counter()
+
+        def examine(prior, op=None):
+            nonlocal best, score
+            if edits:
+                if prior in seen or prior.size()>32 or len(seen)>=192:
+                    return
+                seen.add(prior)
+                if op:
+                    attempted[op]+=1
             try:
                 column = search.cache.predict(prior)
                 gain = _projected_energy(column,basis.q,residual)
             except (ArithmeticError,ValueError):
-                continue
+                return
             stats['screened'] += 1
+            if edits:
+                ranked.append((gain,prior))
             if gain>score:
                 best,score = (prior,column),gain
+                if edits:
+                    stats["edit"] = op
+
+        if edits:
+            from .joint import _nonlinear
+            # Reuse the same extended score. No validation rows enter this bank.
+            for prior in (*priors[:80],*_nonlinear(xs)):
+                examine(prior)
+            for limit in (158,192):
+                roots = sorted(ranked,key=lambda pair:-pair[0])[:18]
+                for op in edits:
+                    for _,root in roots:
+                        for other in (xs if op=="mul" else (None,)):
+                            if len(seen)>=limit:
+                                break
+                            examine(Expr.call(op,root,other) if other else Expr.call(op,root),op)
+            stats["attempted"] = dict(attempted)
+            stats["generated"] = len(seen)
+        else:
+            for prior in priors:
+                examine(prior)
         if best is not None:
             prior,column = best
             projected = basis.project(column)

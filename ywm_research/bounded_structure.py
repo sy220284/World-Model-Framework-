@@ -551,7 +551,7 @@ class _Search:
 def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=None,
                   tolerance=1e-8,max_nodes=64,expanded_node_budget=None,
                   evidence=None,train_ids=None,validation_ids=None,joint=False,priors=(),nested=False,deep=False,protect=False,
-                  growth_budget=0, reserve=None):
+                  growth_budget=0, reserve=None, edits=None):
     """Search an independent scalar task using the experimental scheduler.
 
     Candidate budget counts training score attempts including invalid ones;
@@ -630,7 +630,7 @@ def fit_structure(rows,targets,*,budget,validation_rows=None,validation_targets=
         search.budget = search.trials+1
         search.node_budget = search.nodes+max_nodes
         search.max_generated = search.generated+1
-        reserve_fit(search,reserve)
+        reserve_fit(search,reserve,edits=edits)
     if growth_budget:
         extend(search,growth_budget)
         expanded_node_budget += growth_budget*max_nodes

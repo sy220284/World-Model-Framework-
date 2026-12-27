@@ -208,6 +208,7 @@ class FitResult:
     cache_hits: int
     residual_probes: int
     stop_reason: str
+    alternatives: tuple = ()
 
     @property
     def spent(self):
@@ -489,7 +490,7 @@ def fit(rows, targets, *, budget, validation_rows=None,
     executable). A rejected candidate remains inspectable, not admitted.
     """
     started = perf_counter()
-    if schedule not in ("fixed", "adaptive"):
+    if schedule not in ("fixed", "adaptive", "contrast", "increments"):
         raise ValueError("unknown search schedule")
     adaptive = schedule == "adaptive"
     if type(budget) is not int or not 1 <= budget <= 100000:
@@ -546,7 +547,7 @@ def fit(rows, targets, *, budget, validation_rows=None,
     best = None
 
     def ready():
-        return trials < budget and (best is None or best.loss > tolerance)
+        return trials < budget and (schedule=="contrast" or best is None or best.loss > tolerance)
 
     def considered_signature(values):
         if not all(map(math.isfinite, values)):
@@ -682,6 +683,34 @@ def fit(rows, targets, *, budget, validation_rows=None,
         c = consider(variable)
         if c is not None:
             base_columns.append(c)
+    if schedule=="increments" and len(names)==1 and ready():
+        # Infer two plateaus of y-x on an integer sensor. Never infer a
+        # threshold inside an unobserved gap. Charge the normal training score.
+        pairs=sorted((r[names[0]],y-r[names[0]]) for r,y in zip(rows,targets))
+        lo,hi=pairs[0][1],pairs[-1][1]
+        cuts=[x for (x,a),(z,b) in zip(pairs,pairs[1:])
+              if z==x+1 and a==lo and b==hi]
+        if (lo!=hi and len(cuts)==1 and all(float(x).is_integer() for x,_ in pairs)
+                and all(d==(lo if x<=cuts[0] else hi) for x,d in pairs)):
+            C,K=Expr.call,Expr.const
+            x=variables[0]
+            gate=C("min",K(1),C("max",K(0),C("sub",x,K(cuts[0]))))
+            consider(C("add",x,C("add",K(lo),C("mul",gate,K(hi-lo)))))
+    if schedule=="contrast":
+        # Preserve distinct orders of composition even at zero in-sample loss.
+        seeds=list(variables)
+        for i,x in enumerate(variables):
+            for y in variables[i+1:]:
+                seeds.extend(Expr.call(op,x,y) for op in ("add","sub","mul"))
+        for seed in seeds:
+            if not ready():
+                break
+            for op in ("abs","sin","cos","tanh"):
+                node=Expr.call(op,seed)
+                consider(node)
+                for outer in ("abs","sin","cos","tanh"):
+                    if op!=outer and (op=="abs" or outer=="abs" or op=="sin"):
+                        consider(Expr.call(outer,node))
     def correlation(c):
         key = c.expr.digest()
         if key not in correlation_cache:
@@ -897,6 +926,11 @@ def fit(rows, targets, *, budget, validation_rows=None,
                            pattern_costs[pattern])
         for pattern, n in sorted(pattern_attempts.items())
     )
+    alternatives=()
+    if schedule=="contrast" and best and best.loss<=tolerance:
+        tied=sorted((c for c in board if c.loss<=tolerance and c is not best),
+                    key=lambda c:(c.loss,c.size,c.expr.digest()))
+        alternatives=tuple(Capability(names,c.expr) for c in tied[:2])
     return FitResult(capability, train_loss, validation_loss, status, trials,
                      perf_counter() - started, row_evaluations, validation_count,
                      coefficient_fits, dict(attempts), dict(successes), invalid,
@@ -904,4 +938,4 @@ def fit(rows, targets, *, budget, validation_rows=None,
                      generation_evidence, schedule,
                      training_columns.node_rows if adaptive else node_cost,
                      training_columns.hits if adaptive else 0,
-                     residual_probes, stop_reason)
+                     residual_probes, stop_reason, alternatives)

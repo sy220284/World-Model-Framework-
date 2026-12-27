@@ -52,6 +52,7 @@ def refresh_pins(path, data, minds):
     for state, mind, axis in bindings:
         if state.get("release") in inactive:
             state["suspended"] = state.pop("release")
+            state["reason"] = "external"
             if axis is None:
                 mind.forecast = None
             else:
@@ -177,6 +178,22 @@ def restore_costs(path, minds):
                     mind.metabolism[int(axis)] = bind_cost(db, state)
 
 
+def _restart_samples(state, seed, reason):
+    # Never recycle a veto or a counterexample into a fresh admission.
+    state.update(train=[], validation=[], after_map=seed, reason=reason,
+                 attempts=state.get("attempts", 0) + 1)
+    state.pop("frozen", None)
+
+
+def _ready(rows):
+    if len(rows)<12:
+        return False
+    changes = sorted((x,x-y) for _,_,x,y in rows)
+    boundaries = [(x,z) for (x,a),(z,b) in zip(changes,changes[1:]) if a!=b]
+    # Only fit a switch if both adjacent levels have been witnessed.
+    return not boundaries or (len(boundaries)==1 and boundaries[0][1]-boundaries[0][0]==1)
+
+
 def observe_costs(path, data, minds, s, before):
     """Only successful free moves supply training labels. Validate on later maps."""
     for agent, (mind, (pos, body)) in enumerate(zip(minds, before, strict=True)):
@@ -193,17 +210,26 @@ def observe_costs(path, data, minds, s, before):
                 state["checked"] += 1
                 if abs(predicted - end) > 1e-7:
                     state["mismatches"] += 1
+                    rid = state["release"]
+                    with Memory(path) as db:
+                        db.retire(rid, f"cost-drift/{rid}/{s['seed']}/{s['tick']}")
                     state["suspended"] = state.pop("release")
+                    state["counterexample"] = [s["seed"],s["tick"]-1,level,end,predicted]
                     del mind.metabolism[axis]
+                    _restart_samples(state,s["seed"],"drift")
                 continue
-            if state.get("suspended"):
+            if state.get("suspended") and state.get("reason") not in ("drift","rejected"):
+                continue
+            if s["seed"]<=state.get("after_map",-1):
                 continue
             train, valid = state["train"], state["validation"]
-            if len(train) >= 12 and train[-1][0] == s["seed"]:
+            if not state.get("frozen") and _ready(train):
+                state["frozen"] = True
+            if state.get("frozen") and train[-1][0] == s["seed"]:
                 continue
             if any(r[2] == level for r in train + valid):
                 continue
-            (train if len(train) < 12 else valid).append(
+            (valid if state.get("frozen") else train).append(
                 [s["seed"], s["tick"] - 1, level, end]
             )
             if len(valid) != 6:
@@ -222,16 +248,29 @@ def observe_costs(path, data, minds, s, before):
                 ),
             )
             with Memory(path) as db:
-                receipt = learn_stage_task(
-                    db,
-                    step,
-                    *_levels(train, agent, axis),
-                    *_levels(valid, agent, axis),
-                    source=source,
-                )
-                if not receipt["published"]:
-                    state["suspended"] = receipt["release_id"]
+                if state.get("suspended") and db.get(state["suspended"])["status"]=="quarantined":
+                    state["reason"]="external"
                     continue
+                try:
+                    receipt = learn_stage_task(
+                        db,
+                        step,
+                        *_levels(train, agent, axis),
+                        *_levels(valid, agent, axis),
+                        source=source, schedule="increments",
+                    )
+                except ValueError as exc:
+                    if str(exc)!="immutable version already exists and is not active":
+                        raise
+                    _restart_samples(state,s["seed"],"rejected")
+                    continue
+                if not receipt["published"]:
+                    state["rejected"] = receipt["release_id"]
+                    _restart_samples(state,s["seed"],"rejected")
+                    continue
+                if state.pop("suspended",None):
+                    state["recoveries"]=state.get("recoveries",0)+1
+                state.pop("reason",None)
                 state.update(
                     task=step.to_record(),
                     release=receipt["release_id"],

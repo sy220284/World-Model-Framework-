@@ -29,6 +29,7 @@ ARMS = ('random-random', 'active-random', 'random-active', 'active-active')
 
 
 EXPERIMENTAL_ARM = "value-random"
+CONTRAST_ARM = "random-contrast"
 
 
 def _digest(value):
@@ -408,13 +409,13 @@ def _prediction(model,row,resources=None):
         return None
 
 
-def _fit_model(samples,fit_budget,resources,*,committee=False):
+def _fit_model(samples,fit_budget,resources,*,committee=False,contrast=False):
     if not samples:
         return None
     t0=process_time()
     result=fit(tuple(offer.row for offer,_ in samples),
                tuple(receipt.value for _,receipt in samples),
-               budget=fit_budget,schedule='fixed')
+               budget=fit_budget,schedule='contrast' if contrast else 'fixed')
     resources['fit_cpu_seconds']+=process_time()-t0
     resources['committee_fits' if committee else 'training_fits']+=1
     resources['candidate_evaluations']+=result.trials
@@ -423,13 +424,20 @@ def _fit_model(samples,fit_budget,resources,*,committee=False):
     resources['generated_candidates']+=result.generated_candidates
     resources['node_row_cost']+=result.node_row_cost
     resources['execution_node_rows']+=result.execution_node_rows
-    return result.capability
+    return result if contrast else result.capability
 
 
-def _retrain(state,*,seed,round_index,fit_budget,use_committee,resources):
+def _retrain(state,*,seed,round_index,fit_budget,use_committee,resources,contrast=False):
     if not state.known or state.trained_count==len(state.known):
         return
     previous=state.primary
+    if contrast:
+        result=_fit_model(state.known,fit_budget,resources,contrast=True)
+        state.primary=result.capability
+        state.committee=(state.primary,*result.alternatives)
+        state.trained_count=len(state.known)
+        state.previous=previous
+        return
     state.primary=_fit_model(state.known,fit_budget,resources)
     state.previous=previous
     committee=[state.primary]
@@ -615,7 +623,7 @@ def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',bud
                   fit_budget=64,warmup_per_contract=4,rounds=4,max_nominations=2,
                   cpu_limit_seconds=30.):
     """Learn without access to validation/final labels; freeze one nomination list."""
-    if arm not in (*ARMS, EXPERIMENTAL_ARM):
+    if arm not in (*ARMS, EXPERIMENTAL_ARM, CONTRAST_ARM):
         raise ValueError('unknown acquisition arm')
     _int(seed,0,2**63-1)
     _int(budget,1,4096)
@@ -647,7 +655,7 @@ def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',bud
         state.offers.sort(key=lambda o:o.id)
     ledger=QueryLedger(offers,budget=budget,measure=measure)
     task_active=arm.startswith('active-')
-    sample_active=arm.endswith('-active')
+    sample_active=arm.endswith('-active') or arm==CONTRAST_ARM
     resources={k:0 for k in ('training_fits','committee_fits','candidate_evaluations',
                    'candidate_row_evaluations','coefficient_fits','generated_candidates',
                    'node_row_cost','execution_node_rows','prediction_evaluations','scored_offers')}
@@ -668,7 +676,7 @@ def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',bud
         if cpu_exhausted():
             break
         _retrain(state,seed=seed,round_index=0,fit_budget=fit_budget,
-                 use_committee=sample_active,resources=resources)
+                 use_committee=sample_active,resources=resources,contrast=arm==CONTRAST_ARM)
     warming=ledger.spent
     for round_index in range(1,rounds+1):
         if cpu_exhausted():
@@ -678,7 +686,7 @@ def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',bud
         while ledger.spent<batch_end and not cpu_exhausted():
             # Two evenly scheduled random observations per batch protect
             # exploration from apparently informative but irreducibly noisy tasks.
-            force_random=batch_count<2
+            force_random=batch_count<2 and arm!=CONTRAST_ARM
             c0=process_time()
             selected=_choose(states,batch_end-ledger.spent,rng=rng,
                              task_active=task_active,sample_active=sample_active,
@@ -696,8 +704,13 @@ def run_discovery(domain,fields,offers,measure,*,seed=17,arm='random-random',bud
             if cpu_exhausted():
                 break
             _retrain(state,seed=seed,round_index=round_index,fit_budget=fit_budget,
-                     use_committee=sample_active,resources=resources)
+                     use_committee=sample_active,resources=resources,contrast=arm==CONTRAST_ARM)
     receipts=ledger.freeze()
+    if arm==CONTRAST_ARM:
+        ambiguous=[s for s in states if len(s.committee)>1]
+        resources["ambiguous_contracts"]=len(ambiguous)
+        for s in ambiguous:
+            s.primary=None
     tasks=tuple(FrozenTask(s.contract,s.primary,s.acquired,len(s.known),
                            _mean(s.values()),s.scale(),_mean(s.baseline_gains),
                            len(s.baseline_gains),_mean(s.improvements),len({o.episode for o,_ in s.known}),
@@ -860,7 +873,7 @@ def _validate_frozen(frozen):
     """Validate internal metadata as well as its bound digest before requesting labels."""
     _int(frozen.budget,1,4096);_int(frozen.spent,0,frozen.budget)
     _int(frozen.nomination_limit,1,2)
-    if frozen.arm not in (*ARMS, EXPERIMENTAL_ARM):
+    if frozen.arm not in (*ARMS, EXPERIMENTAL_ARM, CONTRAST_ARM):
         raise ValueError('invalid frozen acquisition arm')
     contracts=enumerate_contracts(frozen.domain,frozen.observable_fields)
     if not contracts or tuple(t.contract for t in frozen.tasks)!=contracts:

@@ -21,11 +21,11 @@ class _Pair:
     response: dict
 
 
-def _pairs(world, fields, seen):
+def _pairs(world, fields, seen, horizon=1, maximum=1):
     groups = {}
     for o in world.observations:
-        if o.entity not in ('control','treatment') or o.time not in (0,1) or o.relations:
-            raise ValueError("require two scalar trajectories at t=0,1 per episode")
+        if o.entity not in ('control','treatment') or not 0<=o.time<=maximum or o.relations:
+            raise ValueError("require paired numeric trajectories from zero to the maximum delay")
         groups.setdefault(o.episode,{})[o.entity,o.time] = dict(o.numeric_features(fields))
     if not 1<=len(groups)<=4096:
         raise ValueError("invalid number of intervention episodes")
@@ -36,7 +36,7 @@ def _pairs(world, fields, seen):
     seen[1].update(groups)
     result = {}
     for group in groups.values():
-        if len(group)!=4:
+        if len(group)!=2*(maximum+1):
             raise ValueError("missing intervention observation")
         x,z = group['control',0],group['treatment',0]
         changed = [k for k in fields if x[k]!=z[k]]
@@ -47,7 +47,7 @@ def _pairs(world, fields, seen):
         if signature in seen[2]:
             raise ValueError("reused intervention inputs")
         seen[2].add(signature)
-        delta = {k:group['treatment',1][k]-group['control',1][k] for k in fields}
+        delta = {k:group['treatment',horizon][k]-group['control',horizon][k] for k in fields}
         if not all(abs(v)<=1e9 for r in (delta,x,z) for v in r.values()):
             raise ValueError("outside bounded intervention range")
         result.setdefault(changed[0],[]).append(_Pair(changed[0],x,z,delta))
@@ -164,59 +164,69 @@ def _check(pairs,left,right,estimate):
                 passed=energy>1e-5 and peak<=1e-7*max(1.,energy))
 
 
-def discover_interventions(train, validation, final, *, contrasts=True, grow=False):
+def discover_interventions(train, validation, final, *, contrasts=True, grow=False, max_horizon=1):
     """Search future fields and learned same-unit contrasts without a target."""
     fields = tuple(train.schema)
     if (type(grow) is not bool or type(contrasts) is not bool or not 2<=len(fields)<=8 or
             any(kind!='number' for kind,_ in train.schema.values())):
         raise ValueError("require two to eight numeric fields")
-    seen = (set(),set(),set())
-    training = _pairs(train,fields,seen)
-    if any(len(group)<24 for group in training.values()):
-        raise ValueError("need at least 24 training pairs per intervention")
+    if type(max_horizon) is not int or not 1<=max_horizon<=8:
+        raise ValueError("maximum horizon must be 1..8")
     outcomes = [(k,None) for k in fields]
     if contrasts:
         outcomes.extend((x,y) for x,y in combinations(fields,2)
                         if train.schema[x][1] and train.schema[x]==train.schema[y])
     reports, nominations = [], []
-    for changed,pairs in sorted(training.items()):
-        columns = _columns(pairs,_terms(changed,fields))
-        bank = None
-        for left,right in outcomes:
-            report = dict(changed=changed,left=left,right=right,unit=train.schema[left][1],
-                          confirmed=False)
-            reports.append(report)
-            estimate = _estimate(pairs,columns,left,right)
-            check = _check(pairs,left,right,estimate) if estimate else None
-            if grow and len(pairs)<=512 and not (check and check['passed']):
-                if bank is None:
-                    bank = _feature_bank(pairs,changed,fields)
-                proposal = _estimate(pairs,columns,left,right,bank)
-                if proposal:
-                    candidate = _check(pairs,left,right,proposal)
-                    if candidate['passed']:
-                        report['growth_columns'] = len(bank)
-                        estimate,check = proposal,candidate
-            if estimate is None:
-                report['status'] = 'unidentified'
-                continue
-            report['train'] = check
-            report['status'] = 'train'
-            if report['train']['passed']:
-                expr,ratio = estimate
-                report.update(expression=expr.to_json(),ratio=ratio)
-                nominations.append((report,estimate))
+    horizons=range(1,max_horizon+1)
+    seen={h:(set(),set(),set()) for h in horizons}
+    training_fields={}
+    for horizon in horizons:
+        training = _pairs(train,fields,seen[horizon],horizon,max_horizon)
+        if any(len(group)<24 for group in training.values()):
+            raise ValueError("need at least 24 training pairs per intervention")
+        training_fields[horizon]=set(training)
+        for changed,pairs in sorted(training.items()):
+            columns = _columns(pairs,_terms(changed,fields))
+            bank = None
+            for left,right in outcomes:
+                report = dict(changed=changed,left=left,right=right,unit=train.schema[left][1],
+                              confirmed=False)
+                if max_horizon>1:
+                    report["horizon"]=horizon
+                reports.append(report)
+                estimate = _estimate(pairs,columns,left,right)
+                check = _check(pairs,left,right,estimate) if estimate else None
+                if grow and len(pairs)<=512 and not (check and check['passed']):
+                    if bank is None:
+                        bank = _feature_bank(pairs,changed,fields)
+                    proposal = _estimate(pairs,columns,left,right,bank)
+                    if proposal:
+                        candidate = _check(pairs,left,right,proposal)
+                        if candidate['passed']:
+                            report['growth_columns'] = len(bank)
+                            estimate,check = proposal,candidate
+                if estimate is None:
+                    report['status'] = 'unidentified'
+                    continue
+                report['train'] = check
+                report['status'] = 'train'
+                if report['train']['passed']:
+                    expr,ratio = estimate
+                    report.update(expression=expr.to_json(),ratio=ratio)
+                    nominations.append((report,estimate,horizon))
 
     # A single freeze point for all proposals. No refit or new candidates.
     for role,world in [('validation',validation),('final',final)]:
         if world.domain!=train.domain or world.schema!=train.schema:
             raise ValueError("intervention schema mismatch")
-        groups = _pairs(world,fields,seen)
-        if groups.keys()!=training.keys() or any(len(g)<12 for g in groups.values()):
-            raise ValueError("incomplete intervention coverage")
-        for entry,estimate in nominations:
-            entry[role] = _check(groups[entry['changed']],entry['left'],entry['right'],estimate)
-    for entry,_ in nominations:
+        for horizon in horizons:
+            groups = _pairs(world,fields,seen[horizon],horizon,max_horizon)
+            if groups.keys()!=training_fields[horizon] or any(len(g)<12 for g in groups.values()):
+                raise ValueError("incomplete intervention coverage")
+            for entry,estimate,delay in nominations:
+                if horizon==delay:
+                    entry[role] = _check(groups[entry['changed']],entry['left'],entry['right'],estimate)
+    for entry,_,_ in nominations:
         entry['confirmed'] = entry['validation']['passed'] and entry['final']['passed']
         entry['status'] = ('confirmed' if entry['confirmed'] else
                            'final' if entry['validation']['passed'] else 'validation')

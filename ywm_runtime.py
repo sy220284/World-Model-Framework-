@@ -131,6 +131,7 @@ class Runtime:
         research_store=None,
         policy=None,
         settle=None,
+        rules=None,
     ):
         if mode == "world":
             return play(
@@ -144,6 +145,7 @@ class Runtime:
                 research_store,
                 policy,
                 settle,
+                rules,
             )
         if mode == "revert":
             return revert(self.path)
@@ -219,6 +221,8 @@ if __name__ == "__main__":
     parser.add_argument("--habitat", choices=("grove", "islands"))
     from ywm_deliberation import POLICIES
 
+    from ywm_habitat import RULES
+    parser.add_argument("--rules", choices=RULES)
     parser.add_argument("--policy", choices=POLICIES)
     parser.add_argument(
         "--settle", type=int, help="Keep this map and its clock starting with episode N"

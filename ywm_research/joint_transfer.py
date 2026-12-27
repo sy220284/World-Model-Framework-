@@ -165,12 +165,17 @@ CONTEXT_MODES = ("sketch","context","graph")
 
 class TransferStudy:
     """One declared dimensionless input schema per study, frozen by generation."""
-    def __init__(self, names, *, mode="learned"):
+    def __init__(self, names, *, mode="learned", writeback=True, edits=None):
         if mode not in ("cold","frozen","static","learned","screened","adaptive","protected","guided",*RESERVE_MODES,*CONTEXT_MODES):
             raise ValueError("unknown transfer arm")
         self.names = tuple(sorted(names))
         if not 1 <= len(self.names) <= 4 or len(set(self.names)) != len(self.names):
             raise ValueError("require one to four distinct variables")
+        if type(writeback) is not bool or (mode!="recursive" and (not writeback or edits is not None)):
+            raise ValueError("research controls require recursive transfer")
+        if edits not in (None,"fixed","random","frequency","learn"):
+            raise ValueError("unknown residual edit policy")
+        self.writeback, self.edits = writeback, edits
         self.mode = mode
         self.modules = ()
         self.supplement = ()
@@ -183,7 +188,7 @@ class TransferStudy:
         self.origins = {}
         self.source_domains = {}
         self.domains = set()
-        if mode in CONTEXT_MODES:
+        if mode in CONTEXT_MODES or edits:
             from .generation_policy import Policy
             self.policy = Policy()
 
@@ -280,6 +285,7 @@ class TransferStudy:
                 extensions = {p.feature.digest() for p in standby} - original
         admitted, recovered, extended, reports = [], [], [], []
         counts, wins = Counter(), Counter()
+        attempts, successes = Counter(), Counter()
         seen, ids = self.seen.copy(), self.ids.copy()
         effective = self.effective.copy()
         for source,family,train,valid in tasks:
@@ -300,12 +306,19 @@ class TransferStudy:
             offered = tuple(p.feature for p in proposals)
             result = fit_structure(x,y,validation_rows=vx,validation_targets=vy,
                                    budget=budget,joint=True,priors=offered,protect=protect,
+                                   edits=self.policy.edit_order(self.edits,source) if self.edits else None,
                                    reserve=tuple(p.feature for p in standby) if self.mode in RESERVE_MODES else None)
             extra = next((s for s in result.stages if s["stage"]=="reserve"),{})
             if self.mode in RESERVE_MODES:
                 cost.update(reserve_trials=extra.get('trials',0),
                             reserve_columns=extra.get('screened',0),
                             recovered=extra.get('accepted',False))
+            if self.edits:
+                attempts.update(extra.get("attempted",{}))
+                cost["edit"] = extra.get("edit")
+                cost["generated"] = extra.get("generated",0)
+                if cost["edit"] and extra.get("accepted") and result.train_loss<=1e-8:
+                    successes[cost["edit"]]+=1
             cap = result.capability
             nodes = {node.digest() for node in _nodes(cap.expr)} if cap else set()
             # Feedback for generation policy comes only from the training fit.
@@ -348,10 +361,11 @@ class TransferStudy:
                     # lineage. Supplemental solves cannot displace its modules.
                     if not extra.get("accepted"):
                         admitted.append(witness)
-                    elif extra["prior"] in extensions:
+                    elif extra["prior"] in extensions or (self.edits and extra.get("edit")):
                         # A new discovery may support future cross-generation
                         # proposals without evicting established rescue witnesses.
-                        extended.append(witness)
+                        if self.writeback:
+                            extended.append(witness)
                     elif self.mode=="recursive":
                         recovered.append(witness)
                     verified = True
@@ -400,6 +414,9 @@ class TransferStudy:
             for op,count in counts.items():
                 a,b = self.scores.get(op,(0,0))
                 self.scores[op] = a+wins[op],b+count
+        if self.edits:
+            self.policy.attempts.update(attempts)
+            self.policy.hits.update(successes)
         if contextual and self.mode!="sketch":
             self.policy.advance(events,modules)
         self.modules = tuple({m.capability.id:m for m in (*modules,*self.modules)}.values())[:12]

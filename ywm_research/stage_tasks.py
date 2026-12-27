@@ -321,7 +321,7 @@ def _project(memory,step,query,outcomes,source,steps,receipt,split):
 
 def learn_stage_task(memory,step,train_query,train_outcomes,validation_query,validation_outcomes,
                      *,source,budget=100,producer_steps=(),train_receipt=None,validation_receipt=None,
-                     _supersedes=None):
+                     _supersedes=None, schedule="fixed"):
     """Fit a task from separate raw fact/outcome pairs; re-run all producer evidence.
 
     No exported derived table by itself can admit a task. Future labels are
@@ -359,7 +359,9 @@ def learn_stage_task(memory,step,train_query,train_outcomes,validation_query,val
         raise ValueError("task training and validation data are not independent")
     if memory.status()["revision"]!=revision:
         raise ValueError("ledger changed during task projection replay; explicitly retry")
-    candidate=fit(x,y,budget=budget,schedule="fixed")
+    if schedule not in ("fixed","increments"):
+        raise ValueError("unsupported stage task schedule")
+    candidate=fit(x,y,budget=budget,schedule=schedule)
     if candidate.capability is None:
         raise ValueError("no executable task training candidate")
     try:
