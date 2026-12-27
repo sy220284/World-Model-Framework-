@@ -3,6 +3,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 
 BASE = pathlib.Path(__file__).resolve().parents[1]
@@ -108,8 +109,9 @@ class EvidenceTests(unittest.TestCase):
             audit.recount_archive(b"invalid", "0" * 40)
 
     def test_cli_in_isolation(self):
-        result = subprocess.run([sys.executable, "-E", "-S", "-B", str(BASE/"audit.py")],
-                                cwd="/tmp", capture_output=True, text=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            result = subprocess.run([sys.executable, "-E", "-S", "-B", str(BASE/"audit.py")],
+                                    cwd=tmp, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout)["sources"], 8)
 
